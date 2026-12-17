@@ -153,7 +153,7 @@
   <header class="board-head" data-doan-id="head">
     <h1>Uso diário: barra de menus e painéis (P0–P5)</h1>
     <p>Uma proposta aprovada por tela, no visual padrão do macOS em SwiftUI (SF Pro, materiais, cor de destaque do sistema). A cor de marca aparece só no ícone e no selo do conteúdo gerado no dispositivo.</p>
-    <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado, P1 vazio, traduzindo e tradução falhou, e P2 palavra já salva. P3 segue sem design próprio.</p>
+    <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado, P1 vazio, traduzindo e tradução falhou, P2 palavra já salva, e P4 reconhecendo, nenhum texto, modelo não baixado e tradução falhou. P3 segue sem design próprio.</p>
     <p><span class="badge-approved">Aprovadas — nada disto está no código</span>Todas as telas e variações deste canvas estão aprovadas. Atalhos de teclado são ilustrativos: os padrões ainda estão em aberto no PRD.</p>
   </header>
 
@@ -523,6 +523,156 @@
           </div>
         </div>
         <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Duas colunas, como no PRD:</b> imagem à esquerda, texto e tradução à direita; a palavra destacada se acende nos dois lados. Estados omitidos: OCR sem texto reconhecido e captura muito larga (imagem encolhe).</p>
+      </div>
+    </div>
+    <div class="pair" data-doan-id="p4-estados">
+      <div class="option">
+        <div data-doan-frame="p4-reconhecendo" data-doan-title="Aprovada · Reconhecendo o texto">
+          <div class="stage" style="width:900px;">
+            <div class="panel" style="width:840px;" data-doan-id="p4-reconhecendo-panel">
+              <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
+              <div style="display:grid; grid-template-columns: 420px 1fr;">
+                <div style="padding:16px;">
+                  <div class="shot" style="padding:22px 22px 40px;" data-doan-id="p4-reconhecendo-shot">
+                    <div class="slide-t">Reducing cold start latency</div>
+                    <div class="slide-b" style="margin-top:10px;">Lazy loading trims the startup path,<br>but caveats apply when modules are shared.</div>
+                    <div class="vid-bar"><span>12:04</span><i></i><span>31:40</span></div>
+                  </div>
+                </div>
+                <div style="padding:16px 18px 16px 4px; display:flex; flex-direction:column; gap:12px;" data-doan-id="p4-reconhecendo-right">
+                  <div>
+                    <div class="col-h">TEXTO RECONHECIDO</div>
+                    <div data-doan-id="p4-reconhecendo-skel" aria-label="Reconhecendo o texto">
+                    <div class="skel" style="width:92%; height:10px; margin-top:10px;"></div>
+                    <div class="skel" style="width:84%; height:10px; margin-top:14px;"></div>
+                    <div class="skel" style="width:58%; height:10px; margin-top:14px;"></div>
+                    </div>
+                  </div>
+                  <div style="border-top:1px solid var(--separator); padding-top:12px;">
+                    <div class="col-h">TRADUÇÃO</div>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Reconhecendo (depois de 300 ms sem o OCR).</b> A imagem aparece assim que a área é marcada; antes de 300 ms nada mais muda, depois três linhas de esqueleto ocupam “Texto reconhecido” até o OCR terminar, e a tradução segue o P1 (esqueleto após 300 ms). Sem texto ainda não há direção: os chips EN → PT somem. Copiar e Ouvir desabilitados. Na primeira captura depois do boot o OCR pode levar ~60 s (issue #2); o app aquece o OCR ao abrir. Fase 1b.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p4-sem-texto" data-doan-title="Aprovada · Nenhum texto encontrado">
+          <div class="stage" style="width:900px;">
+            <div class="panel" style="width:840px;" data-doan-id="p4-sem-texto-panel">
+              <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
+              <div style="display:grid; grid-template-columns: 420px 1fr;">
+                <div style="padding:16px;">
+                  <div class="shot" style="padding:22px 22px 40px;" data-doan-id="p4-sem-texto-shot">
+                    <div class="slide-t">&nbsp;</div>
+                    <div class="slide-b" style="margin-top:10px;">&nbsp;<br>&nbsp;</div>
+                    <div class="vid-bar"><span>12:04</span><i></i><span>31:40</span></div>
+                  </div>
+                </div>
+                <div style="padding:16px 18px 16px 4px; display:flex; flex-direction:column; gap:12px;" data-doan-id="p4-sem-texto-right">
+                  <div data-doan-id="p4-sem-texto-msg" style="display:flex; flex-direction:column; gap:10px; padding-top:28px; align-items:flex-start;">
+                    <div style="font-size:15px; font-weight:600;">Nenhum texto encontrado na área marcada.</div>
+                    <div class="muted" style="font-size:12.5px; line-height:1.45;">Marque uma área com texto mais nítido ou maior.</div>
+                    <span class="btn primary" data-doan-id="p4-sem-texto-retry"><svg><use href="#i-capture"/></svg>Capturar de novo</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Nenhum texto (OCR vazio ou com erro).</b> A imagem fica à esquerda; à direita, uma frase com a causa e o botão Capturar de novo, que fecha o painel e abre a seleção de área (P3). Nada vai para o Histórico. Copiar e Ouvir desabilitados. Textos novos. Fase 1b.</p>
+      </div>
+    </div>
+    <div class="pair" data-doan-id="p4-estados-2">
+      <div class="option">
+        <div data-doan-frame="p4-modelo" data-doan-title="Aprovada · Modelo de tradução não baixado">
+          <div class="stage" style="width:900px;">
+            <div class="panel" style="width:840px;" data-doan-id="p4-modelo-panel">
+              <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="lang-chip">EN</span><svg class="ico s"><use href="#i-arrow"/></svg><span class="lang-chip">PT</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
+              <div style="display:grid; grid-template-columns: 420px 1fr;">
+                <div style="padding:16px;">
+                  <div class="shot" style="padding:22px 22px 40px;" data-doan-id="p4-modelo-shot">
+                    <div class="slide-t">Reducing cold start latency</div>
+                    <div class="slide-b" style="margin-top:10px;">Lazy loading trims the startup path,<br>but caveats apply when modules are shared.</div>
+                    <div class="vid-bar"><span>12:04</span><i></i><span>31:40</span></div>
+                  </div>
+                </div>
+                <div style="padding:16px 18px 16px 4px; display:flex; flex-direction:column; gap:12px;" data-doan-id="p4-modelo-right">
+                  <div>
+                    <div class="col-h">TEXTO RECONHECIDO</div>
+                    <div class="src-text">Reducing cold start latency. Lazy loading trims the startup path, but caveats apply when modules are shared.</div>
+                  </div>
+                  <div style="border-top:1px solid var(--separator); padding-top:12px;">
+                    <div class="col-h">TRADUÇÃO</div>
+                    <div class="denied" data-doan-id="p4-modelo-pending">
+                      <svg><use href="#i-warn"/></svg>
+                      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                        <span>Os modelos de tradução Inglês ↔ Português ainda não foram baixados neste Mac.</span>
+                        <span style="display:flex; gap:8px;"><span class="btn primary" data-doan-id="p4-modelo-download">Baixar</span></span>
+                      </div>
+                    </div>
+                    <div class="muted" style="font-size:11.5px; margin-top:10px; line-height:1.45;">O download é feito pelo fluxo do sistema; a captura continua no painel.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Ação pendente: modelo não baixado</b>, como no P1 aprovado. O texto reconhecido aparece; no lugar da tradução, a linha com a causa e Baixar (fluxo do sistema); ao concluir, traduz. Copiar desabilitado; Ouvir continua (fala o texto reconhecido em inglês). Fase 1b.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p4-falha" data-doan-title="Aprovada · Tradução falhou">
+          <div class="stage" style="width:900px;">
+            <div class="panel" style="width:840px;" data-doan-id="p4-falha-panel">
+              <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="lang-chip">EN</span><svg class="ico s"><use href="#i-arrow"/></svg><span class="lang-chip">PT</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
+              <div style="display:grid; grid-template-columns: 420px 1fr;">
+                <div style="padding:16px;">
+                  <div class="shot" style="padding:22px 22px 40px;" data-doan-id="p4-falha-shot">
+                    <div class="slide-t">Reducing cold start latency</div>
+                    <div class="slide-b" style="margin-top:10px;">Lazy loading trims the startup path,<br>but caveats apply when modules are shared.</div>
+                    <div class="vid-bar"><span>12:04</span><i></i><span>31:40</span></div>
+                  </div>
+                </div>
+                <div style="padding:16px 18px 16px 4px; display:flex; flex-direction:column; gap:12px;" data-doan-id="p4-falha-right">
+                  <div>
+                    <div class="col-h">TEXTO RECONHECIDO</div>
+                    <div class="src-text">Reducing cold start latency. Lazy loading trims the startup path, but caveats apply when modules are shared.</div>
+                  </div>
+                  <div style="border-top:1px solid var(--separator); padding-top:12px;" data-doan-id="p4-falha-out">
+                    <div class="col-h">TRADUÇÃO</div>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Falha do framework (raro)</b>, como no P1 aprovado: texto reconhecido mantido, “Tradução” em branco, sem mensagem; o erro vai para o log do sistema. Inverter a direção (⇄) tenta de novo. Fase 1b.</p>
       </div>
     </div>
   </section>
