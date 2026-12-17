@@ -63,7 +63,7 @@ struct SourceTextField: NSViewRepresentable {
             .foregroundColor: NSColor.labelColor,
             .paragraphStyle: SourceTextField.paragraphStyle,
         ]
-        textView.textContainerInset = .zero
+        textView.textContainerInset = NSSize(width: 0, height: SourceTextField.firstLineInset)
         textView.textContainer?.lineFragmentPadding = 0
         textView.textContainer?.widthTracksTextView = true
         textView.isVerticallyResizable = true
@@ -102,11 +102,14 @@ struct SourceTextField: NSViewRepresentable {
         }
     }
 
-    /// SF Pro 16 pt with the canvas line height (1.6).
+    /// SF Pro 16 pt with the canvas line height (1.6, a 25.6 pt line pitch). The extra space goes
+    /// between lines, and `firstLineInset` stands for the CSS half-leading above the first line.
     static let font = NSFont.systemFont(ofSize: 16)
+    private static let lineSpacing: CGFloat = 16 * 1.6 - NSLayoutManager().defaultLineHeight(for: font)
+    private static let firstLineInset: CGFloat = 3
     static let paragraphStyle: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
-        style.lineHeightMultiple = 1.3
+        style.lineSpacing = lineSpacing
         return style
     }()
 }
@@ -150,6 +153,15 @@ final class PasteAwareTextView: NSTextView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window != nil { onAttach?(self) }
+    }
+
+    /// Tab and ⇧Tab leave the field instead of typing a tab (criterion 20).
+    override func insertTab(_ sender: Any?) {
+        window?.selectNextKeyView(self)
+    }
+
+    override func insertBacktab(_ sender: Any?) {
+        window?.selectPreviousKeyView(self)
     }
 
     /// NSTextView maps Esc to completion; in P1 it closes the panel (criterion 9).

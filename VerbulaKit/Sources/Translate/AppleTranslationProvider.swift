@@ -18,7 +18,14 @@ public final class AppleTranslationProvider: TranslationProvider {
         let continuation: CheckedContinuation<String, any Error>
     }
 
+    /// A model download asked with "Baixar" (criterion 17).
+    private struct PendingPreparation {
+        let direction: TranslationDirection
+        let continuation: CheckedContinuation<Void, any Error>
+    }
+
     @ObservationIgnored private var pending: [PendingRequest] = []
+    @ObservationIgnored private var pendingPreparations: [PendingPreparation] = []
 
     public init() {}
 
@@ -29,12 +36,35 @@ public final class AppleTranslationProvider: TranslationProvider {
         }
     }
 
+    /// Queues `prepareTranslation()`; like `translate`, it runs inside the view's `.translationTask` (AD-009).
+    public func prepareTranslation(for direction: TranslationDirection) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            pendingPreparations.append(PendingPreparation(direction: direction, continuation: continuation))
+            requestRun(for: direction)
+        }
+    }
+
     /// Called only from inside the `.translationTask` closure; never keep `session` after returning.
     public func run(with session: TranslationSession) async {
         // Swift 6: `TranslationSession` is not Sendable and its async methods are nonisolated.
         // The session only lives in this call (AD-009), so handing it to them is safe.
         nonisolated(unsafe) let session = session
         guard let direction = sessionDirection(session) else { return }
+
+        let preparations = pendingPreparations.filter { Self.same($0.direction, direction) }
+        pendingPreparations.removeAll { Self.same($0.direction, direction) }
+        for preparation in preparations {
+            if Task.isCancelled {
+                preparation.continuation.resume(throwing: CancellationError())
+                continue
+            }
+            do {
+                try await session.prepareTranslation()
+                preparation.continuation.resume()
+            } catch {
+                preparation.continuation.resume(throwing: error)
+            }
+        }
 
         let batch = pending.filter { Self.same($0.direction, direction) }
         pending.removeAll { Self.same($0.direction, direction) }
@@ -53,7 +83,8 @@ public final class AppleTranslationProvider: TranslationProvider {
         }
 
         // Requests queued for another direction while this run was busy get their own run.
-        if let next = pending.first?.direction, !Self.matches(configuration, next) {
+        if let next = pendingPreparations.first?.direction ?? pending.first?.direction,
+           !Self.matches(configuration, next) {
             configuration = Self.configuration(for: next)
         }
     }
@@ -64,6 +95,11 @@ public final class AppleTranslationProvider: TranslationProvider {
         pending.removeAll()
         for request in requests {
             request.continuation.resume(throwing: CancellationError())
+        }
+        let preparations = pendingPreparations
+        pendingPreparations.removeAll()
+        for preparation in preparations {
+            preparation.continuation.resume(throwing: CancellationError())
         }
     }
 

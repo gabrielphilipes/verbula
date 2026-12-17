@@ -1,17 +1,91 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "%lld traduções" : {
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tradução"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld traduções"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld traduções"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ajustes…" : {},
+    "Baixar" : {},
+    "Baixar os modelos de tradução" : {},
+    "Buscar no histórico" : {},
+    "Captura da tela" : {},
+    "Captura da tela · %@" : {},
+    "Capturar da tela" : {},
+    "Copiado" : {},
+    "Copiar" : {},
+    "Copiar original" : {},
     "Copiar tradução" : {},
+    "Digitado" : {},
+    "Digitado · %@" : {},
     "Direção" : {},
+    "Direção da tradução" : {},
+    "Escrever" : {},
+    "Estatísticas" : {},
+    "Estudo" : {},
+    "Fixado" : {},
     "Fixar" : {},
+    "Gerenciar idiomas…" : {},
+    "Histórico" : {},
+    "Hoje" : {},
+    "Idioma de estudo: %@" : {},
+    "Idioma de estudo: %@, do %@" : {},
     "Inverter" : {},
     "Inverter direção" : {},
+    "Limpar busca" : {},
+    "Mantém o painel aberto ao clicar fora." : {},
+    "Nenhuma tradução ainda" : {},
+    "O download é feito pelo fluxo do sistema; o texto colado continua no painel." : {},
+    "O painel fica aberto ao clicar fora. Ative para desafixar." : {},
+    "Ontem" : {},
+    "Original" : {},
+    "Os modelos de tradução %@ ↔ %@ ainda não foram baixados neste Mac." : {},
     "Ouvir" : {},
+    "Ouvir o texto de origem" : {},
+    "Ouvir original" : {},
+    "Ouvir tradução" : {},
+    "Parar" : {},
+    "Registro" : {},
+    "Revisar" : {},
+    "Revisão" : {},
     "Sair do Verbula" : {},
+    "Seleção" : {},
+    "Seleção em %@ · %@" : {},
+    "Seleção · %@" : {},
     "Texto em %@" : {},
     "Traduzindo" : {},
+    "Traduzir a seleção" : {},
     "Traduzir…" : {},
+    "Tradução" : {},
+    "Tudo o que você traduzir, digitado, selecionado ou capturado da tela, fica guardado aqui para consultar depois." : {},
+    "Vocabulário" : {},
+    "copiar e fechar" : {},
     "detectado: %@" : {},
+    "do %@" : {},
     "fechar" : {}
   },
   "version" : "1.0"

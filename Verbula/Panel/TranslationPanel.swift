@@ -8,6 +8,16 @@ final class TranslationPanel: NSPanel {
 
     /// Esc (`cancelOperation:`), from the panel or forwarded by the source field.
     var onCancel: (() -> Void)?
+    /// ⌘↩: copy the translation and close (criterion 12).
+    var onCopyAndClose: (() -> Void)?
+
+    /// "Fixado" (criterion 14): only a pinned panel can be dragged.
+    var isPinned = false {
+        didSet {
+            isMovable = isPinned
+            isMovableByWindowBackground = isPinned
+        }
+    }
 
     init() {
         // `.nonactivatingPanel` must be set at init; changing it later is unreliable.
@@ -29,7 +39,7 @@ final class TranslationPanel: NSPanel {
         becomesKeyOnlyIfNeeded = false
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        isMovable = false // dragging arrives with "Fixar" in S2
+        isMovable = false // dragging only while pinned (`isPinned`)
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
@@ -42,5 +52,15 @@ final class TranslationPanel: NSPanel {
 
     override func cancelOperation(_ sender: Any?) {
         onCancel?()
+    }
+
+    /// ⌘↩ (Return or keypad Enter) wherever the focus is in the panel.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if event.type == .keyDown, flags == [.command], event.keyCode == 36 || event.keyCode == 76 {
+            onCopyAndClose?()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 }

@@ -154,7 +154,7 @@
     <h1>Uso diário: barra de menus e painéis (P0–P5)</h1>
     <p>Uma proposta aprovada por tela, no visual padrão do macOS em SwiftUI (SF Pro, materiais, cor de destaque do sistema). A cor de marca aparece só no ícone e no selo do conteúdo gerado no dispositivo.</p>
     <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado, P1 vazio, traduzindo e tradução falhou, P2 palavra já salva, e P4 reconhecendo, nenhum texto, modelo não baixado e tradução falhou. P3 segue sem design próprio.</p>
-    <p><span class="badge-approved">Aprovadas — nada disto está no código</span>Todas as telas e variações deste canvas estão aprovadas. Atalhos de teclado são ilustrativos: os padrões ainda estão em aberto no PRD.</p>
+    <p><span class="badge-approved">Aprovadas</span>P0 e P1 estão no código desde a fase 1a (marcados em cada nota); o resto ainda não. Todas as telas e variações deste canvas estão aprovadas. Atalhos padrão (AD-005, AD-014): abrir o painel ⌃⌥T, traduzir a seleção ⌃⌥S, capturar da tela ⌃⌥C.</p>
   </header>
 
   <!-- ===================== P0 ===================== -->
@@ -165,7 +165,7 @@
     </div>
     <div class="pair">
       <div class="option">
-        <div data-doan-frame="p0-a" data-doan-title="Proposta A · NSMenu padrão">
+        <div data-doan-frame="p0-a" data-doan-implements="Verbula/AppShell/StatusMenu.swift" data-doan-title="Proposta A · NSMenu padrão">
           <div class="mb-wrap" data-doan-id="p0a-desk">
             <div class="menubar">
               <span class="mb-icon on" data-doan-id="p0a-icon"><span class="mb-glyph">V</span><b>12</b></span>
@@ -173,7 +173,7 @@
             </div>
             <div style="position:absolute; right:120px; top:26px; display:flex; align-items:flex-start;">
               <div class="menu" data-doan-id="p0a-menu">
-                <div class="menu-item"><svg><use href="#i-translate"/></svg>Traduzir…<span class="kbd">⌥ Espaço</span></div>
+                <div class="menu-item"><svg><use href="#i-translate"/></svg>Traduzir…<span class="kbd">⌃⌥ T</span></div>
                 <div class="menu-item"><svg><use href="#i-capture"/></svg>Capturar da tela<span class="kbd">⌥⇧ C</span></div>
                 <div class="menu-sep"></div>
                 <div class="menu-item"><svg><use href="#i-review"/></svg>Revisar (12)<span class="kbd">⌘ R</span></div>
@@ -195,7 +195,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some).</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some). <b>Fase 1a no código:</b> só Traduzir…, Histórico e Sair ficam ativos; Capturar da tela, Revisar (sem contador), Vocabulário, Escrever, Ajustes… e Gerenciar idiomas… aparecem desabilitados, o submenu lista só Inglês e o ícone mostra só o V (AD-004, AD-010).</p>
       </div>
     </div>
   </section>
@@ -208,7 +208,7 @@
     </div>
     <div class="pair">
       <div class="option">
-        <div data-doan-frame="p1-b" data-doan-title="Proposta B · Duas colunas com fixar">
+        <div data-doan-frame="p1-b" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Proposta B · Duas colunas com fixar">
           <div class="stage" style="width:880px;">
             <div class="panel" style="width:800px;" data-doan-id="p1b-panel">
               <div class="bar" data-doan-id="p1b-bar">
@@ -230,7 +230,7 @@
               </div>
               <div class="p1-foot">
                 <span class="btn"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="w saved" style="border-bottom-width:1.5px">sublinhado</span> já está no vocabulário</span>
                 <span class="hint"><span class="kbd box">⌘↩</span> copiar e fechar</span>
@@ -239,10 +239,10 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura; sem fixar, ele fecha com Esc e ao clicar fora (decisão registrada no PRD). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor).</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura; sem fixar, ele fecha com Esc e ao clicar fora (decisão registrada no PRD). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor). <b>Fase 1a no código:</b> palavras sem sublinhado nem clique e sem a legenda “sublinhado já está no vocabulário” até a fase 2 (AD-004); “⌘↩ copiar e fechar” só aparece quando há tradução. <b>Ajuste depois do teste (no código):</b> o botão do rodapé é “Ouvir tradução” e fala sempre a tradução; o alto-falante da coluna de origem fala o texto de origem.</p>
       </div>
       <div class="option">
-        <div data-doan-frame="p1-modelo" data-doan-title="Aprovada · Modelo de tradução não baixado">
+        <div data-doan-frame="p1-modelo" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Modelo de tradução não baixado">
           <div class="stage" style="width:880px;">
             <div class="panel" style="width:800px;" data-doan-id="p1m-panel">
               <div class="bar">
@@ -271,19 +271,19 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Ação pendente: modelo não baixado</b> (Estados comuns do PRD, F1.3). Uma linha com a causa e o botão Baixar, que abre o fluxo do sistema, no lugar da tradução. O texto de origem fica no painel; Copiar fica desabilitado e Ouvir continua, porque a voz não depende do modelo. Texto da linha é cópia nova.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Ação pendente: modelo não baixado</b> (Estados comuns do PRD, F1.3). Uma linha com a causa e o botão Baixar, que abre o fluxo do sistema, no lugar da tradução. O texto de origem fica no painel; Copiar e Ouvir tradução ficam desabilitados, porque ainda não há tradução; o alto-falante da coluna de origem continua. Texto da linha é cópia nova. <b>Fase 1a no código:</b> durante o download, Baixar fica desabilitado para não pedir duas vezes; o estado não tem frame próprio.</p>
       </div>
     </div>
     <div class="pair" data-doan-id="p1-estados">
       <div class="option">
-        <div data-doan-frame="p1-vazio" data-doan-title="Aprovada · Painel vazio">
+        <div data-doan-frame="p1-vazio" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Painel vazio">
           <div class="stage" style="width:880px;">
             <div class="panel" style="width:800px;" data-doan-id="p1-vazio-panel">
               <div class="bar">
@@ -304,17 +304,17 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Vazio (acabou de abrir com ⌃⌥T).</b> Campo da coluna da esquerda em foco, com o cursor; coluna da tradução em branco, sem texto de ajuda. Sem texto não há direção detectada: o controle mostra a direção padrão (idioma de estudo → nativo) e some o rótulo “detectado”. Copiar tradução e Ouvir ficam desabilitados; os ícones de ouvir e copiar das colunas não aparecem. Atalho ⌃⌥T (AD-005). Fase 1a.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Vazio (acabou de abrir com ⌃⌥T).</b> Campo da coluna da esquerda em foco, com o cursor; coluna da tradução em branco, sem texto de ajuda. Sem texto não há direção detectada: o controle mostra a direção padrão (idioma de estudo → nativo) e some o rótulo “detectado”. Copiar tradução e Ouvir ficam desabilitados; os ícones de ouvir e copiar das colunas não aparecem. Atalho ⌃⌥T (AD-005). Fase 1a.</p>
       </div>
       <div class="option">
-        <div data-doan-frame="p1-carregando" data-doan-title="Aprovada · Traduzindo">
+        <div data-doan-frame="p1-carregando" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Traduzindo">
           <div class="stage" style="width:880px;">
             <div class="panel" style="width:800px;" data-doan-id="p1-carregando-panel">
               <div class="bar">
@@ -340,17 +340,17 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Traduzindo (depois de 300 ms sem resposta).</b> Antes de 300 ms nada muda; depois, três linhas de esqueleto ocupam a coluna da tradução até o resultado chegar inteiro, de uma vez (resposta Q8 do plano da fase 1a). Copiar tradução fica desabilitado; Ouvir continua, porque fala o texto de origem em inglês. Na prática dura ~0,2 s; o esqueleto aparece só na primeira tradução depois de abrir o app.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Traduzindo (depois de 300 ms sem resposta).</b> Antes de 300 ms nada muda; depois, três linhas de esqueleto ocupam a coluna da tradução até o resultado chegar inteiro, de uma vez (resposta Q8 do plano da fase 1a). Copiar tradução e Ouvir tradução ficam desabilitados até o resultado chegar; o alto-falante da coluna de origem continua. Na prática dura ~0,2 s; o esqueleto aparece só na primeira tradução depois de abrir o app.</p>
       </div>
       <div class="option">
-        <div data-doan-frame="p1-falha" data-doan-title="Aprovada · Tradução falhou">
+        <div data-doan-frame="p1-falha" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Tradução falhou">
           <div class="stage" style="width:880px;">
             <div class="panel" style="width:800px;" data-doan-id="p1-falha-panel">
               <div class="bar">
@@ -371,14 +371,14 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Falha do framework (raro).</b> Coluna da tradução em branco e texto de origem mantido, sem mensagem na tela (Estados comuns do PRD: nenhuma mensagem de erro genérica); o erro vai para o log do sistema. Editar o texto tenta de novo. Modelo não baixado não cai aqui: usa o estado aprovado “Modelo de tradução não baixado”.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Falha do framework (raro).</b> Coluna da tradução em branco e texto de origem mantido, sem mensagem na tela (Estados comuns do PRD: nenhuma mensagem de erro genérica); o erro vai para o log do sistema. Editar o texto tenta de novo. Modelo não baixado não cai aqui: usa o estado aprovado “Modelo de tradução não baixado”.</p>
       </div>
     </div>
   </section>

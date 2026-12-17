@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Translate
 
-/// Shows, refocuses and closes P1 (criteria 2, 9, 10).
+/// Shows, refocuses and closes P1 (criteria 2, 9, 10, 12-14).
 ///
 /// Each opening builds a fresh `NSHostingView`, and each closing removes it. That gives the
 /// `.translationTask` a deterministic lifecycle (AD-009: its view really disappears when the panel
@@ -13,11 +13,22 @@ final class PanelController {
     private let provider: AppleTranslationProvider
     private let panel = TranslationPanel()
     private var sourceField = SourceFieldHandle()
+    private let state = PanelState()
+    private let speech = SpeechController()
+    private let pasteboard = GeneralPasteboard()
+    private let outsideClicks = OutsideClickMonitor()
+    /// The app that was active when P1 opened; gets the focus back if Verbula became active (criterion 13).
+    private var previousApp: NSRunningApplication?
+    /// Called when P1 is about to close, while it still shows its translation (criterion 21).
+    var onWillClose: (() -> Void)?
+    /// Called after a successful copy, so the copied translation is recorded (criterion 21).
+    var onDidCopy: (() -> Void)?
 
     init(controller: TranslationController, provider: AppleTranslationProvider) {
         self.controller = controller
         self.provider = provider
         panel.onCancel = { [weak self] in self?.close() }
+        panel.onCopyAndClose = { [weak self] in self?.copyAndClose() }
     }
 
     /// ⌃⌥T or "Traduzir…". While open, keeps the same panel and text and refocuses the field.
@@ -29,21 +40,58 @@ final class PanelController {
             return
         }
 
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
+
         let field = SourceFieldHandle()
         sourceField = field
         panel.contentView = makeContent(field: field)
         panel.setFrame(Self.centeredFrame(size: TranslationPanel.contentSize), display: false)
         panel.makeKeyAndOrderFront(nil)
         field.focus()
+        outsideClicks.start(for: panel) { [weak self] in self?.outsideClick() }
     }
 
     /// Esc. The panel never activated the app, so the previously active app keeps the focus.
     func close() {
         guard panel.isVisible else { return }
+        onWillClose?()
+        outsideClicks.stop()
+        speech.stop()
+        setPinned(false)
         controller.reset()
         provider.cancelPending()
         panel.orderOut(nil)
         panel.contentView = NSView()
+        // A system prompt (model download) may have activated Verbula; hand the focus back.
+        if NSApp.isActive, let previousApp, !previousApp.isTerminated {
+            previousApp.activate(from: .current, options: [])
+        }
+        previousApp = nil
+    }
+
+    /// "Copiar tradução" and the copy icon: copy and keep P1 open (criterion 12).
+    private func copy() {
+        if controller.copyTranslation(to: pasteboard) { onDidCopy?() }
+    }
+
+    /// ⌘↩: copy and close; with nothing to copy, P1 stays open.
+    private func copyAndClose() {
+        guard controller.copyTranslation(to: pasteboard) else { return }
+        onDidCopy?()
+        close()
+    }
+
+    private func setPinned(_ pinned: Bool) {
+        state.isPinned = pinned
+        panel.isPinned = pinned
+    }
+
+    /// Criterion 14: a click outside closes an unpinned P1. Not while the system download runs,
+    /// whose prompt may live outside the panel.
+    private func outsideClick() {
+        guard !state.isPinned, !controller.isPreparingModels else { return }
+        close()
     }
 
     private func makeContent(field: SourceFieldHandle) -> NSView {
@@ -53,7 +101,20 @@ final class PanelController {
         background.state = .active
 
         let hosting = NSHostingView(
-            rootView: TranslationPanelView(controller: controller, provider: provider, sourceField: field)
+            rootView: TranslationPanelView(
+                controller: controller,
+                provider: provider,
+                sourceField: field,
+                state: state,
+                speech: speech,
+                actions: PanelActions(
+                    copy: { [weak self] in self?.copy() },
+                    togglePin: { [weak self] in
+                        guard let self else { return }
+                        self.setPinned(!self.state.isPinned)
+                    }
+                )
+            )
         )
         // The panel has a fixed size; the SwiftUI content must not resize the window.
         hosting.sizingOptions = []
