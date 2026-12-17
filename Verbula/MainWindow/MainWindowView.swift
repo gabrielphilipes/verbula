@@ -13,11 +13,14 @@ struct MainWindowView: View {
     var body: some View {
         NavigationSplitView {
             MainSidebar(pair: pair)
+                // The canvas title bar has only the traffic lights.
+                .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
         } detail: {
             HistoryView(store: store, pair: pair, onTranslate: onTranslate)
         }
-        .frame(minWidth: 760, minHeight: 420)
+        // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
+        .frame(minWidth: 760, minHeight: 388)
     }
 }
 
@@ -61,9 +64,9 @@ private struct MainSidebar: View {
         return HStack(spacing: 10) {
             Text(verbatim: code)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.brand)
                 .frame(width: 28, height: 28)
-                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                .background(Color.brandTint, in: RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 1) {
                 Text(LanguageNames.capitalized(pair.study))
                     .font(.system(size: 13, weight: .semibold))

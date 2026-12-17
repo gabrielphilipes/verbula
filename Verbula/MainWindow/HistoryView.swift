@@ -43,21 +43,35 @@ struct HistoryView: View {
         .navigationTitle(String(localized: "Histórico"))
         .navigationSubtitle(HistoryFormatting.count(all.count))
         .toolbar {
-            if let selected {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button {
-                        copy(selected)
-                    } label: {
-                        Label(String(localized: "Copiar"), systemImage: "doc.on.doc")
-                    }
-                    .help(String(localized: "Copiar a tradução"))
+            // One item with both buttons: the canvas draws two separate bordered buttons with a
+            // gap, which toolbar items do not leave. With nothing selected the item stays as an empty
+            // placeholder: a window toolbar with no items collapses to a 28 pt title bar, and
+            // `j4-vazio` keeps the 52 pt toolbar with the title and the count.
+            ToolbarItem(placement: .primaryAction) {
+                if let selected {
+                    HStack(spacing: 10) {
+                        Button {
+                            copy(selected)
+                        } label: {
+                            Label(String(localized: "Copiar"), systemImage: "doc.on.doc")
+                                // Icon and text, as the `j4-b` toolbar draws them (icon-only otherwise).
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .help(String(localized: "Copiar a tradução"))
 
-                    Button {
-                        speaker.toggle(HistoryFormatting.studyText(of: selected, pair: pair), language: pair.study)
-                    } label: {
-                        Label(String(localized: "Ouvir"), systemImage: "speaker.wave.2")
+                        Button {
+                            speaker.toggle(HistoryFormatting.studyText(of: selected, pair: pair), language: pair.study)
+                        } label: {
+                            Label(String(localized: "Ouvir"), systemImage: "speaker.wave.2")
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .help(String(localized: "Ouvir o texto em \(LanguageNames.lowercased(pair.study))"))
                     }
-                    .help(String(localized: "Ouvir o texto em \(LanguageNames.lowercased(pair.study))"))
+                    .buttonStyle(.bordered)
+                } else {
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -72,28 +86,43 @@ struct HistoryView: View {
             searchField
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
-                .padding(.bottom, 6)
+                .padding(.bottom, 2)
             if results.isEmpty {
                 ContentUnavailableView.search(text: query)
                     .frame(maxHeight: .infinity)
             } else {
                 let now = Date()
                 let calendar = Calendar.current
+                // Day titles are plain rows, not `Section` headers: the canvas draws no sticky
+                // header band, no separators and a white column.
                 List(selection: $selection) {
-                    ForEach(HistoryList.sections(results, now: now, calendar: calendar)) { section in
-                        Section(HistoryFormatting.title(section.day, calendar: calendar)) {
-                            ForEach(section.entries) { entry in
-                                HistoryRow(entry: entry, calendar: calendar)
-                                    .tag(entry.id)
-                            }
+                    let sections = HistoryList.sections(results, now: now, calendar: calendar)
+                    ForEach(sections) { section in
+                        Text(HistoryFormatting.title(section.day, calendar: calendar))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            // The inset list already leaves 10 pt above its first row.
+                            .padding(.top, section.id == sections.first?.id ? 0 : 10)
+                            .padding(.bottom, 4)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
+                            .listRowSeparator(.hidden)
+                            .selectionDisabled()
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(section.entries) { entry in
+                            HistoryRow(entry: entry, calendar: calendar)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
+                                .listRowSeparator(.hidden)
+                                .tag(entry.id)
                         }
                     }
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
+                .environment(\.defaultMinListRowHeight, 1)
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color(nsColor: .textBackgroundColor))
     }
 
     private var searchField: some View {
@@ -138,28 +167,32 @@ private struct HistoryRow: View {
     let calendar: Calendar
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        // Sizes of the canvas `.hrow`: icon 15, text 12.5 / 11.5, time 11; 6.5 pt above and
+        // below gives the 43 pt row pitch.
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: HistoryFormatting.symbol(for: entry.origin))
+                .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-                .frame(width: 16)
+                .frame(width: 15)
                 .accessibilityLabel(HistoryFormatting.originName(entry.origin))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(entry.sourceText)
+                    .font(.system(size: 12.5))
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Text(entry.translatedText)
-                    .font(.callout)
+                    .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: HistoryList.time(entry.createdAt, calendar: calendar))
-                .font(.caption)
+                .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 6.5)
         .accessibilityElement(children: .combine)
     }
 }

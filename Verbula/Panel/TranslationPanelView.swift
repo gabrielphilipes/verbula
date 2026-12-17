@@ -58,7 +58,7 @@ struct TranslationPanelView: View {
             Button {
                 controller.swapDirection()
             } label: {
-                Image(systemName: "arrow.left.arrow.right")
+                PanelIcon(symbol: .swap)
             }
             .help(String(localized: "Inverter"))
             .accessibilityLabel(String(localized: "Inverter direção"))
@@ -96,7 +96,7 @@ struct TranslationPanelView: View {
     private var pinButton: some View {
         if state.isPinned {
             Button(action: actions.togglePin) {
-                Label(String(localized: "Fixado"), systemImage: "pin.fill")
+                Label(String(localized: "Fixado"), systemImage: "pin")
                     .foregroundStyle(Color.accentColor)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -120,8 +120,11 @@ struct TranslationPanelView: View {
                 columnHeader(controller.direction.source)
                 Spacer(minLength: 0)
                 if let request = controller.sourceSpeech {
-                    headerIcon("speaker.wave.2", label: String(localized: "Ouvir o texto de origem")) {
+                    headerIcon(label: String(localized: "Ouvir o texto de origem")) {
                         speech.toggle(request, for: .sourceIcon)
+                    } icon: {
+                        Image(systemName: "speaker.wave.2")
+                            .font(.system(size: 12))
                     }
                 }
             }
@@ -146,8 +149,10 @@ struct TranslationPanelView: View {
                     columnHeader(controller.direction.target)
                     Spacer(minLength: 0)
                     if controller.translation != nil {
-                        headerIcon("doc.on.doc", label: String(localized: "Copiar tradução"), action: actions.copy)
-                            .disabled(!controller.canCopy)
+                        headerIcon(label: String(localized: "Copiar tradução"), action: actions.copy) {
+                            PanelIcon(symbol: .copy, size: 13)
+                        }
+                        .disabled(!controller.canCopy)
                     }
                 }
                 .frame(height: 14)
@@ -167,15 +172,22 @@ struct TranslationPanelView: View {
             ScrollView {
                 Text(translation)
                     .font(.system(size: 16))
-                    .lineSpacing(5)
+                    .lineSpacing(Self.translationLineSpacing)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, Self.translationTopInset)
             }
             .scrollIndicators(.automatic)
         } else if controller.showsIndicator {
             skeleton
         }
     }
+
+    /// Line pitch of the source field (canvas line height 1.6, 25.6 pt). SwiftUI's `Text` lays SF Pro
+    /// 16 out on a 19.2 pt line, taller than the 18 pt `NSTextView` line, so it needs less spacing.
+    private static let translationLineSpacing: CGFloat = 16 * 1.6 - 19.2
+    /// The CSS half-leading above the first line, so it lines up with the source column's.
+    private static let translationTopInset: CGFloat = 4
 
     /// Frame `p1-modelo` (criterion 17): pending action with the cause and "Baixar".
     private var modelMissingNotice: some View {
@@ -188,10 +200,16 @@ struct TranslationPanelView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Os modelos de tradução \(LanguageNames.capitalized(controller.pair.study)) ↔ \(LanguageNames.capitalized(controller.pair.native)) ainda não foram baixados neste Mac.")
                         .font(.system(size: 12.5))
-                        .lineSpacing(2)
+                        // Canvas line height 1.45 (18.1 pt) on SwiftUI's 15 pt line, half above and below.
+                        .lineSpacing(3.1)
+                        .padding(.vertical, 1.55)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(String(localized: "Baixar")) {
+                    Button {
                         controller.downloadModels()
+                    } label: {
+                        // Canvas `.btn`: 24 pt tall, between the regular and large control sizes.
+                        Text("Baixar")
+                            .padding(.vertical, 1.75)
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(controller.isPreparingModels)
@@ -205,17 +223,23 @@ struct TranslationPanelView: View {
             Text("O download é feito pelo fluxo do sistema; o texto colado continua no painel.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
+                // Canvas line height 1.45 (16.7 pt) on SwiftUI's 13.8 pt line, half above and below.
+                .lineSpacing(2.9)
+                .padding(.vertical, 1.45)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     /// Small icon button of a column header (speaker in the source, copy in the target). Kept out
     /// of the Tab order: "Ouvir" and "Copiar tradução" in the footer do the same (criterion 20).
-    private func headerIcon(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+    private func headerIcon(
+        label: String,
+        action: @escaping () -> Void,
+        @ViewBuilder icon: () -> some View
+    ) -> some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12))
-                .foregroundStyle(.tertiary)
+            icon()
+                .foregroundStyle(.secondary)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -227,7 +251,7 @@ struct TranslationPanelView: View {
     private func columnHeader(_ language: Locale.Language) -> some View {
         Text(LanguageNames.uppercased(language))
             .font(.system(size: 11.5, weight: .semibold))
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -241,7 +265,8 @@ struct TranslationPanelView: View {
                         .frame(width: proxy.size.width * fraction, height: 10)
                 }
             }
-            .padding(.top, 10)
+            // Canvas: 10 pt above the first bar, collapsed with the header's 8 pt margin.
+            .padding(.top, 2)
         }
         .accessibilityElement()
         .accessibilityLabel(String(localized: "Traduzindo"))
@@ -253,7 +278,11 @@ struct TranslationPanelView: View {
         HStack(spacing: 14) {
             if !controller.pairUnsupported {
                 Button(action: actions.copy) {
-                    Label(String(localized: "Copiar tradução"), systemImage: "doc.on.doc")
+                    Label {
+                        Text("Copiar tradução")
+                    } icon: {
+                        PanelIcon(symbol: .copy)
+                    }
                 }
                 .disabled(!controller.canCopy)
             }
@@ -293,7 +322,7 @@ struct TranslationPanelView: View {
                 .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
             Text(label)
                 .font(.system(size: 11.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }

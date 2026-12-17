@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// J4 · Histórico vazio (canvas frame `j4-vazio`, criterion 29). Shortcuts from AD-005; "Traduzir
-/// a seleção" and "Capturar da tela" are disabled until phase 1b (AD-004). The canvas note
+/// a seleção" and "Capturar da tela" (with the "⌃⌥C" key cap the frame draws) are disabled until
+/// phase 1b (AD-004). The canvas note
 /// "Atalhos ilustrativos…" is a design note, not product copy.
 struct HistoryEmptyView: View {
     let onTranslate: () -> Void
@@ -18,12 +19,12 @@ struct HistoryEmptyView: View {
             Text("Tudo o que você traduzir, digitado, selecionado ou capturado da tela, fica guardado aqui para consultar depois.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 360)
+                // Two lines, as in the capture (SF Pro sets wider here than in the canvas's 360 px).
+                .frame(maxWidth: 400)
                 .padding(.bottom, 20)
 
             HStack(spacing: 8) {
                 Button(String(localized: "Traduzir…"), action: onTranslate)
-                    .controlSize(.large)
                 Keycap("⌃⌥T")
             }
             .padding(.bottom, 12)
@@ -33,7 +34,10 @@ struct HistoryEmptyView: View {
                     Label(String(localized: "Traduzir a seleção"), systemImage: "text.alignleft")
                     Keycap("⌃⌥S")
                 }
-                Label(String(localized: "Capturar da tela"), systemImage: "camera")
+                HStack(spacing: 6) {
+                    Label(String(localized: "Capturar da tela"), systemImage: "camera")
+                    Keycap("⌃⌥C")
+                }
             }
             .foregroundStyle(.secondary)
             .disabled(true)

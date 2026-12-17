@@ -44,8 +44,10 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         window.contentViewController = hosting
-        window.setContentSize(NSSize(width: 1000, height: 640))
-        window.contentMinSize = NSSize(width: 760, height: 420)
+        // The whole window is 1000x640, title bar included, as drawn in the canvas (`.win.main`).
+        // With a full-size content view the content size is the frame size.
+        window.setFrame(NSRect(x: 0, y: 0, width: 1000, height: 640), display: false)
+        window.contentMinSize = NSSize(width: 760, height: 440)
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("VerbulaMainWindow")

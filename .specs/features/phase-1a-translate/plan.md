@@ -1,9 +1,9 @@
 # Phase 1a - Traduzir pela barra de menus
 
 **Approved**: 2026-12-17 - user: "Aprovado, pode atualizar a issue e começar a S1, trabalhando com sub-agents em paralelo, se possível"
-**Settled mid-build:** 2026-12-17 - par da 1a (AD-010, substitui AD-006) - user: "Sou nativo Brasileiro (português) estudando Inglês. O Mac está em Inglês, como forma de forçar o aprendizado. Durante o desenvolvimento, trataremos assim: inglês, português, inglês para português."
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Settled mid-build:** 2026-12-17 - histórico ao trocar o texto digitando (review, finding 1): vale o criterion 21 como está - user: "Manter como está — Só grava ao fechar, copiar, colar por cima ou sair; trocar digitando perde a anterior."; 2026-12-17 - par da 1a (AD-010, substitui AD-006) - user: "Sou nativo Brasileiro (português) estudando Inglês. O Mac está em Inglês, como forma de forçar o aprendizado. Durante o desenvolvimento, trataremos assim: inglês, português, inglês para português."
+**Review:** sent at 060736b
+**Fix pass:** done - finding 1 resolvido pelo usuário (critério 21 mantido, ver Settled mid-build); findings 2-21 corrigidos: J4 (botões com texto, lista branca sem separadores, linhas de 43 pt, selo EN na cor da marca, sem botão da barra lateral, quebra de linha do detalhe, janela 1000x640, atalho ⌃⌥C no vazio, texto em 2 linhas, botão regular) e P1/P0 (cores de rótulo, entrelinha 1,6, ícones ⇄ e copiar do canvas, pino em contorno, posição do esqueleto e do aviso de modelo, "Sair do Verbula" sem ícone); captura `p1-falha.png` re-exportada; notas da revisão não corrigidas
 **Break the plan:** round 1 - critical: 2, high: 1 - (1) store no contêiner do sandbox seria abandonado quando a 1b tirar o sandbox: door 5 (sem App Sandbox desde a 1a, URL explícita do store) e door 6 (build Debug com bundle e store próprios), criterion 31 ampliado; (2) guardar a `TranslationSession` fora do `.translationTask` derruba o app ao reabrir o P1: Shape 3 reescrito (a sessão nunca sai do closure, cada pedido reexecuta o `.translationTask` na view visível), Must never "Tradução perdida/app cair", criteria 37-38, linha de External behavior; (3) traduções concluídas perdidas com o painel fixado ou ao sair: criteria 21 e 39, Must never "Losing the history" ampliado
 
 ## Problem

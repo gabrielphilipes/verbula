@@ -43,8 +43,17 @@ enum StatusMenu {
         menu.addItem(.separator())
 
         menu.addItem(item(String(localized: "Ajustes…"), key: ",", modifiers: [.command]))
-        menu.addItem(item(String(localized: "Sair do Verbula"), key: "q", modifiers: [.command],
-                          action: #selector(NSApplication.terminate(_:)), target: nil, enabled: true))
+        let quit = item(String(localized: "Sair do Verbula"), key: "q", modifiers: [.command],
+                        action: #selector(NSApplication.terminate(_:)), target: nil, enabled: true)
+        menu.addItem(quit)
+        // The canvas draws no icon on this row, but AppKit gives `terminate:` items a system image
+        // (`xmark.interface.window`). It is resolved lazily: `image = nil` only sticks once the getter
+        // has produced it, so read it first.
+        _ = quit.image
+        quit.image = nil
+        if #available(macOS 27, *) {
+            quit.preferredImageVisibility = .hidden
+        }
         return menu
     }
 
@@ -63,6 +72,10 @@ enum StatusMenu {
         item.target = target
         if let symbol {
             item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            // macOS 27 hides menu item images by default; the canvas draws these icons.
+            if #available(macOS 27, *) {
+                item.preferredImageVisibility = .visible
+            }
         }
         item.isEnabled = enabled ?? (action != nil)
         return item
