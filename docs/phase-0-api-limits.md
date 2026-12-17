@@ -177,3 +177,5 @@ Disponível depois de ativar o Apple Intelligence. O modelo suporta 24 idiomas, 
 **Deve ser verificado primeiro na fase 1:**
 - tradução sem view a partir do atalho real (tecla física) com o app empacotado como `.app` e sem janela;
 - o download de modelos pelo app empacotado.
+- `screencapture -i` com a Gravação de Tela negada (critério 6 da fase 0, adiado por decisão do autor), junto com a tela de pré-permissão P5;
+- a primeira requisição de OCR depois do boot (~60 s), issue #2.
