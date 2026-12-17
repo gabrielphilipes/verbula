@@ -1,7 +1,7 @@
 # Phase 1a - Traduzir pela barra de menus
 
 **Approved**: 2026-12-17 - user: "Aprovado, pode atualizar a issue e começar a S1, trabalhando com sub-agents em paralelo, se possível"
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-17 - par da 1a (AD-010, substitui AD-006) - user: "Sou nativo Brasileiro (português) estudando Inglês. O Mac está em Inglês, como forma de forçar o aprendizado. Durante o desenvolvimento, trataremos assim: inglês, português, inglês para português."
 **Review:** <written when the review is sent>
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** round 1 - critical: 2, high: 1 - (1) store no contêiner do sandbox seria abandonado quando a 1b tirar o sandbox: door 5 (sem App Sandbox desde a 1a, URL explícita do store) e door 6 (build Debug com bundle e store próprios), criterion 31 ampliado; (2) guardar a `TranslationSession` fora do `.translationTask` derruba o app ao reabrir o P1: Shape 3 reescrito (a sessão nunca sai do closure, cada pedido reexecuta o `.translationTask` na view visível), Must never "Tradução perdida/app cair", criteria 37-38, linha de External behavior; (3) traduções concluídas perdidas com o painel fixado ou ao sair: criteria 21 e 39, Must never "Losing the history" ampliado
@@ -124,7 +124,7 @@ O autor aperta ⌃⌥T em qualquer app, digita em inglês e vê a tradução em 
 5. WHILE uma tradução está em andamento há mais de 300 ms THE sistema SHALL mostrar as três linhas de esqueleto de `.specs/features/phase-1a-translate/captures/p1-carregando.png` na coluna de destino, com "Copiar tradução" desabilitado; antes de 300 ms, nenhum indicador
 6. IF chega a resposta de um pedido que não é o último THEN o sistema SHALL descartá-la sem mudar a coluna de destino
    - pedido 1 "Hello" responde depois do pedido 2 "Hello world" → a coluna mostra só a tradução de "Hello world"
-7. WHEN o texto chega THEN o `DirectionDetector` SHALL escolher a direção só entre os dois idiomas do par (nativo = idioma do sistema, estudo = inglês, AD-006) e o P1 SHALL mostrar "detectado: <idioma>" em minúsculas
+7. WHEN o texto chega THEN o `DirectionDetector` SHALL escolher a direção só entre os dois idiomas do par (nativo = português pt-BR, estudo = inglês, fixo, AD-010) e o P1 SHALL mostrar "detectado: <idioma>" em minúsculas
    - "Precisamos remarcar a reunião" → Português → Inglês, "detectado: português"; "We need to figure out why" → Inglês → Português; texto em francês → o idioma do par mais provável, nunca francês
 8. IF o campo fica vazio THEN o sistema SHALL limpar a coluna de destino e não fazer pedido
 9. WHEN o autor aperta Esc THEN o sistema SHALL fechar o P1
@@ -155,7 +155,7 @@ O autor fecha o painel e encontra a tradução no Histórico, aberto pelo menu d
 
 21. WHEN o P1 fecha, o autor copia, ou uma tradução concluída é substituída por texto colado (não por digitação) THEN o `HistoryStore` SHALL gravar um `TranslationRecord` com texto de origem, tradução, direção, origem (`typed` na 1a; `selection` e `capture` chegam na 1b), nome do app de origem (vazio na 1a) e data
     - fechar sem tradução concluída → nada gravado; P1 fixado, colar A, traduzir, colar B por cima → A gravado ao colar B, B gravado ao fechar; digitar "Hello", traduzir, continuar até "Hello world" → só "Hello world"; copiar e depois fechar o mesmo texto → um registro; fechar com o mesmo texto de origem e direção do último registro → nada gravado; mesmo texto com direção diferente → novo registro
-22. WHEN o autor clica no ícone da barra de menus THEN o sistema SHALL mostrar o menu de `.specs/features/phase-1a-translate/captures/p0-a.png` com "Traduzir…" (⌃⌥T), "Histórico" (⌘Y) e "Sair do Verbula" (⌘Q) habilitados; "Capturar da tela", "Revisar", "Vocabulário", "Escrever" e "Ajustes…" desabilitados, "Revisar" sem contador; o submenu "Idioma de estudo: Inglês" SHALL listar só "Inglês", marcado, e "Gerenciar idiomas…" desabilitado (AD-004, AD-006)
+22. WHEN o autor clica no ícone da barra de menus THEN o sistema SHALL mostrar o menu de `.specs/features/phase-1a-translate/captures/p0-a.png` com "Traduzir…" (⌃⌥T), "Histórico" (⌘Y) e "Sair do Verbula" (⌘Q) habilitados; "Capturar da tela", "Revisar", "Vocabulário", "Escrever" e "Ajustes…" desabilitados, "Revisar" sem contador; o submenu "Idioma de estudo: Inglês" SHALL listar só "Inglês", marcado, e "Gerenciar idiomas…" desabilitado (AD-004, AD-010)
 23. The ícone da barra de menus SHALL mostrar só o "V", sem contador (o contador de cards entra na fase 3)
 24. WHEN o autor escolhe "Histórico" THEN o sistema SHALL abrir a janela principal na seção Histórico no layout de `.specs/features/phase-1a-translate/captures/j4-b.png`, mostrar o app no Dock e no ⌘Tab enquanto a janela estiver aberta, e tirá-lo do Dock quando ela fechar
 25. The lista do J4 SHALL ordenar do mais novo para o mais antigo e agrupar por dia com os títulos "Hoje", "Ontem" e, para os demais, dia da semana e data ("Segunda-feira, 14 dez"); cada linha mostra o ícone da origem, o texto de origem e a tradução em uma linha cada, truncados, e a hora
@@ -188,7 +188,7 @@ O que a 1a mudou em relação aos canvases fica desenhado neles.
 | --- | --- |
 | Traduzir a seleção: menu Serviços "Traduzir com Verbula", atalho ⌃⌥S, permissão de Acessibilidade, P5 | Fase 1b (respostas Q2 e Q18); criteria 34 e 35 saíram desta fase |
 | Captura de tela, OCR, P3, P4 | Fase 1b |
-| Onboarding O1-O6, Ajustes A1/A2/A3/A5, escolher ou adicionar idiomas | Fase 1b (AD-006) |
+| Onboarding O1-O6, Ajustes A1/A2/A3/A5, escolher ou adicionar idiomas | Fase 1b (AD-010) |
 | `KeyboardShortcuts`, editar atalhos, aviso de conflito | Fase 1b com a A3 (AD-007) |
 | Card da palavra (P2), palavras clicáveis, vocabulário | Fase 2 (AD-004) |
 | Apagar ou editar registros do histórico | O canvas não desenha; nenhuma fase do PRD pede |
@@ -201,7 +201,7 @@ O que a 1a mudou em relação aos canvases fica desenhado neles.
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Par na 1a | Nativo = idioma do sistema, estudo = inglês | Resposta Q1 (AD-006) | y |
+| Par na 1a | Nativo = português (pt-BR), estudo = inglês, fixo; direção padrão inglês → português | Resposta Q1, revista no build (AD-010) | y |
 | Seleção na 1a | Nenhuma: Serviços e atalho vão para a 1b | Respostas Q2 e Q18 | y |
 | O que ainda não existe | Aparece desabilitado | Resposta Q3 (AD-004) | y |
 | Atalhos | P1 ⌃⌥T; seleção reservada ⌃⌥S | Respostas Q4 e Q5 (AD-005) | y |
@@ -209,7 +209,7 @@ O que a 1a mudou em relação aos canvases fica desenhado neles.
 | O que vira histórico | O último texto, ao fechar ou copiar, sem repetir o último registro | Resposta Q7 | y |
 | Dependência de atalhos | Carbon na 1a, `KeyboardShortcuts` na 1b | Resposta Q10 (AD-007) | y |
 | Bundle ID | `io.github.gabrielphilipes.verbula` | Resposta Q11 (AD-001) | y |
-| Sistema em inglês | Se o idioma do sistema for inglês, nativo = inglês e estudo = português | Resposta Q12 | y |
+| Sistema em inglês | Não muda o par: o par da 1a é fixo (AD-010); a regra da Q12 sai | Resposta Q12, substituída no build (AD-010) | y |
 | ⌃⌥T já usado por outro app | O registro falha em silêncio; "Traduzir…" no P0 continua funcionando; o aviso de conflito chega com a A3 | Resposta Q14 | y |
 | Rótulo da origem digitada no J4 | "Digitado · Hoje, 09:15" e ícone de teclado; desenhado no frame `j4-digitado` | Resposta Q15 | y |
 | Estados do P1 | Frames `p1-vazio`, `p1-carregando` e `p1-falha` aprovados em `.doan/canvases/2-panels.html` | Respostas Q16 e Q19 | y |
@@ -220,7 +220,7 @@ O que a 1a mudou em relação aos canvases fica desenhado neles.
 
 ## Answers
 
-- Q1 idiomas na 1a: "Padrão fixo (Recomendado) — Nativo = idioma do sistema; estudo = inglês. O submenu 'Idioma de estudo' do P0 já lista os idiomas, mas escolher/adicionar chega na 1b com O2/A2." - criteria 7, 22; AD-006
+- Q1 idiomas na 1a: "Padrão fixo (Recomendado) — Nativo = idioma do sistema; estudo = inglês. O submenu 'Idioma de estudo' do P0 já lista os idiomas, mas escolher/adicionar chega na 1b com O2/A2." - criteria 7, 22; AD-006, substituída por AD-010
 - Q2 seleção: "Só menu Serviços (Recomendado) — 'Traduzir com Verbula' no menu Serviços abre o P1 com o texto, sem permissão. O atalho de seleção + Acessibilidade + P5 vão para a 1b." - Out of scope (substituída pela Q18)
 - Q3 o que ainda não existe: "Mostrar desabilitado — Itens aparecem acinzentados, como no canvas, mas sem ação." - criteria 19, 22, 28, 29, 32; AD-004
 - Q4 atalho do P1: "⌃⌥T — Alinha com '⌃⌥ T' do estado vazio do J4; exige atualizar o canvas." - criteria 2, 22, 29, 36; AD-005
@@ -250,9 +250,9 @@ O que a 1a mudou em relação aos canvases fica desenhado neles.
 | J4 vazio: linha "Atalhos ilustrativos: os padrões ainda estão em aberto no PRD." | Nada (nota de design resolvida por AD-005) | y - AD-005 |
 | P0: "Capturar da tela", "Revisar (12)", "Vocabulário", "Escrever", "Ajustes…" habilitados | Desabilitados; "Revisar" sem contador | y - AD-004 |
 | P0: ícone "V 12" | "V" sem contador | y - AD-004 |
-| P0: submenu com "Inglês", "Espanhol" e "Gerenciar idiomas…" | Só "Inglês" marcado; "Gerenciar idiomas…" desabilitado | y - AD-006, AD-004 |
+| P0: submenu com "Inglês", "Espanhol" e "Gerenciar idiomas…" | Só "Inglês" marcado; "Gerenciar idiomas…" desabilitado | y - AD-010, AD-004 |
 | P1: palavras com sublinhado pontilhado e clicáveis; "backlog" destacado; "eventually" com sublinhado de vocabulário; legenda "sublinhado já está no vocabulário" | Texto sem sublinhados nem ação; sem a legenda | y - AD-004 |
-| J4: barra lateral com "Revisão 12", "Vocabulário 248", "Escrever", "Estatísticas" habilitados; seletor de idioma com lista | Desabilitados e sem contadores; seletor sem lista | y - AD-004, AD-006 |
+| J4: barra lateral com "Revisão 12", "Vocabulário 248", "Escrever", "Estatísticas" habilitados; seletor de idioma com lista | Desabilitados e sem contadores; seletor sem lista | y - AD-004, AD-010 |
 | J4: palavras do "Original" sublinhadas e clicáveis; nota "Cada palavra do original é clicável e abre o card, como no painel de tradução (P1)." | Texto sem ação; sem a nota | y - AD-004 |
 
 ## Sources
