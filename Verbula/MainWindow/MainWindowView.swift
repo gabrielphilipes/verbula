@@ -8,7 +8,7 @@ import Translate
 struct MainWindowView: View {
     let store: HistoryStore
     let pair: LanguagePair
-    let onTranslate: () -> Void
+    let emptyActions: HistoryEmptyActions
 
     var body: some View {
         NavigationSplitView {
@@ -17,7 +17,7 @@ struct MainWindowView: View {
                 .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
         } detail: {
-            HistoryView(store: store, pair: pair, onTranslate: onTranslate)
+            HistoryView(store: store, pair: pair, emptyActions: emptyActions)
         }
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)

@@ -44,7 +44,18 @@ final class AppShell {
         }
         panel.onFieldWritesPasteboard = { triggers.pasteboardWrittenOrPanelClosed() }
         panel.onSourceChanged = { recorder.source = $0 }
-        let mainWindow = MainWindowController(store: history, pair: .phase1a, onTranslate: { triggers.openPanel() })
+        panel.onWillLeaveCapture = { recorder.recordCurrent() }
+        panel.onCaptureAgain = { triggers.captureScreen() }
+        let mainWindow = MainWindowController(
+            store: history,
+            pair: .phase1a,
+            emptyActions: HistoryEmptyActions(
+                translate: { triggers.openPanel() },
+                translateSelection: { triggers.translateSelectionOfPreviousApp() },
+                captureScreen: { triggers.captureScreen() },
+                capture: triggers.captureAvailability
+            )
+        )
         self.provider = provider
         self.controller = controller
         self.panel = panel
@@ -54,13 +65,17 @@ final class AppShell {
         self.triggers = triggers
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
-            onHistory: { mainWindow.showHistory() }
+            onHistory: { mainWindow.showHistory() },
+            onCapture: { triggers.captureScreen() }
         )
+        let statusItem = self.statusItem
+        triggers.captureAvailability.onChange = { statusItem.setCaptureAvailable($0) }
     }
 
     func start() {
         statusItem.install()
         triggers.registerShortcuts()
+        triggers.prepareCapture()
     }
 
     /// Doors 5 and 6: explicit store URL per build (never SwiftData's default). If the store cannot

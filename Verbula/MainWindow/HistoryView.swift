@@ -9,7 +9,7 @@ import Translate
 struct HistoryView: View {
     let store: HistoryStore
     let pair: LanguagePair
-    let onTranslate: () -> Void
+    let emptyActions: HistoryEmptyActions
 
     @State private var query = ""
     @State private var selection: HistoryEntry.ID?
@@ -22,7 +22,7 @@ struct HistoryView: View {
 
         Group {
             if all.isEmpty {
-                HistoryEmptyView(onTranslate: onTranslate)
+                HistoryEmptyView(actions: emptyActions)
             } else {
                 HStack(spacing: 0) {
                     listColumn(results)

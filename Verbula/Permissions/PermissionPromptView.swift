@@ -63,7 +63,7 @@ struct PermissionPromptView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            SystemSettingsMock(title: copy.settingsSection, symbol: copy.settingsSymbol)
+            SystemSettingsMock(title: copy.settingsSection, icon: copy.settingsIcon)
                 .frame(width: 210)
         }
     }
@@ -130,7 +130,7 @@ struct PermissionPromptCopy {
     let reason: Text
     let returnStep: Text
     let settingsSection: String
-    let settingsSymbol: String
+    let settingsIcon: SettingsIcon
     let privacy: Text
     let deniedTitle: Text
     let deniedEnableStep: Text
@@ -144,7 +144,7 @@ struct PermissionPromptCopy {
             reason = Text("O macOS só deixa o Verbula ler a seleção com a permissão de Acessibilidade.")
             returnStep = Text("Volte e use o atalho de novo")
             settingsSection = String(localized: "Acessibilidade")
-            settingsSymbol = "accessibility"
+            settingsIcon = .symbol("accessibility")
             privacy = Text("Nenhum texto sai deste Mac")
             deniedTitle = Text("A seleção ainda não está liberada")
             deniedEnableStep = Text("Ative **Verbula** em Privacidade e Segurança › Acessibilidade")
@@ -155,7 +155,8 @@ struct PermissionPromptCopy {
             reason = Text("Para ler texto de imagens, vídeos e PDFs escaneados, o macOS pede a permissão de Gravação de Tela. O Verbula só lê a área que você marcar.")
             returnStep = Text("Reabra o Verbula quando o macOS pedir")
             settingsSection = String(localized: "Gravação de Tela")
-            settingsSymbol = "record.circle"
+            // `#i-record`: a monitor with a dot, drawn (no SF Symbol matches it).
+            settingsIcon = .record
             privacy = Text("Nenhuma captura sai deste Mac")
             deniedTitle = Text("A captura da tela ainda não está liberada")
             deniedEnableStep = Text("Ative **Verbula** em Privacidade e Segurança › Gravação de Tela")
@@ -182,6 +183,8 @@ private struct StepRow: View {
             text
                 .font(.system(size: 13))
                 .foregroundStyle(isPending ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                // `.steps li` line height 1.4 (18.2 pt) when a step wraps (`p5-gravacao` step 3).
+                .lineSpacing(1.5)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
         }
@@ -209,17 +212,28 @@ private struct StepRow: View {
     }
 }
 
+/// The icon of the System Settings section drawn in P5.
+enum SettingsIcon {
+    case symbol(String)
+    case record
+}
+
 /// `.sys-mock`: a simplified drawing of the System Settings list, not a real control.
 private struct SystemSettingsMock: View {
     let title: String
-    let symbol: String
+    let icon: SettingsIcon
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 12))
-                    .frame(width: 13, height: 13)
+                switch icon {
+                case .symbol(let name):
+                    Image(systemName: name)
+                        .font(.system(size: 12))
+                        .frame(width: 13, height: 13)
+                case .record:
+                    PanelIcon(symbol: .record, size: 13)
+                }
                 Text(title)
                     .fontWeight(.semibold)
                 Spacer(minLength: 0)

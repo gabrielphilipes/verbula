@@ -78,6 +78,23 @@ struct CaptureRecognitionStateTests {
         #expect(model.phase == .idle)
     }
 
+    @Test func failedCaptureShowsNoTextWithoutAnImageAndDropsALateResult() async {
+        let engine = FakeOCREngine(answer: .wait)
+        let model = model(engine)
+
+        let run = Task { await model.recognize(image) }
+        #expect(await eventually { engine.pendingCount == 1 })
+        model.showNoText()
+        #expect(model.phase == .noText)
+        #expect(model.image == nil)
+
+        engine.finish(with: [line("late", row: 0)])
+        await run.value
+        clock.advance(by: .milliseconds(300))
+        await settle()
+        #expect(model.phase == .noText)
+    }
+
     @Test func captureAgainReplacesTheOldResult() async {
         let first = FakeOCREngine(answer: .lines([]))
         let model = model(first)

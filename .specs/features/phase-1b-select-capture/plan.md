@@ -51,12 +51,12 @@ Reaproveita o P1, o `TranslationController`, o `DirectionDetector`, o `LanguageC
 3. `SelectionReader` (new) em `Capture` - lê `kAXSelectedTextAttribute` do elemento em foco do pid guardado; sem texto, envia ⌘C só para esse pid, espera até 300 ms pela mudança do `changeCount`, lê o texto e restaura a área de transferência anterior (todos os itens e tipos)
 4. Serviços -> o provedor recebe o texto do pasteboard do serviço; o app de origem é o último app ativo antes do Verbula, acompanhado por notificações de ativação do `NSWorkspace` enquanto o app roda (vazio quando o Serviços abre o app)
 5. texto -> P1 (exists - fase 1a) - abre como texto colado: traduz na hora, com origem `selection` e o nome do app de origem; ao fechar, devolve a ativação ao app de origem
-6. ⌃⌥C -> `PermissionGate` - sem Gravação de Tela, mostra o P5 (variante Gravação de Tela); com ela, `CaptureFlow` (new) em `Capture` esconde o painel e roda `screencapture -i -x` no arquivo temporário
+6. ⌃⌥C -> `PermissionGate` - sem Gravação de Tela, mostra o P5 (variante Gravação de Tela); com ela, `Triggers` esconde o painel (gravando a tradução concluída) e `CaptureFlow` (new) em `Capture` roda `screencapture -i -x` no arquivo temporário
 7. `CaptureFlow` - arquivo ausente com saída 0 = Esc (nada acontece); senão, lê a imagem, apaga o arquivo e passa a imagem ao `TextRecognizer` (new) em `Capture`, que roda `RecognizeTextRequest` com os dois idiomas do par e devolve linhas e caixas por palavra
-8. P4 (mesmo painel, layout de captura) mostra a imagem na hora; texto reconhecido -> `TranslationController` (exists - fase 1a) com origem `capture`
+8. `PanelController.showCapture(_:source:)` abre o P4 (mesmo painel, layout de captura, AD-023), que mostra a imagem na hora; `CaptureRecognition` roda o OCR; texto reconhecido -> `TranslationController` (exists - fase 1a) como texto colado, com origem `capture`; captura com erro -> P4 sem imagem no estado "Nenhum texto"
 9. fechar, copiar ou ⌘↩ -> `HistoryStore` (exists - fase 1a) grava o `TranslationRecord` com a origem e o app de origem; J4 mostra o ícone e o rótulo da origem
 10. Ajustes… -> `SettingsWindow` (new): A3 lê e grava os atalhos pelo `KeyboardShortcuts` e mostra conflitos de `ShortcutConflicts` (new, `Capture`); A5 lê o estado das permissões pelo `PermissionGate`
-11. abrir o app -> `TextRecognizer.warmUp()` em segundo plano, com prioridade baixa; `CaptureFlow.sweep()` apaga o que sobrou da pasta temporária
+11. abrir o app -> `Triggers.prepareCapture()`: `CaptureFlow.sweep()` apaga o que sobrou da pasta temporária e `TextRecognizer.supportsCapture` decide em segundo plano se o ⌃⌥C é registrado e se "Capturar da tela" aparece no P0 e no J4 (`CaptureAvailability`, AD-023); com suporte, `TextRecognizer.warmUp()` em segundo plano, com prioridade baixa
 
 ```mermaid
 flowchart LR

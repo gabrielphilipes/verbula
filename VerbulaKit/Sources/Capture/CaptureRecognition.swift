@@ -61,6 +61,16 @@ public final class CaptureRecognition {
         }
     }
 
+    /// The capture itself failed (`screencapture` error or an unreadable image): there is no image,
+    /// and the P4 shows "Nenhum texto encontrado" (criterion 22), the only failure state drawn.
+    public func showNoText() {
+        generation += 1
+        skeletonTask?.cancel()
+        skeletonTask = nil
+        image = nil
+        phase = .noText
+    }
+
     /// The P4 closed or "Capturar de novo" started: drop the image and any result still on its way.
     public func reset() {
         generation += 1

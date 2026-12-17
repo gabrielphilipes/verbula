@@ -1,11 +1,21 @@
+import KeyboardShortcuts
 import SwiftUI
 
-/// J4 · Histórico vazio (canvas frame `j4-vazio`, criterion 29). Shortcuts from AD-005; "Traduzir
-/// a seleção" and "Capturar da tela" (with the "⌃⌥C" key cap the frame draws) are disabled until
-/// phase 1b (AD-004). The canvas note
-/// "Atalhos ilustrativos…" is a design note, not product copy.
+/// What the J4 empty-state buttons do: each the same as its shortcut, through `Triggers` (AD-020).
+struct HistoryEmptyActions {
+    let translate: () -> Void
+    /// Q21: reactivates the last app before Verbula and reads its selection.
+    let translateSelection: () -> Void
+    let captureScreen: () -> Void
+    /// "Capturar da tela" is hidden when the OCR reads no language of the pair (F3.5).
+    let capture: CaptureAvailability
+}
+
+/// J4 · Histórico vazio (canvas frame `j4-vazio`, 1b criterion 28): "Traduzir…", "Traduzir a seleção"
+/// and "Capturar da tela" work, each with its current shortcut (none when the author cleared it).
+/// The canvas note "Atalhos ilustrativos…" is a design note, not product copy.
 struct HistoryEmptyView: View {
-    let onTranslate: () -> Void
+    let actions: HistoryEmptyActions
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,25 +34,30 @@ struct HistoryEmptyView: View {
                 .padding(.bottom, 20)
 
             HStack(spacing: 8) {
-                Button(String(localized: "Traduzir…"), action: onTranslate)
-                Keycap("⌃⌥T")
+                Button(String(localized: "Traduzir…"), action: actions.translate)
+                Keycap(for: .openPanel)
             }
             .padding(.bottom, 12)
 
             HStack(spacing: 20) {
                 HStack(spacing: 6) {
-                    Label(String(localized: "Traduzir a seleção"), systemImage: "text.alignleft")
-                    Keycap("⌃⌥S")
+                    Button(action: actions.translateSelection) {
+                        Label(String(localized: "Traduzir a seleção"), systemImage: "text.alignleft")
+                    }
+                    .buttonStyle(.plain)
+                    Keycap(for: .translateSelection)
                 }
-                HStack(spacing: 6) {
-                    Label(String(localized: "Capturar da tela"), systemImage: "camera")
-                    Keycap("⌃⌥C")
+                if actions.capture.isAvailable {
+                    HStack(spacing: 6) {
+                        Button(action: actions.captureScreen) {
+                            Label(String(localized: "Capturar da tela"), systemImage: "camera")
+                        }
+                        .buttonStyle(.plain)
+                        Keycap(for: .captureScreen)
+                    }
                 }
             }
-            .foregroundStyle(.secondary)
-            .disabled(true)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isStaticText)
+            .foregroundStyle(Color.primary.opacity(0.72))
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -50,13 +65,21 @@ struct HistoryEmptyView: View {
     }
 }
 
-/// A shortcut drawn as a key cap ("⌃⌥T").
+/// A shortcut drawn as a key cap ("⌃⌥T"): the current shortcut of `name`, read from
+/// `KeyboardShortcuts`; nothing when the author cleared it.
 private struct Keycap: View {
-    let keys: String
+    let name: KeyboardShortcuts.Name
 
-    init(_ keys: String) { self.keys = keys }
+    init(for name: KeyboardShortcuts.Name) { self.name = name }
 
     var body: some View {
+        if let shortcut = KeyboardShortcuts.getShortcut(for: name) {
+            cap(shortcut.description)
+                .accessibilityLabel(Text("Atalho \(shortcut.description)"))
+        }
+    }
+
+    private func cap(_ keys: String) -> some View {
         Text(verbatim: keys)
             .font(.system(size: 12))
             .foregroundStyle(.secondary)

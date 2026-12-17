@@ -6,16 +6,17 @@ import Capabilities
 /// deliver is shown disabled (AD-004); the study-language submenu lists only English (AD-010).
 @MainActor
 enum StatusMenu {
-    /// Builds the menu. `target` receives `translate(_:)` and `showHistory(_:)`.
-    static func make(pair: LanguagePair, target: AnyObject, translate: Selector, history: Selector) -> NSMenu {
+    /// Builds the menu. `target` receives `translate(_:)`, `showHistory(_:)` and `capture`.
+    static func make(pair: LanguagePair, target: AnyObject, translate: Selector, history: Selector, capture: Selector) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
         // ⌃⌥T (AD-005).
         menu.addItem(item(String(localized: "Traduzir…"), symbol: "translate", key: "t", modifiers: [.control, .option],
                           action: translate, target: target))
-        // ⌃⌥C (AD-014); enabled when the capture lands (1b S3).
-        menu.addItem(item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", key: "c", modifiers: [.control, .option]))
+        // ⌃⌥C (AD-014, 1b S3).
+        menu.addItem(item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", key: "c", modifiers: [.control, .option],
+                          action: capture, target: target))
 
         menu.addItem(.separator())
 

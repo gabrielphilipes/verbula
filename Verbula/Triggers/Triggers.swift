@@ -1,6 +1,9 @@
 import AppKit
+import Capabilities
 import Capture
 import KeyboardShortcuts
+import Observation
+import os
 import Translate
 
 /// Every gesture that reads the selection or the screen goes through here, and nothing else calls
@@ -12,6 +15,16 @@ final class Triggers {
     private let gate: PermissionGate
     private let prompts: PermissionPromptController
     private let selection: SelectionReader
+    private let capture: CaptureFlow
+    private let recognizer = TextRecognizer()
+    private let pair: LanguagePair = .phase1a
+    /// Whether the OCR reads a language of the pair; P0 and J4 hide "Capturar da tela" without it.
+    let captureAvailability = CaptureAvailability()
+    /// The last app active before Verbula, for the J4-empty "Traduzir a seleção" (Q21).
+    private var activations = ActivationHistory(ownPID: ProcessInfo.processInfo.processIdentifier)
+    private var activationObservers: [NSObjectProtocol] = []
+
+    private static let logger = Logger(subsystem: "io.github.gabrielphilipes.verbula", category: "capture")
 
     init(panel: PanelController, gate: PermissionGate, prompts: PermissionPromptController) {
         self.panel = panel
@@ -23,6 +36,8 @@ final class Triggers {
             pasteboard: SystemPasteboard(),
             frontmost: SystemFrontmostApp()
         )
+        self.capture = CaptureFlow(pasteboard: SystemCapturePasteboard())
+        observeActivations()
     }
 
     /// Criterion 1: the three global shortcuts through `KeyboardShortcuts` (door 1).
@@ -33,8 +48,26 @@ final class Triggers {
         KeyboardShortcuts.onKeyDown(for: .translateSelection) { [weak self] in
             MainActor.assumeIsolated { self?.translateSelection() }
         }
-        KeyboardShortcuts.onKeyDown(for: .captureScreen) { [weak self] in
-            MainActor.assumeIsolated { self?.captureScreen() }
+        // ⌃⌥C only once the OCR is known to read the pair (criterion 27, F3.5): see `prepareCapture()`.
+    }
+
+    /// App start (criteria 21, 24): deletes leftover capture files and warms the OCR up, both in the
+    /// background, then registers ⌃⌥C if the OCR reads a language of the pair (criterion 27). Never
+    /// delays the launch or the first ⌃⌥T.
+    func prepareCapture() {
+        let capture = capture
+        Task.detached(priority: .utility) { capture.sweep() }
+        let recognizer = recognizer
+        let pair = pair
+        Task { [weak self] in
+            let supported = await Task.detached(priority: .utility) { recognizer.supportsCapture(for: pair) }.value
+            guard let self else { return }
+            self.captureAvailability.set(supported)
+            guard supported else { return }
+            KeyboardShortcuts.onKeyDown(for: .captureScreen) { [weak self] in
+                MainActor.assumeIsolated { self?.captureScreen() }
+            }
+            recognizer.warmUp(pair: pair)
         }
     }
 
@@ -70,11 +103,95 @@ final class Triggers {
         }
     }
 
-    /// ⌃⌥C: built in S3 (`CaptureFlow`, P3/P4). Registered now so the name and default exist.
-    func captureScreen() {}
+    /// ⌃⌥C, P0 "Capturar da tela", J4 "Capturar da tela" and P4 "Capturar de novo" (criteria 15-18,
+    /// 22, 25, 36). The app in front is taken at the gesture: its name goes to the history.
+    func captureScreen() {
+        guard captureAvailability.isAvailable else { return }
+        if case .prompt(let state) = gate.decide(.screenRecording) {
+            prompts.show(.screenRecording, state: state)
+            return
+        }
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        let appName = frontmost == NSRunningApplication.current ? nil : frontmost?.localizedName
+        let source = RecordSource(origin: .capture, appName: appName)
+        // Criterion 15: P1/P4 hides, after recording its completed translation.
+        panel.close()
+        Task { [weak self] in
+            guard let self else { return }
+            switch await self.capture.capture() {
+            case .captured(let image, _):
+                self.panel.showCapture(image, source: source)
+            case .cancelled, .alreadyCapturing:
+                // Criterion 16: Esc shows nothing; the app in front keeps the focus.
+                break
+            case .failed(let error):
+                Self.logger.error("capture failed: \(String(describing: error), privacy: .public)")
+                self.panel.showCapture(nil, source: source)
+            }
+        }
+    }
+
+    /// J4-empty "Traduzir a seleção" (criterion 28, Q21): reactivates the last app active before
+    /// Verbula and reads its selection as ⌃⌥S does; with no previous app, an empty P1.
+    func translateSelectionOfPreviousApp() {
+        if case .prompt(let state) = gate.decide(.accessibility) {
+            prompts.show(.accessibility, state: state)
+            return
+        }
+        let previous = activations.previousApp { pid in
+            NSRunningApplication(processIdentifier: pid).map { !$0.isTerminated } ?? false
+        }
+        guard let previous, let app = NSRunningApplication(processIdentifier: previous.pid) else {
+            panel.show()
+            return
+        }
+        app.activate(from: .current, options: [])
+        Task { [weak self] in
+            // Waits up to 1 s for the app to be in front, so ⌃⌥S takes it and not Verbula.
+            for _ in 0..<50 where NSWorkspace.shared.frontmostApplication?.processIdentifier != previous.pid {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            self?.translateSelection()
+        }
+    }
+
+    private func observeActivations() {
+        if let app = NSWorkspace.shared.frontmostApplication {
+            activations.activated(SourceApp(pid: app.processIdentifier, name: app.localizedName))
+        }
+        let center = NSWorkspace.shared.notificationCenter
+        activationObservers.append(center.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            let source = SourceApp(pid: app.processIdentifier, name: app.localizedName)
+            MainActor.assumeIsolated { self?.activations.activated(source) }
+        })
+        activationObservers.append(center.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            let pid = app.processIdentifier
+            MainActor.assumeIsolated { self?.activations.terminated(pid: pid) }
+        })
+    }
 
     /// D3: Verbula wrote to the pasteboard or P1 closed, so a late copy must not be undone any more.
     func pasteboardWrittenOrPanelClosed() {
         selection.stopObserving()
+    }
+}
+
+/// Whether "Capturar da tela" exists on this Mac: the OCR reads a language of the pair (criterion 27,
+/// F3.5). P0 and the J4 empty state read it; it is decided once, in the background, at launch.
+@MainActor @Observable
+final class CaptureAvailability {
+    fileprivate(set) var isAvailable = true
+    /// Called when `isAvailable` changes (P0 is AppKit and does not observe).
+    @ObservationIgnored var onChange: ((Bool) -> Void)?
+
+    fileprivate func set(_ value: Bool) {
+        isAvailable = value
+        onChange?(value)
     }
 }
