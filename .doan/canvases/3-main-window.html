@@ -362,7 +362,7 @@ svg text { font-family: var(--font); }
 <div class="empty" data-doan-id="j2be-empty"><svg class="big"><use href="#i-book"/></svg>
 <div class="et">Nenhuma palavra salva ainda</div>
 <div class="ed">Clique em uma palavra traduzida e salve-a para vê-la aqui.</div>
-<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="btn" data-doan-id="j2be-open">Traduzir…</span><span class="kbd box">⌥ Espaço</span></div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="btn" data-doan-id="j2be-open">Traduzir…</span><span class="kbd box">⌃⌥ T</span></div>
 <div class="illus">Atalho ilustrativo: os padrões ainda estão em aberto no PRD.</div>
 </div></div></div></div></div>
 <div class="note"><span class="badge-approved">Aprovada · não está no código</span> Lista compacta com filtros em chips e detalhe largo com a palavra em New York e as ocorrências em linha do tempo. Abaixo, o estado vazio. Edição do card: ao lado, aprovada.</div>
@@ -431,7 +431,7 @@ svg text { font-family: var(--font); }
 <section class="group" data-doan-frame="j4" data-doan-title="J4 · Histórico">
 <div class="group-head"><h2>J4 · Histórico</h2><p>Lista pesquisável das traduções com origem (digitado, seleção, captura) e data; abrir uma tradução a mostra com as palavras clicáveis, como em P1. Requisito F2.6 · Fase 1.</p></div>
 <div class="pair"><div class="option">
-<div class="stage" data-doan-frame="j4-b" data-doan-title="Proposta B · Três colunas e foco"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j4b-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="stage" data-doan-frame="j4-b" data-doan-implements="Verbula/MainWindow/HistoryView.swift" data-doan-title="Proposta B · Três colunas e foco"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j4b-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
 <div class="lang-block" data-doan-id="j4b-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
 <div class="sec">Estudo</div>
 <div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
@@ -454,10 +454,10 @@ svg text { font-family: var(--font); }
 <div class="muted" style="font-size:12px;margin-top:auto">Cada palavra do original é clicável e abre o card, como no painel de tradução (P1).</div>
 </div></div></div></div></div>
 
-<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Lista agrupada por dia com ícone da origem e detalhe grande à direita, no mesmo formato do painel P1. Omitido: item de captura aberto (mostraria a imagem acima do texto). Estado vazio: ao lado, aprovada.</div>
+<div class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span> Lista agrupada por dia com ícone da origem e detalhe grande à direita, no mesmo formato do painel P1. Omitido: item de captura aberto (mostraria a imagem acima do texto). Estado vazio: ao lado, aprovada. <b>Fase 1a no código:</b> Revisão, Vocabulário, Escrever e Estatísticas desabilitados e sem contadores, seletor de idioma sem lista, palavras do Original sem clique e sem a nota sobre o card (AD-004, AD-010).</div>
 </div>
 <div class="option">
-<div class="stage plain" data-doan-frame="j4-vazio" data-doan-title="Aprovada · Histórico vazio" style="padding:24px"><div class="win short"><div class="split"><aside class="sidebar" data-doan-id="j4v-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="stage plain" data-doan-frame="j4-vazio" data-doan-implements="Verbula/MainWindow/HistoryEmptyView.swift" data-doan-title="Aprovada · Histórico vazio" style="padding:24px"><div class="win short"><div class="split"><aside class="sidebar" data-doan-id="j4v-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
 <div class="lang-block" data-doan-id="j4v-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
 <div class="sec">Estudo</div>
 <div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão</div>
@@ -471,17 +471,16 @@ svg text { font-family: var(--font); }
 <div class="et">Nenhuma tradução ainda</div>
 <div class="ed">Tudo o que você traduzir, digitado, selecionado ou capturado da tela, fica guardado aqui para consultar depois.</div>
 <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:center" data-doan-id="j4v-shortcuts">
-<div style="display:flex;gap:8px;align-items:center"><span class="btn" data-doan-id="j4v-open">Traduzir…</span><span class="kbd box">⌥ Espaço</span></div>
-<div style="display:flex;gap:14px;align-items:center;font-size:12px;color:var(--label-2)"><span style="display:inline-flex;gap:6px;align-items:center"><svg class="ico" style="width:13px;height:13px"><use href="#i-select"/></svg>Traduzir a seleção <span class="kbd box">⌃⌥ T</span></span><span style="display:inline-flex;gap:6px;align-items:center"><svg class="ico" style="width:13px;height:13px"><use href="#i-camera"/></svg>Capturar da tela <span class="kbd box">⌃⌥ C</span></span></div>
+<div style="display:flex;gap:8px;align-items:center"><span class="btn" data-doan-id="j4v-open">Traduzir…</span><span class="kbd box">⌃⌥ T</span></div>
+<div style="display:flex;gap:14px;align-items:center;font-size:12px;color:var(--label-2)"><span style="display:inline-flex;gap:6px;align-items:center"><svg class="ico" style="width:13px;height:13px"><use href="#i-select"/></svg>Traduzir a seleção <span class="kbd box">⌃⌥ S</span></span><span style="display:inline-flex;gap:6px;align-items:center"><svg class="ico" style="width:13px;height:13px"><use href="#i-camera"/></svg>Capturar da tela <span class="kbd box">⌃⌥ C</span></span></div>
 </div>
-<div class="illus">Atalhos ilustrativos: os padrões ainda estão em aberto no PRD.</div>
 </div></div></div></div></div>
-<div class="note"><span class="badge-approved">Aprovada · não está no código</span> <b>Estado vazio do Histórico</b> (Estados comuns do PRD): uma frase que ensina o próximo passo e os três atalhos, no mesmo molde do Vocabulário vazio. A busca some enquanto não há traduções. Texto é cópia nova.</div>
+<div class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span> <b>Estado vazio do Histórico</b> (Estados comuns do PRD): uma frase que ensina o próximo passo e os três atalhos, no mesmo molde do Vocabulário vazio. A busca some enquanto não há traduções. Texto é cópia nova. <b>Fase 1a no código:</b> “Traduzir a seleção” (⌃⌥S) e “Capturar da tela” aparecem desabilitados até a fase 1b, e a captura ainda sem atalho (AD-004, AD-005).</div>
 </div>
 </div>
 <div class="pair">
 <div class="option">
-<div class="stage" data-doan-frame="j4-digitado" data-doan-title="Aprovada · Tradução digitada aberta"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j4d-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="stage" data-doan-frame="j4-digitado" data-doan-implements="Verbula/MainWindow/HistoryDetailView.swift" data-doan-title="Aprovada · Tradução digitada aberta"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j4d-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
 <div class="lang-block" data-doan-id="j4d-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
 <div class="sec">Estudo</div>
 <div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
@@ -503,7 +502,7 @@ svg text { font-family: var(--font); }
 <div style="font-size:18px;line-height:1.55;color:var(--label-2)">I need to reschedule Thursday's meeting.</div>
 </div></div></div></div></div>
 
-<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Origem digitada aberta: a linha de origem mostra “Digitado · Hoje, 09:15” e a lista usa o ícone de teclado (plano da fase 1a, criterion 28). Direção vem do registro; aqui o texto foi digitado em português.</div>
+<div class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span> Origem digitada aberta: a linha de origem mostra “Digitado · Hoje, 09:15” e a lista usa o ícone de teclado (plano da fase 1a, criterion 28). Direção vem do registro; aqui o texto foi digitado em português.</div>
 </div>
 </div>
 </section>
