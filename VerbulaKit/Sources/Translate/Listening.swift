@@ -9,20 +9,18 @@ public struct SpeechRequest: Equatable, Sendable {
 }
 
 extension TranslationController {
-    /// "Ouvir" exists only when some voice speaks the study language (criterion 16).
+    /// "Ouvir tradução" exists only when some voice speaks the target language of the current
+    /// direction (criterion 16).
     public var showsListenButton: Bool {
-        capabilities.hasVoice(for: pair.study)
+        capabilities.hasVoice(for: direction.target)
     }
 
-    /// What "Ouvir" speaks: the text that is in the study language, the source or the translation
-    /// depending on the direction (criterion 15). `nil` disables the button.
-    public var studySpeech: SpeechRequest? {
-        guard let voice = capabilities.voiceLanguage(for: pair.study) else { return nil }
-        if direction.source == pair.study {
-            guard Self.isSpeakable(sourceText) else { return nil }
-            return SpeechRequest(text: sourceText, voiceLanguage: voice)
-        }
-        guard let translation = copyableTranslation else { return nil }
+    /// What "Ouvir tradução" speaks: the translation of the current text, in the target language of
+    /// the direction (Portuguese for Inglês → Português, English for Português → Inglês). `nil`
+    /// disables the button: empty field, translation pending, failed or models missing.
+    public var translationSpeech: SpeechRequest? {
+        guard let translation = copyableTranslation,
+              let voice = capabilities.voiceLanguage(for: direction.target) else { return nil }
         return SpeechRequest(text: translation, voiceLanguage: voice)
     }
 

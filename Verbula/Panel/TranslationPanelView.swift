@@ -231,7 +231,7 @@ struct TranslationPanelView: View {
     }
 
     /// Small icon button of a column header (speaker in the source, copy in the target). Kept out
-    /// of the Tab order: "Ouvir" and "Copiar tradução" in the footer do the same (criterion 20).
+    /// of the Tab order: "Ouvir tradução" and "Copiar tradução" in the footer do the same (criterion 20).
     private func headerIcon(
         label: String,
         action: @escaping () -> Void,
@@ -289,14 +289,13 @@ struct TranslationPanelView: View {
 
             if controller.showsListenButton {
                 Button {
-                    if let request = controller.studySpeech {
+                    if let request = controller.translationSpeech {
                         speech.toggle(request, for: .listenButton)
                     }
                 } label: {
-                    Label(String(localized: "Ouvir"), systemImage: "speaker.wave.2")
+                    Label(String(localized: "Ouvir tradução"), systemImage: "speaker.wave.2")
                 }
-                .disabled(controller.studySpeech == nil)
-                .accessibilityLabel(String(localized: "Ouvir o texto em \(LanguageNames.lowercased(controller.pair.study))"))
+                .disabled(controller.translationSpeech == nil)
             }
 
             Spacer(minLength: 0)

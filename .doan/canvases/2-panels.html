@@ -230,7 +230,7 @@
               </div>
               <div class="p1-foot">
                 <span class="btn"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="w saved" style="border-bottom-width:1.5px">sublinhado</span> já está no vocabulário</span>
                 <span class="hint"><span class="kbd box">⌘↩</span> copiar e fechar</span>
@@ -239,7 +239,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura; sem fixar, ele fecha com Esc e ao clicar fora (decisão registrada no PRD). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor). <b>Fase 1a no código:</b> palavras sem sublinhado nem clique e sem a legenda “sublinhado já está no vocabulário” até a fase 2 (AD-004); “⌘↩ copiar e fechar” só aparece quando há tradução.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura; sem fixar, ele fecha com Esc e ao clicar fora (decisão registrada no PRD). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor). <b>Fase 1a no código:</b> palavras sem sublinhado nem clique e sem a legenda “sublinhado já está no vocabulário” até a fase 2 (AD-004); “⌘↩ copiar e fechar” só aparece quando há tradução. <b>Ajuste depois do teste (no código):</b> o botão do rodapé é “Ouvir tradução” e fala sempre a tradução; o alto-falante da coluna de origem fala o texto de origem.</p>
       </div>
       <div class="option">
         <div data-doan-frame="p1-modelo" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Modelo de tradução não baixado">
@@ -271,14 +271,14 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Ação pendente: modelo não baixado</b> (Estados comuns do PRD, F1.3). Uma linha com a causa e o botão Baixar, que abre o fluxo do sistema, no lugar da tradução. O texto de origem fica no painel; Copiar fica desabilitado e Ouvir continua, porque a voz não depende do modelo. Texto da linha é cópia nova. <b>Fase 1a no código:</b> durante o download, Baixar fica desabilitado para não pedir duas vezes; o estado não tem frame próprio.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Ação pendente: modelo não baixado</b> (Estados comuns do PRD, F1.3). Uma linha com a causa e o botão Baixar, que abre o fluxo do sistema, no lugar da tradução. O texto de origem fica no painel; Copiar e Ouvir tradução ficam desabilitados, porque ainda não há tradução; o alto-falante da coluna de origem continua. Texto da linha é cópia nova. <b>Fase 1a no código:</b> durante o download, Baixar fica desabilitado para não pedir duas vezes; o estado não tem frame próprio.</p>
       </div>
     </div>
     <div class="pair" data-doan-id="p1-estados">
@@ -304,7 +304,7 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
@@ -340,14 +340,14 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Traduzindo (depois de 300 ms sem resposta).</b> Antes de 300 ms nada muda; depois, três linhas de esqueleto ocupam a coluna da tradução até o resultado chegar inteiro, de uma vez (resposta Q8 do plano da fase 1a). Copiar tradução fica desabilitado; Ouvir continua, porque fala o texto de origem em inglês. Na prática dura ~0,2 s; o esqueleto aparece só na primeira tradução depois de abrir o app.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Traduzindo (depois de 300 ms sem resposta).</b> Antes de 300 ms nada muda; depois, três linhas de esqueleto ocupam a coluna da tradução até o resultado chegar inteiro, de uma vez (resposta Q8 do plano da fase 1a). Copiar tradução e Ouvir tradução ficam desabilitados até o resultado chegar; o alto-falante da coluna de origem continua. Na prática dura ~0,2 s; o esqueleto aparece só na primeira tradução depois de abrir o app.</p>
       </div>
       <div class="option">
         <div data-doan-frame="p1-falha" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Tradução falhou">
@@ -371,7 +371,7 @@
               </div>
               <div class="p1-foot">
                 <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
-                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir tradução</span>
                 <span class="sp"></span>
                 <span class="hint"><span class="kbd box">Esc</span> fechar</span>
               </div>

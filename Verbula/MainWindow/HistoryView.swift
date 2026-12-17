@@ -30,7 +30,7 @@ struct HistoryView: View {
                     Divider()
                     Group {
                         if let selected {
-                            HistoryDetailView(entry: selected)
+                            HistoryDetailView(entry: selected, speaker: speaker)
                         } else {
                             Color.clear
                         }
@@ -95,7 +95,7 @@ struct HistoryView: View {
                 let calendar = Calendar.current
                 // Day titles are plain rows, not `Section` headers: the canvas draws no sticky
                 // header band, no separators and a white column.
-                List(selection: $selection) {
+                List(selection: requiredSelection) {
                     let sections = HistoryList.sections(results, now: now, calendar: calendar)
                     ForEach(sections) { section in
                         Text(HistoryFormatting.title(section.day, calendar: calendar))
@@ -124,6 +124,19 @@ struct HistoryView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .textBackgroundColor))
     }
+
+    /// Non-optional selection: clicking empty space in the list keeps the current record (and its
+    /// detail) instead of clearing it; only choosing another row (click or ↑/↓) changes it. A
+    /// record that leaves the results is replaced by the first visible one (`selectFirstIfNeeded`).
+    private var requiredSelection: Binding<HistoryEntry.ID> {
+        Binding(
+            get: { selection ?? Self.noSelection },
+            set: { selection = $0 }
+        )
+    }
+
+    /// Placeholder while `selection` is still nil (before `onAppear` picks the first record).
+    private static let noSelection = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 
     private var searchField: some View {
         HStack(spacing: 6) {

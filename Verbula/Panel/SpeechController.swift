@@ -2,7 +2,7 @@ import AVFoundation
 import Observation
 import Translate
 
-/// "Ouvir" and the source speaker icon (criterion 15): speaks with the default voice of the language
+/// "Ouvir tradução" and the source speaker icon (criterion 15): speaks with the default voice of the language
 /// and stops when the same control is clicked again while speaking.
 @MainActor @Observable
 final class SpeechController {
