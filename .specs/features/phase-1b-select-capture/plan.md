@@ -1,7 +1,7 @@
 # Phase 1b - Traduzir a seleção e a tela
 
 **Approved**: 2026-12-17 - user: "Estados do P4 aprovados, plano aprovado, pode commitar"
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-17 - user: "aceito tudo" (Q21-Q24 and defaults D1-D7 in `## Answers`; they refine criteria 5, 7, 8, 9, 13, 14, 28, 31, 37, 40 and the build follows them)
 **Review:** <written when the review is sent>
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** round 1 - critical: 2, high: 6 - (C1) cópia do ⌘C depois de 300 ms perdia a área de transferência: criterion 5 observa mais 2 s e restaura; (C2) dois ⌃⌥S sobrepostos salvavam a seleção no lugar da área de transferência: criterion 38 ignora o segundo gatilho, e Debug e Release juntos viram pergunta; (H1) ⌃ segurado manda a captura para a área de transferência: criterion 36 espera soltar os modificadores e usa a imagem da memória; (H2) a restauração quebrava a limpeza automática de senhas: criterion 37 (sem ⌘C com `ConcealedType`, escrita com `TransientType`); (H3) assinatura ad-hoc revoga as permissões a cada rebuild: vira pergunta; (H4) o Serviços abrindo o app não tem app de origem: criteria 12 e 13 (`NSApp.hide`, origem vazia); (H5) o `Recorder` do pacote força alerta modal: vira pergunta, criterion 31 diz "sem opção de forçar"; (H6) AX num app travado congela o Verbula: criterion 39 (timeout de 0,25 s fora da main thread)
@@ -274,6 +274,17 @@ O que a 1b mudou em relação aos canvases fica desenhado neles.
 - Q18 cinco padrões: "Aceito os cinco — Viram regras do plano." - criteria 6, 9, 18, 26, 15, 29; Assumptions
 - Q19 issue da fase: "Sim, abrir (Recomendado) — Busco duplicadas antes, crio com o label enhancement e ponho o número no plano." - Assumptions (Issue no GitHub); Sources
 - Q20 estados do P4 e plano: "Estados do P4 aprovados, plano aprovado, pode commitar" - Assumptions (Estados do P4); criteria 20, 22, 25; frames marcados como aprovados
+- Q21 "Traduzir a seleção" no J4 vazio (criterion 28): "aceito tudo" - recomendação aceita: o botão reativa o último app ativo antes do Verbula e lê a seleção dele; sem app anterior, abre o P1 vazio. Os botões do J4 vazio entram na lista de gestos de `Triggers` (Must never "Ler sem o seu gesto", criterion 8) - AD-020
+- Q22 texto do alerta de atalho repetido (criterion 31): "aceito tudo" - "Este atalho já é usado pelo Verbula em “<nome da ação>”. Escolha outro." (via `.disallow(reason:)` do pacote)
+- Q23 VS Code e Slack ausentes neste Mac (criterion 7): "aceito tudo" - verificar no Orca (Electron, onde a AX falhou nos testes) e registrar VS Code e Slack como não verificados em `docs/phase-1b-selection.md`
+- Q24 verificações que dependem do autor (permissões, reboot): "aceito tudo" - o build roda S1-S5, review e fix pass sem parar e entrega um roteiro único de testes manuais no fim; a #2 fica aberta até a medição depois do reboot - criteria 7, 10, 19, 21, 40
+- D1 `NSPortName = "$(PRODUCT_NAME)"` em vez de `"Verbula"` (o Debug se chama "Verbula Dev"); no Release o valor continua "Verbula" (door 2 sem mudança no Release) - "aceito tudo" - criteria 12, 14; Landing 2
+- D2 assinatura (criterion 40): remover `CODE_SIGN_IDENTITY = "-"` e `DEVELOPMENT_TEAM = ""` do alvo, mover para xcconfig versionado com `#include? "Local.xcconfig"`; o `Local.xcconfig` do autor fica fora do Git; Release continua ad-hoc - "aceito tudo" - criterion 40; AD-019
+- D3 janela de 2 s do criterion 5: a observação para quando o Verbula escreve na área de transferência (Copiar/⌘↩), quando o P1 fecha ou quando o app da frente muda - "aceito tudo" - criterion 5
+- D4 `TransientType` (criterion 37): só a escrita de restauração recebe o tipo; a cópia feita pelo outro app não é controlável - "aceito tudo" - criterion 37
+- D5 painel já aberto: ⌃⌥S, Serviços ou ⌃⌥T sobre o P4 (ou ⌃⌥S/Serviços sobre o P1) gravam a tradução concluída e trocam o conteúdo - "aceito tudo" - criteria 2, 12, 15
+- D6 ⌃ segurado na captura (criterion 36): usa a imagem e restaura a área de transferência anterior - "aceito tudo" - criterion 36
+- D7 P5 "Permissão negada" só depois de o autor ter clicado "Abrir Ajustes do Sistema" ao menos uma vez (persistido em `UserDefaults`); antes disso, o estado "Primeiro uso"/"Primeira captura" - "aceito tudo" - criteria 9, 18
 
 ## Differences from the source
 
