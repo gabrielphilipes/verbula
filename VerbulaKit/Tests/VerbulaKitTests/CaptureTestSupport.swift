@@ -47,7 +47,7 @@ final class FakeCapturePasteboard: CapturePasteboard {
     }
 
     func imageData() -> Data? {
-        contents.items.lazy.flatMap(\.representations).first { $0.type == "public.png" || $0.type == "public.tiff" }?.data
+        contents.items.lazy.flatMap(\.entries).first { $0.type == "public.png" || $0.type == "public.tiff" }?.data
     }
 
     /// What `screencapture` does with ⌃ held, or any app copying.
@@ -130,11 +130,11 @@ final class FakeCaptureRunner: ScreenCaptureRunning {
         case .escape:
             return 0
         case .copyToPasteboard(let data):
-            let snapshot = PasteboardSnapshot(items: [.init([.init(type: "public.png", data: data)])])
+            let snapshot = PasteboardSnapshot(items: [PasteboardItemSnapshot(entries: [.init(type: "public.png", data: data)])])
             await pasteboard?.simulateCopy(snapshot)
             return 0
         case .copyTextToPasteboard(let text):
-            let snapshot = PasteboardSnapshot(items: [.init([.init(type: "public.utf8-plain-text", data: Data(text.utf8))])])
+            let snapshot = PasteboardSnapshot(items: [PasteboardItemSnapshot(entries: [.init(type: "public.utf8-plain-text", data: Data(text.utf8))])])
             await pasteboard?.simulateCopy(snapshot)
             return 0
         case .exit(let status):

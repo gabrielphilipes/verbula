@@ -216,11 +216,11 @@ struct CaptureFlowTests {
 
     @Test func pasteboardImageIsUsedWithoutAFileAndThePasteboardIsRestored() async {
         let previous = PasteboardSnapshot(items: [
-            .init([
+            PasteboardItemSnapshot(entries: [
                 .init(type: "public.utf8-plain-text", data: Data("senha não".utf8)),
                 .init(type: "public.rtf", data: Data("{\\rtf1 x}".utf8)),
             ]),
-            .init([.init(type: "public.url", data: Data("https://example.com".utf8))]),
+            PasteboardItemSnapshot(entries: [.init(type: "public.url", data: Data("https://example.com".utf8))]),
         ])
         let pasteboard = FakeCapturePasteboard(contents: previous)
         let runner = FakeCaptureRunner(.copyToPasteboard(pngData()), pasteboard: pasteboard)
@@ -265,7 +265,7 @@ struct CaptureFlowTests {
     @Test func unchangedPasteboardImageIsNotTakenAsTheCapture() async {
         // An image copied before ⌃⌥C must not turn Esc into a capture.
         let pasteboard = FakeCapturePasteboard(contents: PasteboardSnapshot(items: [
-            .init([.init(type: "public.png", data: pngData())]),
+            PasteboardItemSnapshot(entries: [.init(type: "public.png", data: pngData())]),
         ]))
         let flow = CaptureFlow(runner: FakeCaptureRunner(.escape), pasteboard: pasteboard, modifiersHeld: { false },
                                clock: TestClock(), temporaryDirectory: base)
