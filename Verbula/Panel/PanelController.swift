@@ -19,6 +19,10 @@ final class PanelController {
     private let outsideClicks = OutsideClickMonitor()
     /// The app that was active when P1 opened; gets the focus back if Verbula became active (criterion 13).
     private var previousApp: NSRunningApplication?
+    /// Called when P1 is about to close, while it still shows its translation (criterion 21).
+    var onWillClose: (() -> Void)?
+    /// Called after a successful copy, so the copied translation is recorded (criterion 21).
+    var onDidCopy: (() -> Void)?
 
     init(controller: TranslationController, provider: AppleTranslationProvider) {
         self.controller = controller
@@ -51,6 +55,7 @@ final class PanelController {
     /// Esc. The panel never activated the app, so the previously active app keeps the focus.
     func close() {
         guard panel.isVisible else { return }
+        onWillClose?()
         outsideClicks.stop()
         speech.stop()
         setPinned(false)
@@ -67,12 +72,13 @@ final class PanelController {
 
     /// "Copiar tradução" and the copy icon: copy and keep P1 open (criterion 12).
     private func copy() {
-        controller.copyTranslation(to: pasteboard)
+        if controller.copyTranslation(to: pasteboard) { onDidCopy?() }
     }
 
     /// ⌘↩: copy and close; with nothing to copy, P1 stays open.
     private func copyAndClose() {
         guard controller.copyTranslation(to: pasteboard) else { return }
+        onDidCopy?()
         close()
     }
 

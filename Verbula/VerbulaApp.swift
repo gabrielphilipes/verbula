@@ -7,7 +7,7 @@ struct VerbulaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        // No window at launch. The main window (J4) arrives in S3.
+        // No window at launch. The main window (J4) is an AppKit window opened from P0.
         Settings { EmptyView() }
     }
 }
@@ -20,5 +20,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let shell = AppShell()
         shell.start()
         self.shell = shell
+        // Criterion 39: the macOS session is ending (log out, restart, shut down).
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recordHistory() }
+        }
+    }
+
+    /// Criterion 39: "Sair do Verbula" (⌘Q) or the session ending with a translation on screen.
+    func applicationWillTerminate(_ notification: Notification) {
+        recordHistory()
+    }
+
+    private func recordHistory() {
+        shell?.historyRecorder.recordCurrent()
     }
 }

@@ -53,6 +53,25 @@ public final class TranslationController {
 
     private static let logger = Logger(subsystem: "io.github.gabrielphilipes.verbula", category: "translate")
 
+    // MARK: History (criterion 21)
+
+    /// Called right before pasted text replaces a completed translation, with that translation.
+    /// `HistoryRecorder` uses it to record the translation before it is lost.
+    @ObservationIgnored public var onCompletedTranslationReplacedByPaste: (@MainActor (CompletedTranslation) -> Void)?
+    /// Text and direction of the latest request, kept to describe its result.
+    @ObservationIgnored private var latestInput: (text: String, direction: TranslationDirection)?
+    /// Result of the latest successful request.
+    @ObservationIgnored private var lastCompleted: CompletedTranslation?
+
+    /// The translation P1 shows, if it finished for the text that is in the field now
+    /// (ignoring leading and trailing whitespace); `nil` while empty, pending, failed or edited.
+    public var completedTranslation: CompletedTranslation? {
+        guard let lastCompleted, translation != nil,
+              HistoryRule.normalized(lastCompleted.sourceText) == HistoryRule.normalized(sourceText)
+        else { return nil }
+        return lastCompleted
+    }
+
     public init(
         pair: LanguagePair,
         provider: any TranslationProvider,
@@ -74,6 +93,9 @@ public final class TranslationController {
 
     /// The field changed. `pasted` = the change came from a paste (translate now, no debounce).
     public func textChanged(_ text: String, pasted: Bool) {
+        if pasted, let completed = completedTranslation {
+            onCompletedTranslationReplacedByPaste?(completed)
+        }
         sourceText = text
         debounceTask?.cancel()
         debounceTask = nil
@@ -120,6 +142,7 @@ public final class TranslationController {
         modelMissing = false
         pairUnsupported = false
         isPreparingModels = false
+        lastCompleted = nil
     }
 
     // MARK: - Direction (criterion 11)
@@ -185,6 +208,7 @@ public final class TranslationController {
         latestRequest += 1
         let number = latestRequest
         pendingRequest = number
+        latestInput = (text, direction)
         if !showsIndicator { startIndicatorTimer(for: number) }
 
         let provider = provider
@@ -219,6 +243,11 @@ public final class TranslationController {
             failed = false
             modelMissing = false
             pairUnsupported = false
+            if let latestInput {
+                lastCompleted = CompletedTranslation(
+                    sourceText: latestInput.text, translatedText: text, direction: latestInput.direction
+                )
+            }
         case .failure(let error):
             if error is CancellationError { return }
             // Criterion 18: blank target, source kept, no message on screen; the error goes to the log.

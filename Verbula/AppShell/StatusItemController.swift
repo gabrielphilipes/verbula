@@ -1,14 +1,16 @@
 import AppKit
+import Capabilities
 
-/// P0 in S1: the "V" in the menu bar with "Traduzir…" (⌃⌥T) and "Sair do Verbula" (⌘Q).
-/// The full P0 menu arrives in S3.
+/// P0: the "V" in the menu bar, without a counter (criterion 23), and the menu of `StatusMenu`.
 @MainActor
 final class StatusItemController: NSObject {
     private let onTranslate: () -> Void
+    private let onHistory: () -> Void
     private var item: NSStatusItem?
 
-    init(onTranslate: @escaping () -> Void) {
+    init(onTranslate: @escaping () -> Void, onHistory: @escaping () -> Void) {
         self.onTranslate = onTranslate
+        self.onHistory = onHistory
     }
 
     func install() {
@@ -23,32 +25,20 @@ final class StatusItemController: NSObject {
     }
 
     private func makeMenu() -> NSMenu {
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-
-        let translate = NSMenuItem(
-            title: String(localized: "Traduzir…"),
-            action: #selector(translate(_:)),
-            keyEquivalent: "t"
+        StatusMenu.make(
+            pair: .phase1a,
+            target: self,
+            translate: #selector(translate(_:)),
+            history: #selector(showHistory(_:))
         )
-        translate.keyEquivalentModifierMask = [.control, .option]
-        translate.target = self
-        menu.addItem(translate)
-
-        menu.addItem(.separator())
-
-        let quit = NSMenuItem(
-            title: String(localized: "Sair do Verbula"),
-            action: #selector(NSApplication.terminate(_:)),
-            keyEquivalent: "q"
-        )
-        quit.keyEquivalentModifierMask = [.command]
-        menu.addItem(quit)
-        return menu
     }
 
     @objc private func translate(_ sender: Any?) {
         onTranslate()
+    }
+
+    @objc private func showHistory(_ sender: Any?) {
+        onHistory()
     }
 
     /// Canvas P0 `.mb-glyph`: serif ("New York"), bold, 14 pt.

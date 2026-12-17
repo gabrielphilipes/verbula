@@ -1,0 +1,55 @@
+import AppKit
+import Capabilities
+import SwiftUI
+import Translate
+
+/// Main window (J4 in phase 1a). While it is open the app shows in the Dock and in ⌘Tab;
+/// when it closes the app goes back to the menu bar only (criterion 24).
+@MainActor
+final class MainWindowController: NSObject, NSWindowDelegate {
+    private let store: HistoryStore
+    private let pair: LanguagePair
+    private let onTranslate: () -> Void
+    private var window: NSWindow?
+
+    init(store: HistoryStore, pair: LanguagePair, onTranslate: @escaping () -> Void) {
+        self.store = store
+        self.pair = pair
+        self.onTranslate = onTranslate
+    }
+
+    /// P0 "Histórico" (⌘Y).
+    func showHistory() {
+        let window = self.window ?? makeWindow()
+        self.window = window
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
+        if !window.isVisible { window.center() }
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    private func makeWindow() -> NSWindow {
+        let hosting = NSHostingController(
+            rootView: MainWindowView(store: store, pair: pair, onTranslate: onTranslate)
+        )
+        hosting.sceneBridgingOptions = [.toolbars, .title]
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1000, height: 640),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentViewController = hosting
+        window.setContentSize(NSSize(width: 1000, height: 640))
+        window.contentMinSize = NSSize(width: 760, height: 420)
+        window.toolbarStyle = .unified
+        window.isReleasedWhenClosed = false
+        window.setFrameAutosaveName("VerbulaMainWindow")
+        window.delegate = self
+        return window
+    }
+}

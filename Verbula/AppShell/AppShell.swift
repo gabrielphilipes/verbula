@@ -1,5 +1,7 @@
 import AppKit
 import Capabilities
+import os
+import SwiftData
 import Translate
 
 /// Door 1: wires the menu bar item, the global shortcut and the P1 panel to the `VerbulaKit` rules.
@@ -11,6 +13,11 @@ final class AppShell {
     private let panel: PanelController
     private let statusItem: StatusItemController
     private let hotKey = GlobalHotKey()
+    private let history: HistoryStore
+    /// History entry point (criteria 21, 39): call `historyRecorder.recordCurrent()` whenever the
+    /// P1 translation should be kept - P1 closing, the copy action, app quit / session end.
+    let historyRecorder: HistoryRecorder
+    private let mainWindow: MainWindowController
 
     init() {
         let provider = AppleTranslationProvider()
@@ -20,10 +27,21 @@ final class AppShell {
             detector: DirectionDetector()
         )
         let panel = PanelController(controller: controller, provider: provider)
+        let history = HistoryStore(container: Self.makeHistoryContainer())
+        let recorder = HistoryRecorder(controller: controller, store: history)
+        panel.onWillClose = { recorder.recordCurrent() }
+        panel.onDidCopy = { recorder.recordCurrent() }
+        let mainWindow = MainWindowController(store: history, pair: .phase1a, onTranslate: { panel.show() })
         self.provider = provider
         self.controller = controller
         self.panel = panel
-        self.statusItem = StatusItemController(onTranslate: { panel.show() })
+        self.history = history
+        self.historyRecorder = recorder
+        self.mainWindow = mainWindow
+        self.statusItem = StatusItemController(
+            onTranslate: { panel.show() },
+            onHistory: { mainWindow.showHistory() }
+        )
     }
 
     func start() {
@@ -31,6 +49,26 @@ final class AppShell {
         let panel = self.panel
         // Fails silently (logged) when another app owns ⌃⌥T; "Traduzir…" keeps working.
         hotKey.register { panel.show() }
+    }
+
+    /// Doors 5 and 6: explicit store URL per build (never SwiftData's default). If the store cannot
+    /// be opened the app keeps working with an in-memory history, and the error is logged.
+    private static func makeHistoryContainer() -> ModelContainer {
+        let url = HistoryStoreLocation.storeURL(
+            home: FileManager.default.homeDirectoryForCurrentUser,
+            bundleIdentifier: Bundle.main.bundleIdentifier
+        )
+        do {
+            return try HistoryStoreLocation.makeContainer(url: url)
+        } catch {
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula", category: "history")
+                .fault("Opening the history store failed: \(error.localizedDescription, privacy: .public)")
+            do {
+                return try HistoryStoreLocation.makeInMemoryContainer()
+            } catch {
+                fatalError("In-memory history store failed: \(error)")
+            }
+        }
     }
 
 }
