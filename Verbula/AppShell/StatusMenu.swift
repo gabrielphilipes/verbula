@@ -3,13 +3,16 @@ import Capabilities
 import KeyboardShortcuts
 
 /// P0 · Proposta A · NSMenu padrão (canvas frame `p0-a`, `.doan/canvases/2-panels.html`), phase 1a
-/// (criteria 22, 23): "Traduzir…", "Histórico" and "Sair do Verbula" work; what later phases
+/// (criteria 22, 23): "Traduzir…", "Histórico" and "Sair do Verbula" work; 1b adds "Traduzir a seleção"
+/// (user decision 2026-12-17, AD-044) and "Capturar da tela"; what later phases
 /// deliver is shown disabled (AD-004); the study-language submenu lists only English (AD-010).
 @MainActor
 enum StatusMenu {
-    /// Builds the menu. `target` receives `translate(_:)`, `showHistory(_:)`, `capture(_:)` and `showSettings(_:)`.
+    /// Builds the menu. `target` receives `translate(_:)`, `translateSelection(_:)`, `showHistory(_:)`,
+    /// `capture(_:)` and `showSettings(_:)`.
     static func make(
-        pair: LanguagePair, target: AnyObject, translate: Selector, history: Selector, capture: Selector, settings: Selector
+        pair: LanguagePair, target: AnyObject, translate: Selector, translateSelection: Selector,
+        history: Selector, capture: Selector, settings: Selector
     ) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -18,6 +21,12 @@ enum StatusMenu {
         let translateItem = item(String(localized: "Traduzir…"), symbol: "translate", action: translate, target: target)
         translateItem.showCurrentShortcut(for: .openPanel)
         menu.addItem(translateItem)
+        // The shortcut recorded in A3, ⌃⌥S by default (AD-014, AD-044).
+        let selectionItem = item(
+            String(localized: "Traduzir a seleção"), symbol: "text.alignleft", action: translateSelection, target: target
+        )
+        selectionItem.showCurrentShortcut(for: .translateSelection)
+        menu.addItem(selectionItem)
         // The shortcut recorded in A3, ⌃⌥C by default (AD-014, 1b S3).
         let captureItem = item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", action: capture, target: target)
         captureItem.showCurrentShortcut(for: .captureScreen)

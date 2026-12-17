@@ -6,6 +6,7 @@ import KeyboardShortcuts
 @MainActor
 final class StatusItemController: NSObject {
     private let onTranslate: () -> Void
+    private let onTranslateSelection: () -> Void
     private let onHistory: () -> Void
     private let onCapture: () -> Void
     private let onSettings: () -> Void
@@ -14,11 +15,13 @@ final class StatusItemController: NSObject {
 
     init(
         onTranslate: @escaping () -> Void,
+        onTranslateSelection: @escaping () -> Void,
         onHistory: @escaping () -> Void,
         onCapture: @escaping () -> Void,
         onSettings: @escaping () -> Void
     ) {
         self.onTranslate = onTranslate
+        self.onTranslateSelection = onTranslateSelection
         self.onHistory = onHistory
         self.onCapture = onCapture
         self.onSettings = onSettings
@@ -45,6 +48,7 @@ final class StatusItemController: NSObject {
             pair: .phase1a,
             target: self,
             translate: #selector(translate(_:)),
+            translateSelection: #selector(translateSelection(_:)),
             history: #selector(showHistory(_:)),
             capture: #selector(capture(_:)),
             settings: #selector(showSettings(_:))
@@ -60,6 +64,10 @@ final class StatusItemController: NSObject {
 
     @objc private func translate(_ sender: Any?) {
         onTranslate()
+    }
+
+    @objc private func translateSelection(_ sender: Any?) {
+        onTranslateSelection()
     }
 
     @objc private func showHistory(_ sender: Any?) {

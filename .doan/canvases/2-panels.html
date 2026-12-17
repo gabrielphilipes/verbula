@@ -125,6 +125,8 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-translate" viewBox="0 0 16 16"><path d="M2 3.5h7M5.5 2v1.5M3.5 3.5c.6 2.4 2.4 4.3 4.5 5M7.5 3.5c-.6 2.4-2.3 4.4-5 5.5M8.5 14l3-7 3 7M9.6 11.6h3.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- source: .doan/canvases/3-main-window.html -->
+  <symbol id="i-select" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h7M2.5 12h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="6" width="9.5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
   <symbol id="i-capture" viewBox="0 0 16 16"><path d="M2 5V3a1 1 0 0 1 1-1h2M11 2h2a1 1 0 0 1 1 1v2M14 11v2a1 1 0 0 1-1 1h-2M5 14H3a1 1 0 0 1-1-1v-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M5.5 6.5h5M5.5 9.5h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
   <symbol id="i-review" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="9" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.5h7.5a1 1 0 0 1 1 1V12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
   <symbol id="i-book" viewBox="0 0 16 16"><path d="M2.5 3c2-.8 4-.8 5.5.5 1.5-1.3 3.5-1.3 5.5-.5v10c-2-.8-4-.8-5.5.5-1.5-1.3-3.5-1.3-5.5-.5zM8 3.5v10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
@@ -174,6 +176,7 @@
             <div style="position:absolute; right:120px; top:26px; display:flex; align-items:flex-start;">
               <div class="menu" data-doan-id="p0a-menu">
                 <div class="menu-item"><svg><use href="#i-translate"/></svg>Traduzir…<span class="kbd">⌃⌥ T</span></div>
+                <div class="menu-item" data-doan-id="p0a-selection"><svg><use href="#i-select"/></svg>Traduzir a seleção<span class="kbd">⌃⌥ S</span></div>
                 <div class="menu-item"><svg><use href="#i-capture"/></svg>Capturar da tela<span class="kbd">⌃⌥ C</span></div>
                 <div class="menu-sep"></div>
                 <div class="menu-item"><svg><use href="#i-review"/></svg>Revisar (12)<span class="kbd">⌘ R</span></div>
@@ -186,7 +189,7 @@
                 <div class="menu-item">Ajustes…<span class="kbd">⌘ ,</span></div>
                 <div class="menu-item">Sair do Verbula<span class="kbd">⌘ Q</span></div>
               </div>
-              <div class="menu" style="min-width:170px; margin-left:-4px; margin-top:198px;" data-doan-id="p0a-submenu">
+              <div class="menu" style="min-width:170px; margin-left:-4px; margin-top:220px;" data-doan-id="p0a-submenu">
                 <div class="menu-item"><svg style="color:var(--label)"><use href="#i-check"/></svg>Inglês</div>
                 <div class="menu-item"><span style="width:14px"></span>Espanhol</div>
                 <div class="menu-sep"></div>
@@ -195,7 +198,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fases 1a e 1b)</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some). Atalhos padrão (AD-005, AD-014): Traduzir… ⌃⌥T, Capturar da tela ⌃⌥C; traduzir a seleção (⌃⌥S) não tem item no menu. <b>Fase 1b no código:</b> Traduzir…, Capturar da tela, Histórico, Ajustes… e Sair ficam ativos, cada atalho mostra o valor atual do A3 (ou nada, se foi limpo) e Capturar da tela some quando o OCR não suporta o par (F3.5). <b>Não está no código:</b> o contador “12” no ícone e em Revisar; Revisar, Vocabulário, Escrever e Gerenciar idiomas… aparecem desabilitados, o submenu lista só Inglês e o ícone mostra só o V (AD-004, AD-010, AD-013).</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fases 1a e 1b)</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some). Atalhos padrão (AD-005, AD-014): Traduzir… ⌃⌥T, Traduzir a seleção ⌃⌥S, Capturar da tela ⌃⌥C. <b>Fase 1b no código:</b> Traduzir…, Traduzir a seleção (pedido do autor em 17 dez, AD-044: lê a seleção do app na frente, ou do último app antes do Verbula quando ele está na frente), Capturar da tela, Histórico, Ajustes… e Sair ficam ativos, cada atalho mostra o valor atual do A3 (ou nada, se foi limpo) e Capturar da tela some quando o OCR não suporta o par (F3.5). <b>Não está no código:</b> o contador “12” no ícone e em Revisar; Revisar, Vocabulário, Escrever e Gerenciar idiomas… aparecem desabilitados, o submenu lista só Inglês e o ícone mostra só o V (AD-004, AD-010, AD-013).</p>
       </div>
     </div>
   </section>

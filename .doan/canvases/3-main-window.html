@@ -363,9 +363,8 @@ svg text { font-family: var(--font); }
 <div class="et">Nenhuma palavra salva ainda</div>
 <div class="ed">Clique em uma palavra traduzida e salve-a para vê-la aqui.</div>
 <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="btn" data-doan-id="j2be-open">Traduzir…</span><span class="kbd box">⌃⌥ T</span></div>
-<div class="illus">Atalho ilustrativo: os padrões ainda estão em aberto no PRD.</div>
 </div></div></div></div></div>
-<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Lista compacta com filtros em chips e detalhe largo com a palavra em New York e as ocorrências em linha do tempo. Abaixo, o estado vazio. Edição do card: ao lado, aprovada.</div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Lista compacta com filtros em chips e detalhe largo com a palavra em New York e as ocorrências em linha do tempo. Abaixo, o estado vazio. O atalho do estado vazio é o padrão ⌃⌥T (AD-005); no código, mostrará o atalho atual do A3. Edição do card: ao lado, aprovada.</div>
 </div>
 <div class="option">
 <div class="stage" data-doan-frame="j2-editar" data-doan-title="Aprovada · Editar card"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j2e-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
@@ -454,7 +453,7 @@ svg text { font-family: var(--font); }
 <div class="muted" style="font-size:12px;margin-top:auto">Cada palavra do original é clicável e abre o card, como no painel de tradução (P1).</div>
 </div></div></div></div></div>
 
-<div class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span> Lista agrupada por dia com ícone da origem e detalhe grande à direita, no mesmo formato do painel P1. Omitido: item de captura aberto (mostraria a imagem acima do texto). Estado vazio: ao lado, aprovada. <b>Fase 1a no código:</b> Revisão, Vocabulário, Escrever e Estatísticas desabilitados e sem contadores, seletor de idioma sem lista, palavras do Original sem clique e sem a nota sobre o card (AD-004, AD-010). <b>Ajuste depois do teste (no código):</b> cada bloco, Original e Tradução, tem seus botões de copiar e ouvir; clicar no texto não muda a formatação; clicar em área vazia da lista mantém o detalhe aberto. Os botões “Copiar” e “Ouvir” saíram do cabeçalho; cada bloco tem “Copiar”, que vira “Copiado” por 1,5 s após o clique, e “Ouvir”, que vira “Parar” durante a fala.</div>
+<div class="note"><span class="badge-approved">Aprovada · no código (fases 1a e 1b)</span> Lista agrupada por dia com ícone da origem e detalhe grande à direita, no mesmo formato do painel P1. Omitido: item de captura aberto (mostraria a imagem acima do texto). Estado vazio: ao lado, aprovada. <b>Fase 1a no código:</b> Revisão, Vocabulário, Escrever e Estatísticas desabilitados e sem contadores, seletor de idioma sem lista, palavras do Original sem clique e sem a nota sobre o card (AD-004, AD-010). <b>Fase 1b no código:</b> a linha de origem diz “Seleção em Safari · Hoje, 10:42” ou “Captura em Preview · Hoje, 10:42”, e só “Seleção · …” ou “Captura · …” quando o app não é conhecido; a lista usa o ícone de câmera para captura. Captura aberta mostra só o texto, sem a imagem, porque a imagem não é guardada. <b>Ajuste depois do teste (no código):</b> cada bloco, Original e Tradução, tem seus botões de copiar e ouvir; clicar no texto não muda a formatação; clicar em área vazia da lista mantém o detalhe aberto. Os botões “Copiar” e “Ouvir” saíram do cabeçalho; cada bloco tem “Copiar”, que vira “Copiado” por 1,5 s após o clique, e “Ouvir”, que vira “Parar” durante a fala.</div>
 </div>
 <div class="option">
 <div class="stage plain" data-doan-frame="j4-vazio" data-doan-implements="Verbula/MainWindow/HistoryEmptyView.swift" data-doan-title="Aprovada · Histórico vazio" style="padding:24px"><div class="win short"><div class="split"><aside class="sidebar" data-doan-id="j4v-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
@@ -502,7 +501,7 @@ svg text { font-family: var(--font); }
 <div style="font-size:18px;line-height:1.55;color:var(--label-2)">I need to reschedule Thursday's meeting.</div>
 </div></div></div></div></div>
 
-<div class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span> Origem digitada aberta: a linha de origem mostra “Digitado · Hoje, 09:15” e a lista usa o ícone de teclado (plano da fase 1a, criterion 28). Direção vem do registro; aqui o texto foi digitado em português. <b>Ajuste depois do teste (no código):</b> cada bloco, Original e Tradução, tem seus botões de copiar e ouvir; clicar no texto não muda a formatação; clicar em área vazia da lista mantém o detalhe aberto. Os botões “Copiar” e “Ouvir” saíram do cabeçalho; cada bloco tem “Copiar”, que vira “Copiado” por 1,5 s após o clique, e “Ouvir”, que vira “Parar” durante a fala.</div>
+<div class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span> Origem digitada aberta: a linha de origem mostra “Digitado · Hoje, 09:15” e a lista usa o ícone de teclado (plano da fase 1a, criterion 28). Nas outras origens, a linha diz “Seleção em &lt;app&gt; · …” ou “Captura em &lt;app&gt; · …” (fase 1b, no código). Direção vem do registro; aqui o texto foi digitado em português. <b>Ajuste depois do teste (no código):</b> cada bloco, Original e Tradução, tem seus botões de copiar e ouvir; clicar no texto não muda a formatação; clicar em área vazia da lista mantém o detalhe aberto. Os botões “Copiar” e “Ouvir” saíram do cabeçalho; cada bloco tem “Copiar”, que vira “Copiado” por 1,5 s após o clique, e “Ouvir”, que vira “Parar” durante a fala.</div>
 </div>
 </div>
 </section>

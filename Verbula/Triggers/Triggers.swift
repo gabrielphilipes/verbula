@@ -150,6 +150,17 @@ final class Triggers {
         }
     }
 
+    /// P0 "Traduzir a seleção" (AD-044). A status menu does not activate Verbula, so the app in front
+    /// is still the one with the selection; when Verbula itself is in front (its main window), the
+    /// last app before it is used, as in J4.
+    func translateSelectionFromMenu() {
+        if NSWorkspace.shared.frontmostApplication == NSRunningApplication.current {
+            translateSelectionOfPreviousApp()
+        } else {
+            translateSelection()
+        }
+    }
+
     /// J4-empty "Traduzir a seleção" (criterion 28, Q21): reactivates the last app active before
     /// Verbula and reads its selection as ⌃⌥S does; with no previous app, an empty P1.
     func translateSelectionOfPreviousApp() {

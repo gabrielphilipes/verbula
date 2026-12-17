@@ -68,6 +68,7 @@ final class AppShell {
         self.triggers = triggers
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
+            onTranslateSelection: { triggers.translateSelectionFromMenu() },
             onHistory: { mainWindow.showHistory() },
             onCapture: { triggers.captureScreen() },
             onSettings: { settings.show() }
