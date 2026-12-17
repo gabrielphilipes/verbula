@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="doan:canvas" content="instalacao-onboarding">
+<meta name="doan:width" content="1820">
+<title>Verbula · Instalação e onboarding</title>
+<link rel="stylesheet" href="../assets/macos.css">
+<style>
+.ob-a { width: 620px; height: 460px; position: relative; }
+.ob-a .titlebar { position: absolute; left: 0; right: 0; top: 0; }
+.ob-a-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 34px 56px 8px; gap: 0; }
+.ob-a-foot { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 18px; }
+.ob-a-right { display: flex; align-items: center; gap: 8px; }
+.dots { display: flex; gap: 7px; position: absolute; left: 50%; transform: translateX(-50%); }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--separator); }
+.dots i.on { background: var(--label-2); }
+.ob-a-foot { position: relative; }
+.ob-h { font-size: 22px; font-weight: 700; margin: 14px 0 6px; letter-spacing: -0.01em; }
+.ob-h.left { margin-top: 0; }
+.ob-sub { font-size: 13px; color: var(--label-2); margin: 0 0 18px; line-height: 1.45; }
+.ob-glyph { color: var(--accent); }
+.left { text-align: left; }
+.center { text-align: center; }
+.privacy { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--label-2); margin: 20px 0 0; }
+.cycle-a { display: flex; gap: 14px; }
+.cycle-a > div { width: 140px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--label-2); line-height: 1.35; }
+.cycle-a b { font-size: 13.5px; color: var(--label); }
+.ci { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-tint); color: var(--accent); display: grid; place-items: center; margin-bottom: 4px; }
+/* B */
+.ob-b { width: 760px; height: 500px; }
+.ob-b-side { width: 210px; flex: none; background: var(--bg-sidebar); padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--separator-soft); }
+.ob-b-side .lights { margin: 2px 0 18px 4px; }
+.ob-b-brand { display: flex; gap: 10px; align-items: center; padding: 0 6px 14px; }
+.ob-b-brand b { display: block; font-size: 13px; }
+.ob-b-brand span { font-size: 11.5px; color: var(--label-3); }
+.ob-b-step { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--label-3); }
+.ob-b-step .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--separator); flex: none; }
+.ob-b-step.done { color: var(--label-2); }
+.ob-b-step.done .n { background: var(--accent); color: #fff; box-shadow: none; }
+.ob-b-step.cur { background: rgba(0,0,0,.07); color: var(--label); font-weight: 500; }
+.ob-b-step.cur .n { background: var(--label); color: var(--bg-window); box-shadow: none; }
+.ob-b-step .opt { display: block; font-size: 10.5px; color: var(--label-3); font-weight: 400; }
+.ob-b-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ob-b-body { flex: 1; padding: 44px 40px 0; display: flex; flex-direction: column; position: relative; }
+.ob-b-foot { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--separator-soft); }
+.cycle-b { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; }
+.cycle-b > div { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--label-2); line-height: 1.4; padding: 14px; border-radius: 10px; background: var(--bg-content); }
+.cycle-b b { font-size: 13.5px; color: var(--label); }
+.cycle-b .ci { width: 32px; height: 32px; border-radius: 8px; }
+.cyc-arrow { color: var(--label-3); margin-top: 38px; }
+.privacy.left { margin-top: 26px; }
+/* DMG */
+.dmg-a { height: 250px; display: flex; align-items: center; justify-content: center; gap: 56px; background: var(--bg-window); }
+.dmg-item { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; }
+.dmg-arrow { color: var(--label-3); }
+.dmg-hint { margin: 0; padding: 0 0 26px; text-align: center; font-size: 15px; color: var(--label-2); background: var(--bg-window); }
+.apps-folder { width: 96px; height: 80px; position: relative; color: #fff; }
+.apps-folder .tab { position: absolute; left: 6px; top: 4px; width: 36px; height: 12px; border-radius: 4px 4px 0 0; background: var(--accent-strong); }
+.apps-folder .body { position: absolute; left: 0; right: 0; top: 12px; bottom: 0; border-radius: 6px; background: var(--accent); display: grid; place-items: center; }
+.dmg-item.sm .apps-folder { width: 64px; height: 54px; }
+.dmg-b-band { display: flex; align-items: center; gap: 20px; padding: 30px 36px; background: var(--brand); color: #fff; }
+.dmg-b-band .app-icon { box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+.dmg-b-name { font-family: var(--font-serif); font-size: 34px; font-weight: 600; }
+.dmg-b-tag { font-size: 14px; opacity: .9; margin-top: 4px; }
+.dmg-b-row { display: flex; align-items: center; justify-content: space-between; padding: 26px 64px 18px; background: var(--bg-window); }
+.dmg-b-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; color: var(--label-2); }
+.dmg-b-foot { text-align: center; font-size: 11.5px; color: var(--label-3); padding: 4px 0 16px; background: var(--bg-window); }
+/* alerta */
+.desk-dim { width: 620px; height: 460px; display: grid; place-items: center; }
+.alert { width: 260px; padding: 20px 16px 16px; border-radius: 12px; background: var(--material); box-shadow: var(--shadow-window); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.alert h3 { font-size: 13px; margin: 6px 0 0; }
+.alert p { font-size: 11.5px; line-height: 1.4; margin: 0 0 8px; color: var(--label); }
+.alert .btn { width: 100%; box-sizing: border-box; }
+.pending { display: flex; align-items: center; gap: 10px; margin: 30px 16px 0; padding: 10px 12px; border-radius: 8px; background: var(--orange-tint); font-size: 12px; line-height: 1.4; }
+.pending-ic { color: var(--orange); flex: none; }
+.pending-t { flex: 1; }
+.ob-a .pending + .ob-a-body { padding-top: 4px; }
+/* O2 */
+.o2a-form { display: flex; flex-direction: column; gap: 12px; padding: 18px 22px; border-radius: 10px; background: var(--bg-content); width: 340px; }
+.o2a-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.o2a-pair { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--green); padding-top: 8px; border-top: 1px solid var(--separator-soft); }
+.o2a-pair svg { color: var(--label-3); }
+.form-foot.center { margin-top: 14px; max-width: 400px; }
+.o2b-grid { display: grid; grid-template-columns: 180px 1fr; gap: 28px; margin-top: 4px; }
+.lbl-s { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.lang-list { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--separator-soft); padding: 4px; height: 196px; overflow: hidden; }
+.lang-row { display: flex; justify-content: space-between; align-items: center; height: 24px; padding: 0 8px; border-radius: 5px; font-size: 13px; }
+.lang-row.sel { background: var(--accent); color: #fff; }
+/* O3 */
+.feats { width: 440px; text-align: left; }
+.feat-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 13px; }
+.feat-row + .feat-row { border-top: 1px solid var(--separator-soft); }
+.feat-row .lbl { flex: 1; }
+.feat-row .sub { display: block; font-size: 11.5px; color: var(--label-3); margin-top: 1px; }
+.fi { color: var(--accent); flex: none; display: grid; }
+.o3a-actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+.o3b-groups { display: flex; flex-direction: column; gap: 16px; }
+.o3b-gh { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--orange); margin-bottom: 6px; }
+.o3b-gh.ok { color: var(--green); }
+.o3b-gh.muted { color: var(--label-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--bg-content); font-size: 12.5px; }
+.chip svg { color: var(--accent); }
+.chip.off { color: var(--label-3); }
+.chip.off svg { color: var(--label-3); }
+/* O4 */
+.sc-box { width: 400px; text-align: left; }
+.tryit { margin-top: 14px; width: 400px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--separator); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; font-size: 12px; }
+.ok-line { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 12px; font-weight: 500; }
+.sc-head { display: grid; grid-template-columns: 1fr 120px 170px; gap: 12px; font-size: 11px; color: var(--label-3); padding: 0 12px 6px; }
+.sc-card { display: grid; grid-template-columns: 1fr 120px 170px; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--bg-content); margin-bottom: 6px; font-size: 13px; }
+.sc-card b { font-weight: 500; }
+.try-f { height: 22px; font-size: 12px; }
+/* O5 */
+.mb-mock { width: 440px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, var(--desktop), var(--desktop-2)); margin: 8px 0 14px; }
+.mb-mock .menubar { gap: 14px; font-size: 12px; }
+.mb-v { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(0,0,0,.12); font-weight: 600; }
+.mb-other { display: grid; color: var(--label-2); }
+.o5b { position: relative; height: 210px; margin-top: 4px; }
+.o5b .mb-mock { width: 100%; margin: 0; }
+.o5b-menu { position: absolute; top: 28px; right: 12px; min-width: 210px; }
+.o5b-call { position: absolute; left: 0; top: 56px; width: 190px; font-size: 12px; line-height: 1.45; color: var(--label-2); }
+.o5b-call b { font-size: 20px; color: var(--label); display: block; }
+.o5b-opts { display: flex; flex-direction: column; gap: 10px; }
+.o5b-opt { display: flex; gap: 8px; font-size: 13px; align-items: flex-start; }
+.o5b-opt .check { margin-top: 1px; }
+.o5b-opt .sub { display: block; font-size: 11.5px; color: var(--label-3); margin-top: 2px; }
+/* O6 */
+.o6-card { width: 440px; text-align: left; padding: 14px 16px; border-radius: 10px; background: var(--bg-content); box-sizing: border-box; }
+.o6-card.left { width: 100%; }
+.o6-dir { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--label-3); font-weight: 500; margin-bottom: 8px; }
+.o6-src { font-size: 17px; margin: 0; line-height: 1.5; }
+.o6-src .w.hl { outline: 2px solid var(--accent); outline-offset: 1px; }
+.o6-sep { height: 1px; background: var(--separator); margin: 10px 0; }
+.o6-tr { font-size: 15px; color: var(--label-2); margin: 0; }
+.mini-card { position: absolute; left: 230px; top: 182px; width: 250px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.mini-card::before { content: ""; position: absolute; top: -6px; left: 24px; width: 12px; height: 12px; background: var(--material); transform: rotate(45deg); box-shadow: -1px -1px 0 0 rgba(0,0,0,.08); }
+.ob-a .mini-card { left: 258px; top: 242px; width: 290px; text-align: left; }
+.mc-head { display: flex; align-items: center; gap: 8px; }
+.mc-lemma { font-family: var(--font-serif); font-size: 20px; font-weight: 600; }
+.mc-tr { font-size: 14px; }
+.mc-voice { display: flex; gap: 6px; }
+.mc-def { font-size: 12px; color: var(--label-2); margin: 2px 0 4px; line-height: 1.4; }
+.mc-save { width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="board-head">
+    <h1>Instalação e onboarding</h1>
+    <p>Telas I1–I2 e O1–O6 do PRD, com a proposta aprovada de cada uma, para macOS em SwiftUI e no visual padrão do sistema (a cor da marca aparece só no ícone).</p>
+    <p><b>Proposta A · Assistente centralizado (aprovada):</b> janela fixa e pontos de progresso, como o Assistente de Configuração.</p>
+    <p><span class="badge-approved">Aprovadas — nada disto está no código</span>Textos novos, números e atalhos são ilustrativos.</p>
+  </header>
+  <section class="group" data-doan-frame="i1" data-doan-title="I1 · Janela do DMG">
+  <div class="group-head"><h2>I1 · Janela do DMG</h2><p>Janela do Finder ao abrir o DMG baixado do GitHub Releases. Ícone do Verbula, seta e atalho para Aplicativos. Fase 4.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage stage" data-doan-frame="i1-a" data-doan-title="Proposta A · DMG clássico"><div class="win dmg" style="width:560px" data-doan-id="i1a-win">
+  <div class="titlebar compact"><div class="lights"><i></i><i></i><i></i></div><div class="spacer"></div><span class="title">Verbula</span><div class="spacer"></div><div style="width:52px"></div></div>
+  <div class="dmg-a">
+    <div class="dmg-item" data-doan-id="i1a-app"><div class="app-icon l">v</div><span>Verbula</span></div>
+    <div class="dmg-arrow" data-doan-id="i1a-arrow"><svg viewBox="0 0 20 20" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M12 6l4 4-4 4"/></svg></div>
+    <div class="dmg-item"><div class="apps-folder" data-doan-id="i1a-apps"><div class="tab"></div><div class="body"><svg viewBox="0 0 20 20" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.2 2.2 12.8 0 15M10 2.5c-2.2 2.2-2.2 12.8 0 15"/></svg></div></div><span>Aplicativos</span></div>
+  </div>
+  <p class="dmg-hint" data-doan-id="i1a-hint">Arraste para Aplicativos</p>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Ícone e Aplicativos lado a lado</b>, seta entre os dois e uma linha no rodapé. É o padrão dos DMGs do macOS e não precisa de imagem de fundo. Tem um estado só.</p>
+</div></div>
+</section><section class="group" data-doan-frame="i2" data-doan-title="I2 · Mover para Aplicativos">
+  <div class="group-head"><h2>I2 · Mover para Aplicativos</h2><p>Na primeira abertura, quando o app roda fora de /Applications (de dentro do DMG ou de Downloads). Botões Mover e Agora não; depois segue para O1. Fase 4.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage stage" data-doan-frame="i2-a" data-doan-title="Proposta A · Alerta do sistema"><div class="desk-dim"><div class="alert" data-doan-id="i2a-alert">
+  <div class="app-icon">v</div>
+  <h3>Mover o Verbula para Aplicativos?</h3>
+  <p>O Verbula está sendo aberto de Downloads. Mova-o para a pasta Aplicativos para que ele continue funcionando depois que você limpar Downloads ou ejetar o disco.</p>
+  <span class="btn primary large" data-doan-id="i2a-move">Mover para Aplicativos</span>
+  <span class="btn large" data-doan-id="i2a-later">Agora não</span>
+</div></div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Alerta modal padrão</b> (NSAlert) antes de qualquer janela. Bloqueia até a escolha; Mover reabre o app já em Aplicativos. O texto do alerta é novo.</p>
+</div></div>
+</section><section class="group" data-doan-frame="o1" data-doan-title="O1 · Boas-vindas">
+  <div class="group-head"><h2>O1 · Boas-vindas</h2><p>Nome, ícone e o ciclo do app em três linhas (traduza, guarde, revise) e uma linha de privacidade. Fase 1.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage plain" data-doan-frame="o1-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o1a-win">
+  <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
+  
+  <div class="ob-a-body"><div class="app-icon l">v</div>
+  <h1 class="ob-h">Boas-vindas ao Verbula</h1>
+  <p class="ob-sub">Cada tradução vira material de estudo.</p>
+  <div class="cycle-a" data-doan-id="o1a-cycle">
+    <div><span class="ci"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c-.5 3-2.5 5.5-5.5 6.5"/><path d="M11 17l3.5-8 3.5 8M12.2 14.5h4.6"/></svg></span><b>Traduza</b><span>o que você está lendo</span></div>
+    <div><span class="ci"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8v14l-4-3-4 3z"/></svg></span><b>Guarde</b><span>as palavras que quer aprender</span></div>
+    <div><span class="ci"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a6 6 0 0 1 10.5-3.5L16 6M16 2.5V6h-3.5"/><path d="M16 12a6 6 0 0 1-10.5 3.5L4 14M4 17.5V14h3.5"/></svg></span><b>Revise</b><span>no momento certo</span></div>
+  </div>
+  <p class="privacy"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg> Tudo roda no seu Mac, sem conta.</p></div>
+  <div class="ob-a-foot">
+    <span class="btn disabled" data-doan-id="o1a-back">Voltar</span>
+    <div class="dots" data-doan-id="o1a-dots" aria-label="Passo 1 de 6"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="ob-a-right"><span class="btn primary " data-doan-id="o1a-next">Continuar</span></div>
+  </div>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Janela fixa de 620×460</b> com conteúdo centralizado e pontos de progresso no rodapé, como o Assistente de Configuração do macOS. Voltar fica desabilitado no primeiro passo.</p>
+</div></div>
+</section><section class="group" data-doan-frame="o2" data-doan-title="O2 · Idiomas">
+  <div class="group-head"><h2>O2 · Idiomas</h2><p>Idioma nativo (padrão: o do sistema) e idioma de estudo. O seletor lista só os pares suportados (F1.1). Único passo obrigatório. Fase 1.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage plain" data-doan-frame="o2-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o2a-win">
+  <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
+  
+  <div class="ob-a-body"><span class="ob-glyph"><svg viewBox="0 0 20 20" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.2 2.2 12.8 0 15M10 2.5c-2.2 2.2-2.2 12.8 0 15"/></svg></span>
+  <h1 class="ob-h">Quais idiomas você usa?</h1>
+  <p class="ob-sub">Você pode adicionar outros idiomas de estudo depois, em Ajustes.</p>
+  <div class="o2a-form" data-doan-id="o2a-form">
+    <div class="o2a-row"><span>Idioma nativo</span><span class="popup" data-doan-id="o2a-native">Português (Brasil)</span></div>
+    <div class="o2a-row"><span>Idioma de estudo</span><span class="popup" data-doan-id="o2a-study">Inglês</span></div>
+    <div class="o2a-pair" data-doan-id="o2a-pair">Português <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M12 6l4 4-4 4"/></svg> Inglês · par suportado pela tradução do macOS</div>
+  </div>
+  <p class="form-foot center">O idioma nativo começa com o idioma do sistema. A lista de estudo mostra só os pares que a tradução do macOS suporta.</p></div>
+  <div class="ob-a-foot">
+    <span class="btn " data-doan-id="o2a-back">Voltar</span>
+    <div class="dots" data-doan-id="o2a-dots" aria-label="Passo 2 de 6"><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="ob-a-right"><span class="btn primary " data-doan-id="o2a-next">Continuar</span></div>
+  </div>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Dois menus pop-up</b> e uma linha que confirma o par escolhido. Sem Pular, porque o passo é obrigatório. Não desenhado: Continuar desabilitado enquanto falta o idioma de estudo.</p>
+</div></div>
+</section><section class="group" data-doan-frame="o3" data-doan-title="O3 · Recursos do par">
+  <div class="group-head"><h2>O3 · Recursos do par</h2><p>O que funciona no par escolhido: tradução, OCR, lematização, explicações com IA e voz, cada um disponível, precisa baixar ou indisponível (F1.2). Baixar abre o fluxo do sistema (F1.3); Baixar depois também vale. Fase 1.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage plain" data-doan-frame="o3-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o3a-win">
+  <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
+  
+  <div class="ob-a-body"><h1 class="ob-h" style="margin-top:4px">O que funciona em Português → Inglês</h1>
+  <div class="form-box feats" data-doan-id="o3a-list"><div class="feat-row" data-doan-id="o3a-f1"><span class="fi"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c-.5 3-2.5 5.5-5.5 6.5"/><path d="M11 17l3.5-8 3.5 8M12.2 14.5h4.6"/></svg></span><span class="lbl">Tradução<span class="sub">Modelos Português ↔ Inglês</span></span><span class="tag orange">Precisa baixar</span></div><div class="feat-row" data-doan-id="o3a-f2"><span class="fi"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V4h3M14 4h3v3M17 13v3h-3M6 16H3v-3"/><path d="M7 8.5h6M7 11.5h4"/></svg></span><span class="lbl">Captura da tela (OCR)<span class="sub">Reconhece texto em inglês</span></span><span class="tag green">Disponível</span></div><div class="feat-row" data-doan-id="o3a-f3"><span class="fi"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5c2.5-1 5-1 7 .5 2-1.5 4.5-1.5 7-.5V16c-2.5-1-5-1-7 .5-2-1.5-4.5-1.5-7-.5z"/><path d="M10 5v11.5"/></svg></span><span class="lbl">Forma de dicionário<span class="sub">Agrupa run, ran e running</span></span><span class="tag green">Disponível</span></div><div class="feat-row" data-doan-id="o3a-f4"><span class="fi"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z"/><path d="M15.5 13.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></svg></span><span class="lbl">Explicações com IA<span class="sub">Requer Apple Intelligence</span></span><span class="tag ">Indisponível</span></div><div class="feat-row" data-doan-id="o3a-f5"><span class="fi"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8v4h3l4 3.5v-11l-4 3.5z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/></svg></span><span class="lbl">Pronúncia<span class="sub">Vozes em inglês instaladas</span></span><span class="tag green">Disponível</span></div></div>
+  <div class="o3a-actions"><span class="btn primary" data-doan-id="o3a-dl"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6v7M7 10.5l3 3 3-3"/></svg> Baixar modelos de tradução</span><span class="btn plain" data-doan-id="o3a-later">Baixar depois</span></div>
+  <p class="form-foot center" data-doan-id="o3a-ai">Este Mac não tem Apple Intelligence: as explicações geradas e o modo Escrever ficam de fora. Tradução, captura, dicionário e revisão funcionam.</p></div>
+  <div class="ob-a-foot">
+    <span class="btn " data-doan-id="o3a-back">Voltar</span>
+    <div class="dots" data-doan-id="o3a-dots" aria-label="Passo 3 de 6"><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="ob-a-right"><span class="btn plain" data-doan-id="o3a-skip">Pular</span><span class="btn primary " data-doan-id="o3a-next">Continuar</span></div>
+  </div>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Uma lista com o estado de cada recurso</b> e o download como ação principal do passo. Os estados mostrados são ilustrativos. Não desenhado: download em andamento (é o fluxo do sistema).</p>
+</div></div>
+</section><section class="group" data-doan-frame="o4" data-doan-title="O4 · Atalhos">
+  <div class="group-head"><h2>O4 · Atalhos</h2><p>Três atalhos globais com valores padrão editáveis: abrir o painel, traduzir a seleção e capturar da tela. Cada um com um campo “experimente agora” que confirma quando funciona. Fase 1.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage plain" data-doan-frame="o4-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o4a-win">
+  <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
+  
+  <div class="ob-a-body"><span class="ob-glyph"><svg viewBox="0 0 20 20" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M8.5 8h1M11.5 8h1M14 8h.5M6 12h8"/></svg></span>
+  <h1 class="ob-h">Atalhos</h1>
+  <p class="ob-sub">Use o Verbula sobre qualquer app. Clique em um atalho para trocá-lo.</p>
+  <div class="form-box sc-box" data-doan-id="o4a-list">
+    <div class="form-row"><span class="lbl">Abrir o painel de tradução</span><span class="shortcut-field">⌥ Espaço</span></div>
+    <div class="form-row"><span class="lbl">Traduzir a seleção</span><span class="shortcut-field">⌃⌥ T</span></div>
+    <div class="form-row"><span class="lbl">Capturar da tela</span><span class="shortcut-field">⌃⌥ C</span></div>
+  </div>
+  <div class="tryit" data-doan-id="o4a-try"><span class="muted">Experimente agora: pressione um atalho</span><span class="ok-line"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.2l2.2 2.2 4.2-4.4"/></svg> ⌥ Espaço funcionou: o painel abriu</span></div></div>
+  <div class="ob-a-foot">
+    <span class="btn " data-doan-id="o4a-back">Voltar</span>
+    <div class="dots" data-doan-id="o4a-dots" aria-label="Passo 4 de 6"><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i></div>
+    <div class="ob-a-right"><span class="btn plain" data-doan-id="o4a-skip">Pular</span><span class="btn primary " data-doan-id="o4a-next">Continuar</span></div>
+  </div>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Lista de atalhos e uma única área de teste</b> que reconhece qualquer um dos três. <b>Atalhos ilustrativos</b>: os padrões ainda estão em aberto no PRD. Não desenhado: conflito com outro app.</p>
+</div></div>
+</section><section class="group" data-doan-frame="o5" data-doan-title="O5 · Barra de menus">
+  <div class="group-head"><h2>O5 · Barra de menus</h2><p>Onde o ícone fica e o que o contador significa. Opções: abrir ao iniciar a sessão (ligada) e lembrete diário de revisão (desligado; ligar pede permissão de notificações). Fase 1.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage plain" data-doan-frame="o5-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o5a-win">
+  <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
+  
+  <div class="ob-a-body"><h1 class="ob-h" style="margin-top:2px">O Verbula fica na barra de menus</h1>
+  <div class="mb-mock" data-doan-id="o5a-mb"><div class="menubar"><span class="mb-other"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h12v8.5h-6l-3.5 3v-3H4z"/></svg></span><span class="mb-v"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c-.5 3-2.5 5.5-5.5 6.5"/><path d="M11 17l3.5-8 3.5 8M12.2 14.5h4.6"/></svg><b>12</b></span><span class="mb-other"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.2 2.2 12.8 0 15M10 2.5c-2.2 2.2-2.2 12.8 0 15"/></svg></span><span>Ter 16 dez  9:41</span></div></div>
+  <p class="ob-sub" style="max-width:420px">O número ao lado do ícone mostra quantas palavras vencem para revisão hoje. Clique no ícone para traduzir, capturar, revisar e trocar o idioma de estudo.</p>
+  <div class="form-box sc-box" data-doan-id="o5a-opts">
+    <div class="form-row"><span class="lbl">Abrir ao iniciar a sessão</span><span class="toggle on"></span></div>
+    <div class="form-row"><span class="lbl">Lembrete diário de revisão<span class="sub">Ao ligar, o macOS pede permissão para notificações.</span></span><span class="toggle"></span></div>
+  </div></div>
+  <div class="ob-a-foot">
+    <span class="btn " data-doan-id="o5a-back">Voltar</span>
+    <div class="dots" data-doan-id="o5a-dots" aria-label="Passo 5 de 6"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i></div>
+    <div class="ob-a-right"><span class="btn plain" data-doan-id="o5a-skip">Pular</span><span class="btn primary " data-doan-id="o5a-next">Continuar</span></div>
+  </div>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Recorte da barra de menus</b> com o ícone e o contador, uma explicação curta e os dois interruptores. O número 12 é ilustrativo. Não desenhado: pedido de permissão de notificações.</p>
+</div></div>
+</section><section class="group" data-doan-frame="o6" data-doan-title="O6 · Primeira tradução">
+  <div class="group-head"><h2>O6 · Primeira tradução</h2><p>Frase de exemplo no idioma de estudo já traduzida, com uma palavra destacada. O clique abre o card (P2); Salvar conclui o onboarding com a primeira palavra no vocabulário. Fase 1.</p></div>
+  <div class="pair"><div class="option">
+  <div class="stage plain" data-doan-frame="o6-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o6a-win">
+  <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
+  
+  <div class="ob-a-body"><h1 class="ob-h" style="margin-top:4px">Sua primeira tradução</h1>
+  <p class="ob-sub">Clique na palavra destacada para ver o card dela.</p>
+  <div class="o6-card" data-doan-id="o6a-card">
+    <div class="o6-dir">Inglês <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M12 6l4 4-4 4"/></svg> Português</div>
+    <p class="o6-src"><span class="w">The</span> <span class="w">meeting</span> <span class="w">was</span> <span class="w hl" data-doan-id="o6a-word">postponed</span> <span class="w">until</span> <span class="w">further</span> <span class="w">notice</span>.</p>
+    <div class="o6-sep"></div>
+    <p class="o6-tr">A reunião foi adiada até segunda ordem.</p>
+  </div>
+  <div class="popover mini-card" data-doan-id="o6a-wordcard">
+    <div class="mc-head"><span class="mc-lemma">postpone</span><span class="tag">verbo</span></div>
+    <div class="mc-tr">adiar</div>
+    <div class="mc-voice"><span class="btn"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8v4h3l4 3.5v-11l-4 3.5z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/></svg> Ouvir</span><span class="btn"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6v4.5l2.5 1.5"/></svg> Lento</span></div>
+    <p class="mc-def">to arrange for something to happen at a later time</p>
+    <span class="btn primary large mc-save" data-doan-id="o6a-save"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8v14l-4-3-4 3z"/></svg> Salvar e concluir</span>
+  </div>
+  <p class="form-foot center">Salve a palavra no card para concluir. Ela será a primeira do seu vocabulário.</p></div>
+  <div class="ob-a-foot">
+    <span class="btn " data-doan-id="o6a-back">Voltar</span>
+    <div class="dots" data-doan-id="o6a-dots" aria-label="Passo 6 de 6"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="on"></i></div>
+    <div class="ob-a-right"><span class="btn plain" data-doan-id="o6a-skip">Pular</span><span class="btn primary disabled" data-doan-id="o6a-next">Concluir</span></div>
+  </div>
+</div></div>
+  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Estado depois do clique</b>: a frase como no painel de tradução e o card compacto ancorado na palavra destacada, com Salvar e concluir como ação principal. Concluir só fica ativo depois de salvar; Pular também conclui. Fora do recorte: explicação gerada e definição completa (ficam no P2). A definição é ilustrativa.</p>
+</div></div>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="doan:canvas" content="paineis">
+<meta name="doan:width" content="2200">
+<title>Verbula · Uso diário: barra de menus e painéis</title>
+<link rel="stylesheet" href="../assets/macos.css">
+<style>
+  .ico { width: 16px; height: 16px; flex: none; }
+  .ico.s { width: 13px; height: 13px; }
+  .ico.l { width: 22px; height: 22px; }
+  .board { width: 2100px; }
+
+  /* barra de menus */
+  .mb-wrap { width: 640px; background: linear-gradient(160deg, var(--desktop), var(--desktop-2)); border-radius: 12px; overflow: hidden; height: 440px; position: relative; }
+  .mb-icon { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 4px; }
+  .mb-icon.on { background: rgba(0,0,0,.14); }
+  .mb-icon b { font-size: 12px; font-weight: 600; }
+  .mb-glyph { font-family: var(--font-serif); font-weight: 700; font-size: 14px; }
+  .menu .menu-item svg { width: 14px; height: 14px; color: var(--label-2); }
+  .menu .menu-item.hl svg { color: #fff; }
+  .menu-item .chev { margin-left: auto; width: 10px; height: 10px; }
+  .menu-head { font-size: 11px; color: var(--label-3); font-weight: 600; padding: 4px 10px 2px; }
+
+  .mbx { width: 320px; background: var(--material); border-radius: 12px; box-shadow: var(--shadow-popover); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .mbx .review { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-control); box-shadow: inset 0 0 0 1px var(--separator-soft); }
+  .mbx .review .n { font-size: 22px; font-weight: 600; min-width: 28px; }
+  .mbx .list { display: flex; flex-direction: column; }
+  .mbx .li { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 8px; border-radius: 6px; }
+  .mbx .li.hl { background: rgba(0,0,0,.07); }
+  .mbx .li svg { width: 15px; height: 15px; color: var(--accent); }
+  .mbx .li .kbd { margin-left: auto; }
+  .mbx .foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--separator); padding-top: 10px; font-size: 12.5px; }
+
+  /* fundo de app falso */
+  .fake-app { position: absolute; inset: 24px 24px auto 24px; height: 200px; background: var(--bg-window); border-radius: 10px; opacity: .7; box-shadow: var(--shadow-control); padding: 46px 28px 0; }
+  .fake-line { height: 8px; border-radius: 4px; background: var(--bg-fill); margin-bottom: 12px; }
+
+  /* painel de tradução */
+  .p1-input { font-size: 20px; line-height: 1.4; padding: 16px 18px 12px; color: var(--label); display: flex; gap: 12px; align-items: flex-start; }
+  .p1-input .caret { display: inline-block; width: 1.5px; height: 22px; background: var(--accent); vertical-align: -4px; margin-left: 1px; }
+  .p1-input svg { width: 20px; height: 20px; color: var(--label-3); margin-top: 3px; }
+  .dir { display: flex; align-items: center; gap: 8px; padding: 6px 18px; border-top: 1px solid var(--separator); border-bottom: 1px solid var(--separator); font-size: 12px; color: var(--label-2); }
+  .lang-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--bg-fill); font-weight: 600; font-size: 11.5px; color: var(--label); }
+  .p1-result { padding: 14px 18px; font-size: 16px; line-height: 1.55; }
+  .p1-foot { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--separator); font-size: 11.5px; color: var(--label-3); }
+  .p1-foot .sp { flex: 1; }
+  .hint { display: inline-flex; gap: 4px; align-items: center; }
+  .src-text { font-size: 14px; color: var(--label-2); line-height: 1.5; }
+  .ws { cursor: default; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; }
+  .cols > div { padding: 16px 18px; min-height: 170px; }
+  .cols > div + div { border-left: 1px solid var(--separator); background: rgba(255,255,255,.45); }
+  .col-h { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; color: var(--label-3); margin-bottom: 8px; }
+  .col-h .sp { flex: 1; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--separator); }
+  .bar .sp { flex: 1; }
+  .pin.on { background: var(--accent-tint); color: var(--accent-strong); box-shadow: none; }
+  .rec { font-size: 10.5px; color: var(--orange); background: var(--orange-tint); padding: 1px 5px; border-radius: 4px; }
+
+  /* card da palavra */
+  .pop-arrow { position: absolute; top: -8px; left: 44px; width: 16px; height: 16px; background: var(--material); transform: rotate(45deg); box-shadow: -0.5px -0.5px 0 rgba(0,0,0,.12); }
+  .card-w { width: 340px; }
+  .card-sec { padding: 12px 16px; border-top: 1px solid var(--separator); }
+  .card-sec h5 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: var(--label-3); }
+  .lemma { font-family: var(--font-serif); font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .pos { font-size: 12px; color: var(--label-3); font-style: italic; }
+  .gen { font-size: 12.5px; line-height: 1.5; color: var(--label); }
+  .gen ul { margin: 4px 0 0; padding-left: 16px; }
+  .gen li { margin-bottom: 3px; }
+  .gen em { color: var(--label-2); }
+  .stream-caret { display: inline-block; width: 7px; height: 13px; background: var(--brand); vertical-align: -2px; border-radius: 1px; opacity: .8; }
+  .skel { height: 8px; border-radius: 4px; background: var(--bg-fill); margin-top: 7px; }
+  .card-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--separator); }
+  .card-foot .sp { flex: 1; }
+  .saved-btn { background: var(--green-tint); color: #1d7a34; box-shadow: none; }
+  .ctx { font-size: 12.5px; line-height: 1.45; padding: 8px 0; }
+  .ctx + .ctx { border-top: 1px solid var(--separator-soft); }
+
+  /* captura */
+  .shot { position: relative; background: #1f2430; border-radius: 6px; overflow: hidden; color: #e9ecf2; }
+  .shot .slide-t { font-size: 17px; font-weight: 700; }
+  .shot .slide-b { font-size: 13px; line-height: 1.55; color: #c6ccd8; }
+  .shot .ow { border-radius: 2px; box-shadow: inset 0 -1.5px 0 rgba(120,170,255,.75); }
+  .shot .ow.hl { background: rgba(10,132,255,.45); box-shadow: 0 0 0 2px rgba(10,132,255,.9); color: #fff; }
+  .shot .vid-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: rgba(0,0,0,.55); display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 10px; color: #c6ccd8; }
+  .shot .vid-bar i { flex: 1; height: 3px; background: #5b6170; border-radius: 2px; position: relative; }
+  .shot .vid-bar i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--red); border-radius: 2px; }
+  .shot .tr-over { background: rgba(31,36,48,.9); color: #fff; border-radius: 3px; padding: 0 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+  .ocr-meta { font-size: 11.5px; color: var(--label-3); display: flex; gap: 8px; align-items: center; }
+
+  /* permissões */
+  .perm-ic { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; color: #fff; flex: none; }
+  .perm-ic.rec { background: var(--red); }
+  .perm-ic.acc { background: var(--accent); }
+  .perm-ic svg { width: 30px; height: 30px; }
+  .perm-body { padding: 22px 26px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .perm-body h3 { margin: 0; font-size: 17px; font-weight: 700; }
+  .perm-body p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--label-2); }
+  .perm-priv { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--label-2); padding: 8px 10px; border-radius: 8px; background: var(--bg-content); }
+  .perm-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--separator-soft); }
+  .denied { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--orange-tint); font-size: 12.5px; line-height: 1.45; color: var(--label); }
+  .denied svg { color: var(--orange); width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .state-label { font-size: 11.5px; font-weight: 600; color: var(--label-2); margin: 0 0 -6px 2px; }
+
+  .sys-mock { border-radius: 10px; background: var(--bg-content); box-shadow: inset 0 0 0 1px var(--separator); overflow: hidden; font-size: 12px; }
+  .sys-mock .sm-h { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--separator); font-weight: 600; color: var(--label-2); }
+  .sys-mock .sm-r { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-control); }
+  .sys-mock .sm-r + .sm-r { border-top: 1px solid var(--separator-soft); }
+  .sys-mock .sm-r.focus { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; }
+  .sys-mock .sm-r .sp { flex: 1; }
+  .mini-ic { width: 20px; height: 20px; border-radius: 5px; background: var(--bg-fill); flex: none; }
+  .steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .steps li { display: flex; gap: 10px; font-size: 13px; line-height: 1.4; align-items: flex-start; }
+  .steps li b.n { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-tint); color: var(--accent-strong); display: grid; place-items: center; font-size: 11.5px; flex: none; }
+  .steps li.done b.n { background: var(--green-tint); color: #1d7a34; }
+  .steps li.todo { color: var(--label-2); }
+
+  .p3-note { max-width: 900px; font-size: 14px; line-height: 1.55; color: var(--label-2); }
+  .p3-note b { color: var(--label); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-translate" viewBox="0 0 16 16"><path d="M2 3.5h7M5.5 2v1.5M3.5 3.5c.6 2.4 2.4 4.3 4.5 5M7.5 3.5c-.6 2.4-2.3 4.4-5 5.5M8.5 14l3-7 3 7M9.6 11.6h3.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-capture" viewBox="0 0 16 16"><path d="M2 5V3a1 1 0 0 1 1-1h2M11 2h2a1 1 0 0 1 1 1v2M14 11v2a1 1 0 0 1-1 1h-2M5 14H3a1 1 0 0 1-1-1v-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M5.5 6.5h5M5.5 9.5h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-review" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="9" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.5h7.5a1 1 0 0 1 1 1V12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M2.5 3c2-.8 4-.8 5.5.5 1.5-1.3 3.5-1.3 5.5-.5v10c-2-.8-4-.8-5.5.5-1.5-1.3-3.5-1.3-5.5-.5zM8 3.5v10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3-8 8H2.5v-3z M9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.2 1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.2 8h11.6M8 2.2c1.8 1.7 2.6 3.6 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.2 5.4 8S6.2 3.9 8 2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4L5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 10.5V3.8A1.3 1.3 0 0 1 4.3 2.5H10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 5.5c.8.7 1.2 1.6 1.2 2.5s-.4 1.8-1.2 2.5M12.8 3.8c1.3 1.1 2 2.6 2 4.2s-.7 3.1-2 4.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-turtle" viewBox="0 0 16 16"><path d="M3 10.5c0-2.8 2.2-5 5-5s5 2.2 5 5zM13 9.5h1.5a1 1 0 0 0 0-2H13M4.5 10.5v2M11.5 10.5v2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 16 16"><path d="M3 5.5h9.5L10 3M13 10.5H3.5L6 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2.5 8h11M10 4.5L13.5 8 10 11.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 16 16"><path d="M6 2.5h4l-.5 4 2.5 2.5H4L6.5 6.5zM8 9v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2l3.3 3.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.4v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-record" viewBox="0 0 16 16"><rect x="1.8" y="3" width="12.4" height="8.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 14h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="7.3" r="1.9" fill="currentColor"/></symbol>
+  <symbol id="i-access" viewBox="0 0 16 16"><circle cx="8" cy="3.2" r="1.4" fill="currentColor"/><path d="M3 5.8c1.7.5 3.3.7 5 .7s3.3-.2 5-.7M8 6.5v3.2M8 9.7l-2.2 4.3M8 9.7l2.2 4.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="5.8" cy="6.3" r="1.1" fill="currentColor"/><path d="M2.5 11.5l3.5-3 2.5 2 2-1.5 3 2.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main class="board">
+  <header class="board-head" data-doan-id="head">
+    <h1>Uso diário: barra de menus e painéis (P0–P5)</h1>
+    <p>Uma proposta aprovada por tela, no visual padrão do macOS em SwiftUI (SF Pro, materiais, cor de destaque do sistema). A cor de marca aparece só no ícone e no selo do conteúdo gerado no dispositivo.</p>
+    <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado e P2 palavra já salva. P3 segue sem design próprio.</p>
+    <p><span class="badge-approved">Aprovadas — nada disto está no código</span>Todas as telas e variações deste canvas estão aprovadas. Atalhos de teclado são ilustrativos: os padrões ainda estão em aberto no PRD.</p>
+  </header>
+
+  <!-- ===================== P0 ===================== -->
+  <section class="group" data-doan-frame="p0" data-doan-title="P0 · Menu da barra">
+    <div class="group-head">
+      <h2>P0 · Menu da barra</h2>
+      <p>Ícone com o número de cards que vencem hoje e acesso a todas as ações, cada uma com seu atalho. Requisitos F1.5, F6.3 · Fase 1.</p>
+    </div>
+    <div class="pair">
+      <div class="option">
+        <div data-doan-frame="p0-a" data-doan-title="Proposta A · NSMenu padrão">
+          <div class="mb-wrap" data-doan-id="p0a-desk">
+            <div class="menubar">
+              <span class="mb-icon on" data-doan-id="p0a-icon"><span class="mb-glyph">V</span><b>12</b></span>
+              <span>Wi‑Fi</span><span>Qua 16 dez 14:32</span>
+            </div>
+            <div style="position:absolute; right:120px; top:26px; display:flex; align-items:flex-start;">
+              <div class="menu" data-doan-id="p0a-menu">
+                <div class="menu-item"><svg><use href="#i-translate"/></svg>Traduzir…<span class="kbd">⌥ Espaço</span></div>
+                <div class="menu-item"><svg><use href="#i-capture"/></svg>Capturar da tela<span class="kbd">⌥⇧ C</span></div>
+                <div class="menu-sep"></div>
+                <div class="menu-item"><svg><use href="#i-review"/></svg>Revisar (12)<span class="kbd">⌘ R</span></div>
+                <div class="menu-item"><svg><use href="#i-book"/></svg>Vocabulário<span class="kbd">⌘ 2</span></div>
+                <div class="menu-item"><svg><use href="#i-pen"/></svg>Escrever<span class="kbd">⌘ 3</span></div>
+                <div class="menu-item"><svg><use href="#i-clock"/></svg>Histórico<span class="kbd">⌘ Y</span></div>
+                <div class="menu-sep"></div>
+                <div class="menu-item hl" data-doan-id="p0a-lang"><svg><use href="#i-globe"/></svg>Idioma de estudo: Inglês<svg class="chev" style="margin-left:auto"><use href="#i-chev"/></svg></div>
+                <div class="menu-sep"></div>
+                <div class="menu-item">Ajustes…<span class="kbd">⌘ ,</span></div>
+                <div class="menu-item">Sair do Verbula<span class="kbd">⌘ Q</span></div>
+              </div>
+              <div class="menu" style="min-width:170px; margin-left:-4px; margin-top:198px;" data-doan-id="p0a-submenu">
+                <div class="menu-item"><svg style="color:var(--label)"><use href="#i-check"/></svg>Inglês</div>
+                <div class="menu-item"><span style="width:14px"></span>Espanhol</div>
+                <div class="menu-sep"></div>
+                <div class="menu-item"><span style="width:14px"></span>Gerenciar idiomas…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== P1 ===================== -->
+  <section class="group" data-doan-frame="p1" data-doan-title="P1 · Painel de tradução">
+    <div class="group-head">
+      <h2>P1 · Painel de tradução</h2>
+      <p>Painel flutuante centralizado, no estilo do Spotlight, sobre qualquer app. Campo em foco, direção detectada com botão para inverter, palavras do idioma de estudo clicáveis, Copiar e Ouvir. Esc fecha; ⌘↩ copia e fecha. Requisitos F2.1–F2.5 · Fase 1.</p>
+    </div>
+    <div class="pair">
+      <div class="option">
+        <div data-doan-frame="p1-b" data-doan-title="Proposta B · Duas colunas com fixar">
+          <div class="stage" style="width:880px;">
+            <div class="panel" style="width:800px;" data-doan-id="p1b-panel">
+              <div class="bar" data-doan-id="p1b-bar">
+                <span class="seg"><span class="on">Inglês → Português</span><span>Português → Inglês</span></span>
+                <span class="btn icon" title="Inverter"><svg><use href="#i-swap"/></svg></span>
+                <span class="muted" style="font-size:11.5px;">detectado: inglês</span>
+                <span class="sp"></span>
+                <span class="rec">recomendação a aprovar</span>
+                <span class="btn pin on" data-doan-id="p1b-pin"><svg><use href="#i-pin"/></svg>Fixado</span>
+              </div>
+              <div class="cols">
+                <div data-doan-id="p1b-src">
+                  <div class="col-h">INGLÊS<span class="sp"></span><svg class="ico s"><use href="#i-speaker"/></svg></div>
+                  <div style="font-size:16px; line-height:1.6;">The rollout was <span class="w">delayed</span> because the <span class="w hl">backlog</span> kept growing faster than we could <span class="w">ship</span> fixes. We <span class="w saved">eventually</span> <span class="w">scoped</span> it down.</div>
+                </div>
+                <div data-doan-id="p1b-out">
+                  <div class="col-h">PORTUGUÊS<span class="sp"></span><svg class="ico s"><use href="#i-copy"/></svg></div>
+                  <div style="font-size:16px; line-height:1.6;">O lançamento foi adiado porque o acúmulo de pendências crescia mais rápido do que conseguíamos entregar correções. No fim, reduzimos o escopo.</div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="w saved" style="border-bottom-width:1.5px">sublinhado</span> já está no vocabulário</span>
+                <span class="hint"><span class="kbd box">⌘↩</span> copiar e fechar</span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura (recomendação das decisões em aberto, ainda não aprovada). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor).</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p1-modelo" data-doan-title="Aprovada · Modelo de tradução não baixado">
+          <div class="stage" style="width:880px;">
+            <div class="panel" style="width:800px;" data-doan-id="p1m-panel">
+              <div class="bar">
+                <span class="seg"><span class="on">Inglês → Português</span><span>Português → Inglês</span></span>
+                <span class="btn icon" title="Inverter"><svg><use href="#i-swap"/></svg></span>
+                <span class="muted" style="font-size:11.5px;">detectado: inglês</span>
+                <span class="sp"></span>
+                <span class="btn pin"><svg><use href="#i-pin"/></svg>Fixar</span>
+              </div>
+              <div class="cols">
+                <div data-doan-id="p1m-src">
+                  <div class="col-h">INGLÊS<span class="sp"></span><svg class="ico s"><use href="#i-speaker"/></svg></div>
+                  <div style="font-size:16px; line-height:1.6;">The rollout was delayed because the backlog kept growing faster than we could ship fixes. We eventually scoped it down.</div>
+                </div>
+                <div data-doan-id="p1m-out" style="display:flex; flex-direction:column;">
+                  <div class="col-h">PORTUGUÊS</div>
+                  <div class="denied" data-doan-id="p1m-pending">
+                    <svg><use href="#i-warn"/></svg>
+                    <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                      <span>Os modelos de tradução Inglês ↔ Português ainda não foram baixados neste Mac.</span>
+                      <span style="display:flex; gap:8px;"><span class="btn primary" data-doan-id="p1m-download">Baixar</span></span>
+                    </div>
+                  </div>
+                  <div class="muted" style="font-size:11.5px; margin-top:10px; line-height:1.45;">O download é feito pelo fluxo do sistema; o texto colado continua no painel.</div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Ação pendente: modelo não baixado</b> (Estados comuns do PRD, F1.3). Uma linha com a causa e o botão Baixar, que abre o fluxo do sistema, no lugar da tradução. O texto de origem fica no painel; Copiar fica desabilitado e Ouvir continua, porque a voz não depende do modelo. Texto da linha é cópia nova.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== P2 ===================== -->
+  <section class="group" data-doan-frame="p2" data-doan-title="P2 · Card da palavra">
+    <div class="group-head">
+      <h2>P2 · Card da palavra</h2>
+      <p>Popover ancorado na palavra clicada (aqui "backlog", no painel P1). Lema e classe, tradução no contexto, pronúncia normal e lenta, definição do dicionário, explicação gerada no dispositivo e Salvar. Seções sem suporte no par somem. Requisitos F4.1–F4.7, F5.1–F5.3 · Fase 2.</p>
+    </div>
+    <div class="pair">
+      <div class="option">
+        <div data-doan-frame="p2-a" data-doan-title="Proposta A · Seções em sequência (streaming)">
+          <div class="stage" style="width:560px; flex-direction:column; align-items:flex-start; padding:28px 40px 40px;">
+            <div class="panel" style="width:480px; padding:12px 16px; font-size:15px; line-height:1.5; opacity:.85;">…because the <span class="w hl">backlog</span> kept growing faster…</div>
+            <div class="popover card-w" style="margin:14px 0 0 60px;" data-doan-id="p2a-card">
+              <span class="pop-arrow"></span>
+              <div style="padding:16px 16px 12px; position:relative;">
+                <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">backlog</span><span class="pos">substantivo</span></div>
+                <div style="margin-top:6px; font-size:14px;">acúmulo de pendências <span class="muted" style="font-size:12px;">· nesta frase</span></div>
+                <div style="display:flex; gap:6px; margin-top:10px;">
+                  <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                  <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
+                </div>
+              </div>
+              <div class="card-sec" data-doan-id="p2a-dict">
+                <h5>DICIONÁRIO</h5>
+                <div style="font-size:12.5px; line-height:1.45;">An accumulation of uncompleted work or matters needing to be dealt with.</div>
+              </div>
+              <div class="card-sec" data-doan-id="p2a-gen">
+                <h5 style="display:flex; align-items:center; gap:6px;">EXPLICAÇÃO <span class="ai-badge">gerado no dispositivo</span></h5>
+                <div class="gen">
+                  Usado no trabalho para o que ficou acumulado e ainda precisa ser feito. Tom neutro, comum em tecnologia.
+                  <ul>
+                    <li><em>We need to clear the backlog before the release.</em></li>
+                    <li><em>There's a two-week backlog of orders</em><span class="stream-caret"></span></li>
+                  </ul>
+                  <div class="skel" style="width:70%"></div>
+                  <div class="skel" style="width:45%"></div>
+                </div>
+              </div>
+              <div class="card-foot">
+                <span class="muted" style="font-size:11.5px;">Exemplo ilustrativo de saída do modelo</span>
+                <span class="sp"></span>
+                <span class="btn primary" data-doan-id="p2a-save"><svg><use href="#i-plus"/></svg>Salvar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Tudo visível numa rolagem</b>, na ordem do PRD; mostra a explicação chegando em streaming. Estado omitido: par sem dicionário (seção some). Palavra já salva: ao lado, aprovada.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p2-salva" data-doan-title="Aprovada · Palavra já salva">
+          <div class="stage" style="width:560px; flex-direction:column; align-items:flex-start; padding:28px 40px 40px;">
+            <div class="panel" style="width:480px; padding:12px 16px; font-size:15px; line-height:1.5; opacity:.85;">…faster than we could ship fixes. We <span class="w hl">eventually</span> scoped it down.</div>
+            <div class="popover card-w" style="margin:14px 0 0 150px;" data-doan-id="p2s-card">
+              <span class="pop-arrow"></span>
+              <div style="padding:16px 16px 12px; position:relative;">
+                <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">eventually</span><span class="pos">advérbio</span></div>
+                <div style="margin-top:6px; font-size:14px;">no fim, por fim <span class="muted" style="font-size:12px;">· nesta frase</span></div>
+                <div style="display:flex; gap:6px; margin-top:10px;">
+                  <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                  <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
+                </div>
+              </div>
+              <div class="card-sec" data-doan-id="p2s-dict">
+                <h5>DICIONÁRIO</h5>
+                <div style="font-size:12.5px; line-height:1.45;">In the end, especially after a long delay or series of problems.</div>
+              </div>
+              <div class="card-sec" data-doan-id="p2s-gen">
+                <h5 style="display:flex; align-items:center; gap:6px;">EXPLICAÇÃO <span class="ai-badge">gerado no dispositivo</span></h5>
+                <div class="gen">
+                  Falso cognato: não quer dizer “eventualmente” (às vezes), e sim “no fim das contas”.
+                  <ul>
+                    <li><em>She eventually agreed to the plan.</em></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="card-sec" data-doan-id="p2s-saved-info" style="font-size:12px; color:var(--label-2); display:flex; align-items:center; gap:6px;">
+                <svg class="ico s" style="color:#1d7a34"><use href="#i-check"/></svg>No vocabulário desde 9 dez · 2 contextos
+              </div>
+              <div class="card-foot">
+                <span class="sp"></span>
+                <span class="btn saved-btn" data-doan-id="p2s-add"><svg><use href="#i-check"/></svg>Salva · adicionar este contexto</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Palavra já salva</b> (F5.3): o botão Salvar vira “Salva · adicionar este contexto”, como no PRD, e acrescenta esta frase às ocorrências do mesmo card. A linha “No vocabulário desde… · 2 contextos” é ideia nova, fora do PRD. Datas e textos são ilustrativos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== P3 ===================== -->
+  <section class="group" data-doan-frame="p3" data-doan-title="P3 · Seleção de área">
+    <div class="group-head">
+      <h2>P3 · Seleção de área</h2>
+    </div>
+    <p class="p3-note" data-doan-id="p3-note"><b>Sem design próprio no MVP.</b> O atalho de captura chama a sobreposição do sistema (<code>screencapture -i</code>): cruz, arrastar para marcar, Esc cancela. A versão com <code>screencapture</code> não permite personalizar a seleção; uma seleção própria só entra com ScreenCaptureKit, depois do MVP. Por isso não há propostas aqui: o fluxo segue direto para a pré-permissão (P5, na primeira vez) e para o resultado (P4).</p>
+  </section>
+
+  <!-- ===================== P4 ===================== -->
+  <section class="group" data-doan-frame="p4" data-doan-title="P4 · Resultado da captura">
+    <div class="group-head">
+      <h2>P4 · Resultado da captura</h2>
+      <p>Mesmo painel do P1 com a imagem capturada: palavras reconhecidas clicáveis na posição original, texto reconhecido e tradução. Requisitos F3.2, F3.3 · Fase 1. A captura abaixo é um quadro de vídeo inventado, só como exemplo.</p>
+    </div>
+    <div class="pair">
+      <div class="option">
+        <div data-doan-frame="p4-a" data-doan-title="Proposta A · Imagem e texto em colunas">
+          <div class="stage" style="width:900px;">
+            <div class="panel" style="width:840px;" data-doan-id="p4a-panel">
+              <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="lang-chip">EN</span><svg class="ico s"><use href="#i-arrow"/></svg><span class="lang-chip">PT</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
+              <div style="display:grid; grid-template-columns: 420px 1fr;">
+                <div style="padding:16px;">
+                  <div class="shot" style="padding:22px 22px 40px;" data-doan-id="p4a-shot">
+                    <div class="slide-t"><span class="ow">Reducing</span> <span class="ow">cold</span> <span class="ow">start</span> <span class="ow">latency</span></div>
+                    <div class="slide-b" style="margin-top:10px;"><span class="ow">Lazy</span> <span class="ow">loading</span> <span class="ow">trims</span> the <span class="ow">startup</span> <span class="ow">path</span>,<br>but <span class="ow hl">caveats</span> <span class="ow">apply</span> when <span class="ow">modules</span> are <span class="ow">shared</span>.</div>
+                    <div class="vid-bar"><span>12:04</span><i></i><span>31:40</span></div>
+                  </div>
+                  <div class="ocr-meta" style="margin-top:8px;"><svg class="ico s"><use href="#i-image"/></svg>Clique numa palavra da imagem para abrir o card</div>
+                </div>
+                <div style="padding:16px 18px 16px 4px; display:flex; flex-direction:column; gap:12px;">
+                  <div>
+                    <div class="col-h">TEXTO RECONHECIDO</div>
+                    <div class="src-text" data-doan-id="p4a-ocr">Reducing cold start latency. Lazy loading trims the startup path, but <span class="w hl">caveats</span> apply when modules are shared.</div>
+                  </div>
+                  <div style="border-top:1px solid var(--separator); padding-top:12px;">
+                    <div class="col-h">TRADUÇÃO</div>
+                    <div style="font-size:15px; line-height:1.55;" data-doan-id="p4a-out">Reduzindo a latência na inicialização a frio. O carregamento sob demanda encurta o caminho de inicialização, mas há ressalvas quando os módulos são compartilhados.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn"><svg><use href="#i-copy"/></svg>Copiar</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">⌘↩</span> copiar e fechar</span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Duas colunas, como no PRD:</b> imagem à esquerda, texto e tradução à direita; a palavra destacada se acende nos dois lados. Estados omitidos: OCR sem texto reconhecido e captura muito larga (imagem encolhe).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== P5 ===================== -->
+  <section class="group" data-doan-frame="p5" data-doan-title="P5 · Pré-permissão">
+    <div class="group-head">
+      <h2>P5 · Pré-permissão</h2>
+      <p>Explica uma permissão antes do pedido do sistema. Variantes: Gravação de Tela (primeira captura) e Acessibilidade (primeiro uso do atalho de seleção). Mostra o motivo, Abrir Ajustes do Sistema e, se negada, como ligar depois. Requisitos F3.4, F2.2 · Fase 1. As duas variantes estão desenhadas: Acessibilidade (aprovada) e Gravação de Tela (aprovada).</p>
+    </div>
+    <div class="pair">
+      <div class="option">
+        <div data-doan-frame="p5-b" data-doan-title="Proposta B · Passo a passo visual (Acessibilidade)">
+          <div class="stage" style="width:620px; flex-direction:column; align-items:center; gap:24px;">
+            <div class="state-label" style="align-self:flex-start; color:var(--label)">Primeiro uso do atalho de seleção</div>
+            <div class="win" style="width:540px;" data-doan-id="p5b-first">
+              <div class="titlebar compact clear"><div class="lights off"><i></i><i></i><i></i></div></div>
+              <div class="perm-body" style="padding-top:4px; flex-direction:row; gap:20px; align-items:flex-start;">
+                <div style="flex:1; display:flex; flex-direction:column; gap:12px;">
+                  <h3>Traduzir o que você seleciona em qualquer app</h3>
+                  <p>O macOS só deixa o Verbula ler a seleção com a permissão de Acessibilidade.</p>
+                  <ol class="steps">
+                    <li><b class="n">1</b>Clique em Abrir Ajustes do Sistema</li>
+                    <li><b class="n">2</b><span>Ative <b>Verbula</b> na lista</span></li>
+                    <li><b class="n">3</b>Volte e use o atalho de novo</li>
+                  </ol>
+                </div>
+                <div class="sys-mock" style="width:210px;" data-doan-id="p5b-mock">
+                  <div class="sm-h"><svg class="ico s"><use href="#i-access"/></svg>Acessibilidade</div>
+                  <div class="sm-r"><span class="mini-ic"></span><span class="muted">Outro app</span><span class="sp"></span><span class="toggle on"></span></div>
+                  <div class="sm-r focus"><span class="app-icon" style="width:20px;height:20px;border-radius:5px;font-size:12px;box-shadow:none;">V</span><b>Verbula</b><span class="sp"></span><span class="toggle"></span></div>
+                </div>
+              </div>
+              <div class="perm-actions" style="justify-content:space-between;"><span class="muted" style="font-size:11.5px; display:flex; gap:6px; align-items:center;"><svg class="ico s"><use href="#i-lock"/></svg>Nenhum texto sai deste Mac</span><span style="display:flex; gap:8px;"><span class="btn">Agora não</span><span class="btn primary">Abrir Ajustes do Sistema</span></span></div>
+            </div>
+            <div class="state-label" style="align-self:flex-start; color:var(--label)">Permissão negada</div>
+            <div class="win" style="width:540px;" data-doan-id="p5b-denied">
+              <div class="titlebar compact clear"><div class="lights off"><i></i><i></i><i></i></div></div>
+              <div class="perm-body" style="padding-top:4px;">
+                <h3>A seleção ainda não está liberada</h3>
+                <ol class="steps">
+                  <li class="done"><b class="n"><svg class="ico s"><use href="#i-check"/></svg></b>Ajustes do Sistema abertos</li>
+                  <li class="todo"><b class="n">2</b><span>Ative <b>Verbula</b> em Privacidade e Segurança › Acessibilidade</span></li>
+                  <li class="todo"><b class="n">3</b>Volte e use o atalho de novo</li>
+                </ol>
+                <div class="perm-priv"><svg class="ico s"><use href="#i-copy"/></svg>Sem a permissão, copie o texto e use o menu Serviços › Traduzir com Verbula.</div>
+              </div>
+              <div class="perm-actions"><span class="btn">Fechar</span><span class="btn primary">Abrir Ajustes do Sistema</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Passos numerados com esquema da tela do sistema</b> (desenho simplificado, não captura real). A variante Gravação de Tela está ao lado, aprovada. A dica do menu Serviços vem da mitigação do PRD. Detectar o passo 1 como concluído é ideia nova, fora do PRD.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p5-gravacao" data-doan-title="Aprovada · Passo a passo visual (Gravação de Tela)">
+          <div class="stage" style="width:620px; flex-direction:column; align-items:center; gap:24px;">
+            <div class="state-label" style="align-self:flex-start; color:var(--label)">Primeira captura</div>
+            <div class="win" style="width:540px;" data-doan-id="p5g-first">
+              <div class="titlebar compact clear"><div class="lights off"><i></i><i></i><i></i></div></div>
+              <div class="perm-body" style="padding-top:4px; flex-direction:row; gap:20px; align-items:flex-start;">
+                <div style="flex:1; display:flex; flex-direction:column; gap:12px;">
+                  <h3>Traduzir o que aparece na tela</h3>
+                  <p>Para ler texto de imagens, vídeos e PDFs escaneados, o macOS pede a permissão de Gravação de Tela. O Verbula só lê a área que você marcar.</p>
+                  <ol class="steps">
+                    <li><b class="n">1</b>Clique em Abrir Ajustes do Sistema</li>
+                    <li><b class="n">2</b><span>Ative <b>Verbula</b> na lista</span></li>
+                    <li><b class="n">3</b>Reabra o Verbula quando o macOS pedir</li>
+                  </ol>
+                </div>
+                <div class="sys-mock" style="width:210px;" data-doan-id="p5g-mock">
+                  <div class="sm-h"><svg class="ico s"><use href="#i-record"/></svg>Gravação de Tela</div>
+                  <div class="sm-r"><span class="mini-ic"></span><span class="muted">Outro app</span><span class="sp"></span><span class="toggle on"></span></div>
+                  <div class="sm-r focus"><span class="app-icon" style="width:20px;height:20px;border-radius:5px;font-size:12px;box-shadow:none;">V</span><b>Verbula</b><span class="sp"></span><span class="toggle"></span></div>
+                </div>
+              </div>
+              <div class="perm-actions" style="justify-content:space-between;"><span class="muted" style="font-size:11.5px; display:flex; gap:6px; align-items:center;"><svg class="ico s"><use href="#i-lock"/></svg>Nenhuma captura sai deste Mac</span><span style="display:flex; gap:8px;"><span class="btn">Agora não</span><span class="btn primary">Abrir Ajustes do Sistema</span></span></div>
+            </div>
+            <div class="state-label" style="align-self:flex-start; color:var(--label)">Permissão negada</div>
+            <div class="win" style="width:540px;" data-doan-id="p5g-denied">
+              <div class="titlebar compact clear"><div class="lights off"><i></i><i></i><i></i></div></div>
+              <div class="perm-body" style="padding-top:4px;">
+                <h3>A captura da tela ainda não está liberada</h3>
+                <ol class="steps">
+                  <li class="done"><b class="n"><svg class="ico s"><use href="#i-check"/></svg></b>Ajustes do Sistema abertos</li>
+                  <li class="todo"><b class="n">2</b><span>Ative <b>Verbula</b> em Privacidade e Segurança › Gravação de Tela</span></li>
+                  <li class="todo"><b class="n">3</b>Reabra o Verbula quando o macOS pedir</li>
+                </ol>
+                <div class="perm-priv"><svg class="ico s"><use href="#i-translate"/></svg>Sem a permissão, texto que dá para selecionar ainda pode ser traduzido com Traduzir…</div>
+              </div>
+              <div class="perm-actions"><span class="btn">Fechar</span><span class="btn primary">Abrir Ajustes do Sistema</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Variante Gravação de Tela</b> (F3.4) no mesmo molde da Acessibilidade: motivo, três passos, esquema simplificado da tela do sistema e o estado negado. O passo 3 existe porque o macOS pede para reabrir o app depois de ligar essa permissão. O nome exato da seção nos Ajustes muda entre versões do macOS (no 15 é “Gravação de Tela e Áudio do Sistema”): conferir na fase 1. Textos são cópia nova.</p>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

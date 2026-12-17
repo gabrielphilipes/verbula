@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="doan:canvas" content="janela-principal">
+<meta name="doan:width" content="2480">
+<title>Verbula · Janela principal</title>
+<link rel="stylesheet" href="../assets/macos.css">
+<style>
+.board { gap: 40px; }
+.sidebar { width: 200px; }
+.popup, .tag, .btn, .chip, .ai-badge { white-space: nowrap; }
+.win, .win * { box-sizing: border-box; }
+.win.main { width: 1000px; height: 640px; }
+.win.short { width: 1000px; height: 440px; }
+.win.mini { width: 560px; height: 340px; }
+.sb-top { height: 52px; display: flex; align-items: center; padding: 0 8px; flex: none; }
+.sidebar { padding-top: 0; }
+.side-item svg { color: var(--accent); }
+.lang-block { margin: 2px 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg-control); box-shadow: var(--shadow-control); display: flex; align-items: center; gap: 8px; }
+.lang-block .flagless { width: 26px; height: 26px; border-radius: 6px; background: var(--brand-tint); color: var(--brand); font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.lang-block .t { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.lang-block .s { font-size: 11px; color: var(--label-3); }
+.lang-block svg { width: 12px; height: 12px; margin-left: auto; color: var(--label-3); }
+.tb { height: 52px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 18px; background: var(--bg-toolbar); border-bottom: 1px solid var(--separator-soft); }
+.tb .tt { font-size: 15px; font-weight: 700; line-height: 1.15; }
+.tb .ts { font-size: 11px; color: var(--label-3); }
+.tb .spacer { flex: 1; }
+.tb .btn.icon svg { width: 15px; height: 15px; color: var(--label-2); }
+.ico { width: 16px; height: 16px; flex: none; }
+.body { flex: 1; min-height: 0; display: flex; }
+.pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.inspector { width: 300px; flex: none; border-left: 1px solid var(--separator-soft); background: var(--bg-window); padding: 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.midcol { width: 290px; flex: none; border-right: 1px solid var(--separator-soft); display: flex; flex-direction: column; background: var(--bg-window); }
+.h-lemma { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.serif { font-family: var(--font-serif); }
+.sec-t { font-size: 11px; font-weight: 600; color: var(--label-3); text-transform: none; margin: 0 0 4px; }
+.p { font-size: 12.5px; line-height: 1.5; color: var(--label); margin: 0; }
+.p.m { color: var(--label-2); }
+.hr { height: 1px; background: var(--separator-soft); }
+.thumb { width: 64px; height: 42px; border-radius: 5px; background: var(--bg-fill); box-shadow: inset 0 0 0 1px var(--separator); flex: none; position: relative; overflow: hidden; }
+.thumb i { position: absolute; left: 7px; right: 10px; height: 3px; border-radius: 2px; background: var(--label-3); opacity: .5; }
+.thumb i:nth-child(1) { top: 9px; } .thumb i:nth-child(2) { top: 17px; right: 20px; background: var(--accent); opacity: .8; } .thumb i:nth-child(3) { top: 25px; } .thumb i:nth-child(4) { top: 33px; right: 26px; }
+.occ { display: flex; gap: 10px; padding: 8px 0; }
+.occ + .occ { border-top: 1px solid var(--separator-soft); }
+.occ .s { font-size: 12.5px; line-height: 1.45; }
+.occ .tr { font-size: 12px; color: var(--label-2); line-height: 1.4; margin-top: 2px; }
+.occ .meta { font-size: 11px; color: var(--label-3); margin-top: 4px; display: flex; gap: 6px; align-items: center; }
+.mark { background: var(--accent-tint); color: var(--accent-strong); border-radius: 3px; padding: 0 2px; font-weight: 600; }
+.pron { display: flex; gap: 6px; }
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 40px; }
+.empty svg.big { width: 40px; height: 40px; color: var(--label-3); }
+.empty .et { font-size: 17px; font-weight: 600; }
+.empty .ed { font-size: 13px; color: var(--label-2); max-width: 360px; line-height: 1.45; }
+.illus { font-size: 11px; color: var(--orange); }
+.table td.c { color: var(--label-2); }
+.table tr.sel td.c { color: rgba(255,255,255,.85); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.new { background: var(--accent); } .dot.learn { background: var(--orange); } .dot.due { background: var(--red); } .dot.ok { background: var(--green); }
+/* J1 */
+.rev-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 22px 40px 20px; gap: 16px; background: var(--bg-content); }
+.progress { width: 100%; height: 4px; border-radius: 2px; background: var(--bg-fill); position: relative; }
+.progress b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
+.rcard { width: 100%; background: var(--bg-window); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 1px var(--separator-soft); padding: 22px 26px; display: flex; flex-direction: column; gap: 12px; }
+.rate { display: flex; gap: 10px; width: 100%; }
+.rate .rb { flex: 1; height: 50px; border-radius: 8px; background: var(--bg-control); box-shadow: var(--shadow-control); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 500; }
+.rate .rb small { font-size: 11px; color: var(--label-3); font-weight: 400; }
+.rate .rb.again { color: var(--red); } .rate .rb.good { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-control); }
+.focus-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: var(--bg-content); padding: 40px 100px; }
+.focus-card { width: 640px; background: var(--bg-window); border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08), 0 0 0 1px var(--separator-soft); padding: 54px 56px 44px; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+.focus-card .sent { font-family: var(--font-serif); font-size: 30px; line-height: 1.35; color: var(--label); }
+.focus-card .sent em { font-style: normal; background: var(--accent-tint); color: var(--accent-strong); border-radius: 5px; padding: 0 5px; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--bg-fill); }
+.dots i.d { background: var(--accent); }
+.sum-grid { display: flex; gap: 10px; }
+.sum-grid div { width: 92px; padding: 10px 0; border-radius: 8px; background: var(--bg-content); text-align: center; font-size: 11.5px; color: var(--label-2); }
+.sum-grid b { display: block; font-size: 20px; color: var(--label); margin-bottom: 2px; }
+/* J1 B · estados */
+.j1grid { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 48px; align-items: start; }
+.focus-card.back { padding: 28px 40px 26px; gap: 14px; }
+.focus-card.back .sent { font-size: 21px; line-height: 1.4; }
+.focus-card .lemma { font-family: var(--font-serif); font-size: 30px; font-weight: 600; line-height: 1.1; }
+.focus-card .cols { display: flex; gap: 28px; width: 100%; text-align: left; }
+.focus-card .cols > div { flex: 1; }
+.focus-rate { width: 640px; display: flex; gap: 10px; }
+.focus-rate .rb { flex: 1; height: 54px; border-radius: 10px; background: var(--bg-window); box-shadow: var(--shadow-control); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13.5px; font-weight: 500; }
+.focus-rate .rb small { font-size: 11px; color: var(--label-3); font-weight: 400; }
+.focus-rate .rb.again { color: var(--red); }
+.focus-rate .rb.good { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-control); }
+.shot { width: 420px; height: 150px; border-radius: 10px; background: var(--bg-content); box-shadow: inset 0 0 0 1px var(--separator); position: relative; overflow: hidden; }
+.shot i { position: absolute; left: 22px; height: 7px; border-radius: 4px; background: var(--label-3); opacity: .35; }
+.shot i:nth-child(1) { top: 24px; width: 260px; } .shot i:nth-child(2) { top: 46px; width: 330px; } .shot i:nth-child(3) { top: 68px; width: 300px; }
+.shot i:nth-child(4) { top: 90px; width: 210px; } .shot i:nth-child(5) { top: 112px; width: 280px; }
+.shot b { position: absolute; left: 82px; top: 84px; width: 134px; height: 19px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-tint); opacity: .9; }
+.okmark { width: 52px; height: 52px; border-radius: 50%; background: var(--green-tint); color: var(--green); display: grid; place-items: center; }
+.okmark svg { width: 26px; height: 26px; }
+.start-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg-content); padding: 32px; }
+.start-hero .big { font-family: var(--font-serif); font-size: 34px; font-weight: 600; }
+.start-split { display: flex; gap: 10px; }
+.start-split div { width: 120px; padding: 10px 0; border-radius: 10px; background: var(--bg-window); box-shadow: inset 0 0 0 1px var(--separator-soft); text-align: center; font-size: 12px; color: var(--label-2); }
+.start-split b { display: block; font-size: 20px; color: var(--label); margin-bottom: 2px; }
+.upnext { width: 420px; background: var(--bg-window); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--separator-soft); padding: 6px 0; }
+.upnext .lrow { margin: 0 6px; }
+/* J2 B */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px 10px; }
+.chip { height: 22px; padding: 0 10px; border-radius: 11px; background: var(--bg-fill); font-size: 12px; display: inline-flex; align-items: center; color: var(--label); }
+.chip.on { background: var(--accent); color: #fff; }
+.lrow { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin: 0 8px; border-radius: 6px; }
+.lrow .w1 { font-size: 13px; font-weight: 600; }
+.lrow .w2 { font-size: 12px; color: var(--label-2); }
+.lrow.sel { background: var(--accent); color: #fff; }
+.lrow.sel .w2 { color: rgba(255,255,255,.85); }
+.lrow .st { margin-left: auto; font-size: 11px; color: var(--label-3); }
+.lrow.sel .st { color: rgba(255,255,255,.85); }
+.detail { flex: 1; min-width: 0; padding: 26px 32px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; background: var(--bg-window); }
+.timeline { position: relative; padding-left: 20px; display: flex; flex-direction: column; gap: 14px; }
+.timeline::before { content: ""; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 1.5px; background: var(--separator); }
+.tl-item { position: relative; display: flex; gap: 12px; }
+.tl-item::before { content: ""; position: absolute; left: -20px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bg-window); box-shadow: inset 0 0 0 2px var(--accent); }
+.tl-date { font-size: 11px; color: var(--label-3); margin-bottom: 2px; }
+/* J3 */
+.editor { flex: 1; padding: 20px 24px; font-size: 13.5px; line-height: 1.7; color: var(--label); background: var(--bg-window); }
+.editor p { margin: 0 0 10px; }
+.colhead { height: 38px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--separator-soft); font-size: 12px; font-weight: 600; color: var(--label-2); background: var(--bg-window); }
+.colhead .spacer { flex: 1; }
+del.x { color: var(--red); background: var(--red-tint); text-decoration: line-through; border-radius: 3px; padding: 0 2px; }
+ins.x { color: #1d7a34; background: var(--green-tint); text-decoration: none; border-radius: 3px; padding: 0 2px; }
+.sq { text-decoration: underline wavy var(--red); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.sq.style { text-decoration-color: var(--accent); }
+.sq.active { background: var(--red-tint); border-radius: 3px; }
+.fix { padding: 10px 12px; border-radius: 8px; background: var(--bg-content); display: flex; flex-direction: column; gap: 5px; }
+.fix.on { background: var(--bg-window); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.fix .chg { font-size: 12.5px; font-weight: 600; }
+.fix .ex { font-size: 12px; line-height: 1.45; color: var(--label-2); }
+.fix .acts { display: flex; gap: 6px; margin-top: 2px; }
+/* J4 */
+.preview { height: 210px; flex: none; border-top: 1px solid var(--separator); padding: 14px 20px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-window); }
+.src-big { font-size: 15px; line-height: 1.7; }
+.daylabel { font-size: 11px; font-weight: 600; color: var(--label-3); padding: 10px 18px 4px; }
+.hrow { padding: 7px 10px; margin: 0 8px; border-radius: 6px; display: flex; gap: 10px; }
+.hrow .t1 { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hrow .t2 { font-size: 11.5px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.hrow .ic { width: 15px; height: 15px; color: var(--label-3); margin-top: 1px; flex: none; }
+.hrow.sel { background: var(--accent); color: #fff; }
+.hrow.sel .t2, .hrow.sel .ic { color: rgba(255,255,255,.85); }
+.hrow .tm { font-size: 11px; color: var(--label-3); margin-left: auto; flex: none; }
+.hrow.sel .tm { color: rgba(255,255,255,.85); }
+/* J5 */
+.stats-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; padding: 16px 18px; background: var(--bg-content); }
+.chart-card { background: var(--bg-window); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--separator-soft); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.chart-card.wide { grid-column: span 2; }
+.chart-card h5 { margin: 0; font-size: 13px; font-weight: 600; }
+.chart-card .cs { font-size: 11.5px; color: var(--label-2); }
+.chart-card svg { flex: 1; width: 100%; }
+.read-col { flex: 1; overflow: hidden; display: flex; justify-content: center; background: var(--bg-window); }
+.read-inner { width: 560px; padding: 26px 0; display: flex; flex-direction: column; gap: 22px; }
+.metric h3 { margin: 0 0 3px; font-size: 18px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
+.metric .ms { font-size: 12px; color: var(--label-2); margin-bottom: 8px; }
+.daydots { display: flex; gap: 14px; }
+.daydots div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--label-2); }
+.daydots i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--separator); display: grid; place-items: center; }
+.daydots i.on { background: var(--accent); box-shadow: none; }
+.daydots i.on svg { width: 12px; height: 12px; color: #fff; }
+svg text { font-family: var(--font); }
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-cards" viewBox="0 0 16 16"><rect x="2.5" y="4" width="9" height="9.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v7.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-book" viewBox="0 0 16 16"><path d="M2.5 3.2C4.5 2.5 6.5 2.7 8 3.8v9.5c-1.5-1-3.5-1.2-5.5-.6zM13.5 3.2c-2-.7-4-.5-5.5.6v9.5c1.5-1 3.5-1.2 5.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 16 16"><path d="M10.5 2.8l2.7 2.7-7.6 7.6-3.3.6.6-3.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.2 1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 16 16"><path d="M3 13.5V8.5M6.3 13.5V4.5M9.7 13.5V7M13 13.5V2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 10.2l3.3 3.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 16 16"><path d="M2.5 6h2.3L8 3.3v9.4L4.8 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.3 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="i-turtle" viewBox="0 0 16 16"><path d="M2.5 10.5c.5-3 2.6-5 5.5-5s5 2 5.5 5zM4 10.5v1.8M12 10.5v1.8M13.5 9.5h1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sidebar" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 3v10" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-inspector" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 3v10" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.3 4.5V3h3.4v1.5M4.3 4.5l.6 8.5h6.2l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-chev" viewBox="0 0 12 12"><path d="M3.5 4.5L6 7l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 16 16"><path d="M2.5 5.5h2.2l1-1.6h4.6l1 1.6h2.2v7h-11z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="8.8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-select" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h7M2.5 12h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="6" width="9.5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 16 16"><rect x="1.8" y="4" width="12.4" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 6.5h1M7.5 6.5h1M10.5 6.5h1M5 9.5h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="i-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 10.5V3.8A1.3 1.3 0 0 1 4.3 2.5H11" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 16 16"><path d="M8 2l1.4 4.1L13.5 7.5 9.4 8.9 8 13l-1.4-4.1L2.5 7.5l4.1-1.4z" fill="currentColor"/></symbol>
+<symbol id="i-filter" viewBox="0 0 16 16"><path d="M3 4.5h10M5 8h6M7 11.5h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="i-swap" viewBox="0 0 16 16"><path d="M3 5.5h9.5L10 3M13 10.5H3.5L6 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-exit" viewBox="0 0 16 16"><path d="M6 3H3.5v10H6M7 8h6.5M11 5.5L13.5 8 11 10.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<main class="board">
+<header class="board-head" data-doan-id="board-head">
+<h1>Janela principal · J1–J5</h1>
+<p>Revisar, consultar o vocabulário e escrever. Uma tela aprovada por seção, com barra lateral (Revisão, Vocabulário, Escrever, Histórico, Estatísticas) e visual padrão do macOS.</p>
+<p><b>Aprovadas:</b> J1 Revisão em modo foco (Proposta B) com todos os estados da sessão, J2 Vocabulário em três colunas, o estado vazio e a edição do card (B), J3 Escrever com correções no inspetor (B), J4 Histórico agrupado por dia e o estado vazio (B) e J5 Estatísticas em painel de gráficos (A). As propostas reprovadas foram removidas.</p>
+<p><span class="badge-approved">Aprovadas — nada disto está no código</span>Todas as telas e variações deste canvas estão aprovadas. Palavras, frases e números são exemplos.</p>
+</header>
+<section class="group" data-doan-frame="j1" data-doan-title="J1 · Revisão">
+<div class="group-head"><h2>J1 · Revisão</h2><p>Proposta B aprovada: a sessão acontece em modo foco, com a barra lateral recolhida. Abaixo, todos os estados na ordem do fluxo: início, frente, verso revelado, palavra nova vinda de captura, sessão concluída e nada para revisar. Quatro respostas com o próximo intervalo e teclas 1–4. Requisitos F6.1, F6.2 · Fase 3.</p></div>
+<div class="j1grid">
+
+<div class="option">
+<div class="stage" data-doan-frame="j1-b-inicio" data-doan-title="Proposta B · Início da revisão"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j1bi-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j1bi-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item on"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="content"><div class="tb" data-doan-id="j1bi-toolbar"><div><div class="tt">Revisão</div><div class="ts">Terça, 17 dez</div></div><div class="spacer"></div></div>
+<div class="start-hero" data-doan-id="j1bi-hero">
+<div class="big">12 cards para hoje</div>
+<div class="start-split" data-doan-id="j1bi-split"><div><b>9</b>revisões</div><div><b>3</b>palavras novas</div><div><b>~5</b>minutos</div></div>
+<div class="upnext" data-doan-id="j1bi-next">
+<div class="lrow"><div><div class="w1">figure out</div><div class="w2">descobrir</div></div><span class="st"><span class="dot learn" style="margin-right:5px"></span>Aprendendo</span></div>
+<div class="lrow"><div><div class="w1">deploy</div><div class="w2">implantar</div></div><span class="st"><span class="dot due" style="margin-right:5px"></span>Vence hoje</span></div>
+<div class="lrow"><div><div class="w1">thorough</div><div class="w2">minucioso</div></div><span class="st"><span class="dot new" style="margin-right:5px"></span>Nova</span></div>
+<div class="lrow"><div><div class="w2" style="color:var(--label-3)">e mais 9</div></div></div>
+</div>
+<span class="btn primary large" data-doan-id="j1bi-start">Começar em foco <span class="kbd" style="color:rgba(255,255,255,.85);margin-left:4px">↩</span></span>
+<div class="muted" style="font-size:11.5px">Espaço revela · 1 a 4 respondem · Esc sai do foco</div>
+</div></div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Revisão selecionada na barra lateral, antes de entrar em foco: quantos cards, quanto tempo e os primeiros da fila. Começar recolhe a barra lateral.</div>
+</div>
+
+<div class="option">
+<div class="stage" data-doan-frame="j1-b" data-doan-title="Proposta B · Três colunas e foco"><div class="win main"><div class="content">
+<div class="tb" data-doan-id="j1b-toolbar"><div class="lights" style="margin-right:6px"><i></i><i></i><i></i></div><span class="btn icon plain" data-doan-id="j1b-sbtoggle" style="color:var(--label-2)"><svg class="ico"><use href="#i-sidebar"/></svg></span><div><div class="tt">Revisão · Inglês</div><div class="ts">Modo foco</div></div><div class="spacer"></div><div class="dots" data-doan-id="j1b-dots"><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class="d"></i><i></i><i></i><i></i><i></i><i></i></div><span class="muted" style="font-size:12px;margin-left:6px">7 de 12</span><span class="btn" data-doan-id="j1b-exit"><svg class="ico"><use href="#i-exit"/></svg>Sair do foco</span></div>
+<div class="focus-body">
+<div class="focus-card" data-doan-id="j1b-card">
+<div class="sent">We need to <em>figure out</em> why the build keeps failing.</div>
+<div class="muted" style="font-size:12px">Seleção em Safari · 14 dez</div>
+</div>
+<span class="btn large primary" data-doan-id="j1b-reveal">Mostrar resposta <span class="kbd" style="color:rgba(255,255,255,.85);margin-left:4px">Espaço</span></span>
+<div class="muted" style="font-size:12px">Depois de revelar: 1 Errei · 2 Difícil · 3 Bom · 4 Fácil</div>
+</div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Frente do card: só a frase de origem, com a palavra destacada, e a resposta escondida até Espaço. Os pontos na toolbar mostram o progresso da sessão; Sair do foco (Esc) guarda o progresso e volta ao início.</div>
+</div>
+
+<div class="option">
+<div class="stage" data-doan-frame="j1-b-verso" data-doan-title="Proposta B · Verso revelado"><div class="win main"><div class="content">
+<div class="tb" data-doan-id="j1bv-toolbar"><div class="lights" style="margin-right:6px"><i></i><i></i><i></i></div><span class="btn icon plain" style="color:var(--label-2)"><svg class="ico"><use href="#i-sidebar"/></svg></span><div><div class="tt">Revisão · Inglês</div><div class="ts">Modo foco</div></div><div class="spacer"></div><div class="dots"><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i></i><i></i><i></i><i></i><i></i></div><span class="muted" style="font-size:12px;margin-left:6px">7 de 12</span><span class="btn"><svg class="ico"><use href="#i-exit"/></svg>Sair do foco</span></div>
+<div class="focus-body" style="gap:18px;padding:24px 100px">
+<div class="focus-card back" data-doan-id="j1bv-card">
+<div class="sent">We need to <em>figure out</em> why the build keeps failing.</div>
+<div class="hr" style="width:100%"></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div class="lemma">figure out</div>
+<div style="display:flex;gap:8px;align-items:center"><span class="tag">phrasal verb</span><span class="muted" style="font-size:12px">/ˈfɪɡjər aʊt/</span></div>
+</div>
+<div class="pron" data-doan-id="j1bv-pron"><span class="btn"><svg class="ico"><use href="#i-speaker"/></svg>Ouvir</span><span class="btn"><svg class="ico"><use href="#i-turtle"/></svg>Lento</span></div>
+<div class="cols">
+<div><div class="sec-t">Significado</div><p class="p">Descobrir, entender algo depois de pensar ou investigar.</p></div>
+<div><div class="sec-t">Tradução da frase</div><p class="p m">Precisamos descobrir por que o build continua falhando.</p></div>
+</div>
+</div>
+<div class="focus-rate" data-doan-id="j1bv-rate">
+<div class="rb again">Errei<small>&lt; 1 min · 1</small></div>
+<div class="rb">Difícil<small>6 min · 2</small></div>
+<div class="rb good">Bom<small>1 dia · 3</small></div>
+<div class="rb">Fácil<small>4 dias · 4</small></div>
+</div>
+</div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Depois de Espaço: a frase fica no topo e o verso aparece embaixo (palavra em New York, pronúncia, significado e tradução). As quatro respostas mostram o próximo intervalo e a tecla; Bom vem pré-selecionado.</div>
+</div>
+
+<div class="option">
+<div class="stage" data-doan-frame="j1-b-captura" data-doan-title="Proposta B · Palavra nova da captura"><div class="win main"><div class="content">
+<div class="tb" data-doan-id="j1bc-toolbar"><div class="lights" style="margin-right:6px"><i></i><i></i><i></i></div><span class="btn icon plain" style="color:var(--label-2)"><svg class="ico"><use href="#i-sidebar"/></svg></span><div><div class="tt">Revisão · Inglês</div><div class="ts">Modo foco</div></div><div class="spacer"></div><div class="dots"><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i></i><i></i><i></i><i></i></div><span class="muted" style="font-size:12px;margin-left:6px">8 de 12</span><span class="btn"><svg class="ico"><use href="#i-exit"/></svg>Sair do foco</span></div>
+<div class="focus-body" style="gap:24px">
+<div class="focus-card" data-doan-id="j1bc-card" style="padding:34px 56px 30px;gap:18px">
+<span class="tag accent">Palavra nova</span>
+<div class="shot" data-doan-id="j1bc-shot"><i></i><i></i><i></i><i></i><i></i><b></b></div>
+<div class="sent" style="font-size:26px">The service had a short <em>outage</em> last night.</div>
+<div class="muted" style="font-size:12px;display:flex;gap:6px;align-items:center"><svg class="ico"><use href="#i-camera"/></svg>Captura de tela · 9 dez</div>
+</div>
+<span class="btn large primary" data-doan-id="j1bc-reveal">Mostrar resposta <span class="kbd" style="color:rgba(255,255,255,.85);margin-left:4px">Espaço</span></span>
+</div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Primeira vez de uma palavra: selo Palavra nova e, quando veio de uma captura, a imagem com o trecho marcado acima da frase. Em palavras novas os intervalos do verso são mais curtos (Errei &lt; 1 min, Bom 10 min).</div>
+</div>
+
+<div class="option">
+<div class="stage" data-doan-frame="j1-b-fim" data-doan-title="Proposta B · Sessão concluída"><div class="win main"><div class="content">
+<div class="tb" data-doan-id="j1bf-toolbar"><div class="lights" style="margin-right:6px"><i></i><i></i><i></i></div><span class="btn icon plain" style="color:var(--label-2)"><svg class="ico"><use href="#i-sidebar"/></svg></span><div><div class="tt">Revisão · Inglês</div><div class="ts">Sessão concluída</div></div><div class="spacer"></div><div class="dots"><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i><i class=d></i></div><span class="muted" style="font-size:12px;margin-left:6px">12 de 12</span><span class="btn"><svg class="ico"><use href="#i-exit"/></svg>Sair do foco</span></div>
+<div class="focus-body">
+<div class="focus-card" data-doan-id="j1bf-card" style="gap:18px">
+<div class="okmark"><svg><use href="#i-check"/></svg></div>
+<div class="lemma">12 cards revisados</div>
+<div class="sum-grid" data-doan-id="j1bf-sum"><div><b>2</b>Errei</div><div><b>3</b>Difícil</div><div><b>5</b>Bom</div><div><b>2</b>Fácil</div></div>
+<div class="muted" style="font-size:13px">83% de acerto · 5 min · Amanhã vencem 9 cards</div>
+<div style="display:flex;gap:10px;margin-top:4px"><span class="btn large" data-doan-id="j1bf-again">Revisar os 2 que errei</span><span class="btn large primary" data-doan-id="j1bf-done">Concluir <span class="kbd" style="color:rgba(255,255,255,.85);margin-left:4px">↩</span></span></div>
+<div class="illus">Números ilustrativos.</div>
+</div>
+</div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Fim da sessão ainda em foco: contagem por resposta, acerto e quando vence a próxima leva. Revisar os que errei refaz só esses cards; Concluir volta à barra lateral.</div>
+</div>
+
+<div class="option">
+<div class="stage" data-doan-frame="j1-b-em-dia" data-doan-title="Proposta B · Nada para revisar hoje"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j1be-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j1be-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item on"><svg class="ico"><use href="#i-cards"/></svg>Revisão</div>
+<div class="side-item"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="content"><div class="tb" data-doan-id="j1be-toolbar"><div><div class="tt">Revisão</div><div class="ts">Terça, 17 dez</div></div><div class="spacer"></div></div>
+<div class="empty" data-doan-id="j1be-empty" style="background:var(--bg-content);gap:12px">
+<div class="okmark"><svg><use href="#i-check"/></svg></div>
+<div class="et">Tudo revisado por hoje</div>
+<div class="ed">Amanhã vencem 9 cards. Você revisou em 5 dos últimos 7 dias.</div>
+<div style="display:flex;gap:10px;margin-top:4px"><span class="btn" data-doan-id="j1be-vocab">Ver vocabulário</span><span class="btn" data-doan-id="j1be-ahead">Adiantar a revisão de amanhã</span></div>
+<div class="illus">Números ilustrativos.</div>
+</div></div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Sem cards vencidos: a contagem some da barra lateral e a tela confirma o dia concluído, com a próxima leva. Sem nenhuma palavra salva, vale o estado vazio do Vocabulário (2.4).</div>
+</div>
+
+</div>
+</section>
+
+<section class="group" data-doan-frame="j2" data-doan-title="J2 · Vocabulário">
+<div class="group-head"><h2>J2 · Vocabulário</h2><p>Lista com busca e filtros (classe gramatical, origem, data, situação na revisão); detalhe com o card completo e todas as ocorrências (frase, tradução, data, imagem da captura); Editar e Apagar no detalhe. Requisitos F5.2–F5.4 · Fase 2.</p></div>
+<div class="pair"><div class="option">
+<div class="stage" data-doan-frame="j2-b" data-doan-title="Proposta B · Três colunas e foco"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j2b-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j2b-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
+<div class="side-item on"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="midcol" data-doan-id="j2b-list"><div class="tb" style="padding:0 12px"><div><div class="tt">Vocabulário</div><div class="ts">248 palavras</div></div></div>
+<div style="padding:10px 12px 8px"><div class="search"><svg class="ico"><use href="#i-search"/></svg>Buscar palavra ou frase</div></div>
+<div class="chips" data-doan-id="j2b-chips"><span class="chip on">Todas</span><span class="chip">Vencem hoje</span><span class="chip">Verbos</span><span class="chip">Da captura</span><span class="chip"><svg class="ico" style="width:12px;height:12px"><use href="#i-filter"/></svg></span></div>
+<div class="lrow sel"><div><div class="w1">figure out</div><div class="w2">descobrir</div></div><span class="st"><span class="dot learn" style="margin-right:5px"></span>Aprendendo</span></div><div class="lrow"><div><div class="w1">deploy</div><div class="w2">implantar</div></div><span class="st"><span class="dot due" style="margin-right:5px"></span>Vence hoje</span></div><div class="lrow"><div><div class="w1">thorough</div><div class="w2">minucioso</div></div><span class="st"><span class="dot new" style="margin-right:5px"></span>Nova</span></div><div class="lrow"><div><div class="w1">eventually</div><div class="w2">por fim</div></div><span class="st"><span class="dot due" style="margin-right:5px"></span>Vence hoje</span></div><div class="lrow"><div><div class="w1">outage</div><div class="w2">interrupção</div></div><span class="st"><span class="dot ok" style="margin-right:5px"></span>Em dia</span></div><div class="lrow"><div><div class="w1">rely on</div><div class="w2">depender de</div></div><span class="st"><span class="dot learn" style="margin-right:5px"></span>Aprendendo</span></div><div class="lrow"><div><div class="w1">bottleneck</div><div class="w2">gargalo</div></div><span class="st"><span class="dot ok" style="margin-right:5px"></span>Em dia</span></div><div class="lrow"><div><div class="w1">on the same page</div><div class="w2">alinhados</div></div><span class="st"><span class="dot ok" style="margin-right:5px"></span>Em dia</span></div><div class="lrow"><div><div class="w1">skim</div><div class="w2">ler por cima</div></div><span class="st"><span class="dot new" style="margin-right:5px"></span>Nova</span></div><div class="lrow"><div><div class="w1">backlog</div><div class="w2">pendências</div></div><span class="st"><span class="dot ok" style="margin-right:5px"></span>Em dia</span></div></div>
+<div class="content"><div class="tb" data-doan-id="j2b-toolbar"><div><div class="tt"></div></div><div class="spacer"></div><span class="btn" data-doan-id="j2b-edit">Editar</span><span class="btn icon" data-doan-id="j2b-delete" style="color:var(--red)"><svg class="ico"><use href="#i-trash"/></svg></span></div>
+<div class="detail" data-doan-id="j2b-detail">
+<div style="display:flex;align-items:flex-end;gap:12px"><div><div class="serif" style="font-size:34px;font-weight:600;line-height:1.1">figure out</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="tag">phrasal verb</span><span class="muted" style="font-size:12px">/ˈfɪɡjər aʊt/</span><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--label-2);white-space:nowrap"><span class="dot learn"></span>Aprendendo · próxima em 2 dias</span></div></div></div>
+<div style="display:flex;align-items:center;gap:16px"><div style="font-size:16px">descobrir, entender</div><div class="pron"><span class="btn" data-doan-id="j2b-ouvir"><svg class="ico"><use href="#i-speaker"/></svg>Ouvir</span><span class="btn" data-doan-id="j2b-lento"><svg class="ico"><use href="#i-turtle"/></svg>Lento</span></div></div>
+<div style="display:flex;gap:28px">
+<div style="flex:1"><div class="sec-t">Dicionário</div><p class="p">to solve or understand something after thinking about it</p></div>
+<div style="flex:1.3"><div class="sec-t" style="display:flex;gap:6px;align-items:center">Explicação <span class="ai-badge">gerado no dispositivo</span></div><p class="p">Informal e muito comum no trabalho. Combina com <i>how</i>, <i>why</i>, <i>what</i>. Exemplo: “I'll figure out a way.”</p></div>
+</div>
+<div class="hr"></div>
+<div class="sec-t">Ocorrências · 3 contextos</div>
+<div class="timeline"><div class="tl-item" data-doan-id="j2b-occ0"><div style="flex:1"><div class="tl-date">15 dez · Digitado</div><div class="s" style="font-size:13.5px;line-height:1.5">Let me <span class="mark">figure out</span> the best time for the call.</div><div class="tr" style="font-size:12.5px;color:var(--label-2)">Deixa eu ver qual o melhor horário para a ligação.</div></div></div><div class="tl-item" data-doan-id="j2b-occ1"><div style="flex:1"><div class="tl-date">14 dez · Seleção em Safari</div><div class="s" style="font-size:13.5px;line-height:1.5">We need to <span class="mark">figure out</span> why the build keeps failing.</div><div class="tr" style="font-size:12.5px;color:var(--label-2)">Precisamos descobrir por que o build continua falhando.</div></div></div><div class="tl-item" data-doan-id="j2b-occ2"><div style="flex:1"><div class="tl-date">9 dez · Captura de tela</div><div class="s" style="font-size:13.5px;line-height:1.5">I couldn't <span class="mark">figure</span> it <span class="mark">out</span> from the error message alone.</div><div class="tr" style="font-size:12.5px;color:var(--label-2)">Não consegui entender só pela mensagem de erro.</div></div><div class="thumb"><i></i><i></i><i></i><i></i></div></div></div>
+</div></div></div></div></div>
+<div class="stage plain" data-doan-frame="j2-b-vazio" data-doan-title="Proposta B · Vocabulário vazio" style="padding:24px;margin-top:32px"><div class="win short"><div class="split"><aside class="sidebar" data-doan-id="j2be-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j2be-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão</div>
+<div class="side-item on"><svg class="ico"><use href="#i-book"/></svg>Vocabulário</div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="content"><div class="tb" data-doan-id="j2be-toolbar"><div><div class="tt">Vocabulário</div><div class="ts">0 palavras</div></div><div class="spacer"></div></div>
+<div class="empty" data-doan-id="j2be-empty"><svg class="big"><use href="#i-book"/></svg>
+<div class="et">Nenhuma palavra salva ainda</div>
+<div class="ed">Clique em uma palavra traduzida e salve-a para vê-la aqui.</div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="btn" data-doan-id="j2be-open">Traduzir…</span><span class="kbd box">⌥ Espaço</span></div>
+<div class="illus">Atalho ilustrativo: os padrões ainda estão em aberto no PRD.</div>
+</div></div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Lista compacta com filtros em chips e detalhe largo com a palavra em New York e as ocorrências em linha do tempo. Abaixo, o estado vazio. Edição do card: ao lado, aprovada.</div>
+</div>
+<div class="option">
+<div class="stage" data-doan-frame="j2-editar" data-doan-title="Aprovada · Editar card"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j2e-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j2e-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
+<div class="side-item on"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="midcol" data-doan-id="j2e-list" style="opacity:.55"><div class="tb" style="padding:0 12px"><div><div class="tt">Vocabulário</div><div class="ts">248 palavras</div></div></div>
+<div style="padding:10px 12px 8px"><div class="search"><svg class="ico"><use href="#i-search"/></svg>Buscar palavra ou frase</div></div>
+<div class="chips"><span class="chip on">Todas</span><span class="chip">Vencem hoje</span><span class="chip">Verbos</span><span class="chip">Da captura</span></div>
+<div class="lrow sel"><div><div class="w1">figure out</div><div class="w2">descobrir</div></div><span class="st">Aprendendo</span></div><div class="lrow"><div><div class="w1">deploy</div><div class="w2">implantar</div></div><span class="st">Vence hoje</span></div><div class="lrow"><div><div class="w1">thorough</div><div class="w2">minucioso</div></div><span class="st">Nova</span></div><div class="lrow"><div><div class="w1">eventually</div><div class="w2">por fim</div></div><span class="st">Vence hoje</span></div><div class="lrow"><div><div class="w1">outage</div><div class="w2">interrupção</div></div><span class="st">Em dia</span></div></div>
+<div class="content"><div class="tb" data-doan-id="j2e-toolbar"><div><div class="tt">Editando</div><div class="ts">figure out</div></div><div class="spacer"></div><span class="btn" data-doan-id="j2e-cancel">Cancelar</span><span class="btn primary" data-doan-id="j2e-save">Salvar</span></div>
+<div class="detail" data-doan-id="j2e-detail" style="gap:12px">
+<div style="display:grid;grid-template-columns:1fr 150px;gap:12px">
+<div><div class="sec-t">Palavra (forma de dicionário)</div><div class="field focus" data-doan-id="j2e-lemma" style="height:30px;font-size:15px;font-weight:600">figure out</div></div>
+<div><div class="sec-t">Classe</div><span class="popup" data-doan-id="j2e-pos" style="height:30px;width:100%;justify-content:space-between">phrasal verb</span></div>
+</div>
+<div><div class="sec-t">Tradução</div><div class="field" data-doan-id="j2e-translation" style="height:28px">descobrir, entender</div></div>
+<div><div class="sec-t" style="display:flex;gap:6px;align-items:center">Explicação <span class="ai-badge">gerado no dispositivo · editável</span></div><div class="field" data-doan-id="j2e-explain" style="display:block;height:auto;padding:7px 9px;line-height:1.5;font-size:12.5px">Informal e muito comum no trabalho. Combina com <i>how</i>, <i>why</i>, <i>what</i>. Exemplo: “I'll figure out a way.”</div></div>
+<div class="muted" style="font-size:11.5px">A definição do dicionário vem do sistema e não é editável.</div>
+<div class="hr"></div>
+<div class="sec-t">Ocorrências · 3 contextos</div>
+<div data-doan-id="j2e-occs">
+<div class="occ"><div style="flex:1"><div class="s">Let me <span class="mark">figure out</span> the best time for the call.</div><div class="meta">15 dez · Digitado</div></div><span class="btn icon" style="color:var(--red)" title="Remover contexto"><svg class="ico"><use href="#i-trash"/></svg></span></div>
+<div class="occ"><div style="flex:1"><div class="s">We need to <span class="mark">figure out</span> why the build keeps failing.</div><div class="meta">14 dez · Seleção em Safari</div></div><span class="btn icon" style="color:var(--red)" title="Remover contexto"><svg class="ico"><use href="#i-trash"/></svg></span></div>
+<div class="occ"><div style="flex:1"><div class="s">I couldn't <span class="mark">figure</span> it <span class="mark">out</span> from the error message alone.</div><div class="meta">9 dez · Captura de tela</div></div><div class="thumb"><i></i><i></i><i></i><i></i></div><span class="btn icon" style="color:var(--red)" title="Remover contexto"><svg class="ico"><use href="#i-trash"/></svg></span></div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:auto"><span class="btn destructive" data-doan-id="j2e-delete"><svg class="ico"><use href="#i-trash"/></svg>Apagar palavra…</span><span class="muted" style="font-size:11.5px">Remove a palavra, os contextos e a fila de revisão dela, com confirmação.</span></div>
+</div></div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> <b>Edição no próprio detalhe</b> (F5.4): Editar troca o card por campos, a lista fica esmaecida e a toolbar mostra Cancelar e Salvar. Edita lema, classe, tradução e a explicação gerada (mitigação do PRD para quando o modelo erra); cada contexto pode ser removido. A confirmação de Apagar palavra não está desenhada. Rótulos são cópia nova.</div>
+</div></div>
+</section>
+<section class="group" data-doan-frame="j3" data-doan-title="J3 · Escrever">
+<div class="group-head"><h2>J3 · Escrever</h2><p>Editor e resultado: texto corrigido com diferenças destacadas, correções com explicação no idioma nativo e Salvar palavra, Mais natural e seletor de tom. A seção some da barra lateral sem o modelo do dispositivo. Requisitos F7.1–F7.5 · Fase 3.</p></div>
+<div class="pair"><div class="option">
+<div class="stage" data-doan-frame="j3-b" data-doan-title="Proposta B · Três colunas e foco"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j3b-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j3b-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item on"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="content"><div class="tb" data-doan-id="j3b-toolbar"><div><div class="tt">Escrever</div><div class="ts">3 sugestões</div></div><div class="spacer"></div><span class="seg" data-doan-id="j3b-tone"><span class="on">Formal</span><span>Casual</span></span><span class="btn" data-doan-id="j3b-natural"><svg class="ico"><use href="#i-sparkle"/></svg>Mais natural</span><span class="btn primary" data-doan-id="j3b-applyall">Aplicar todas</span></div>
+<div class="body">
+<div class="editor" data-doan-id="j3b-editor" style="padding:28px 36px;font-size:14.5px;line-height:1.8"><p>Hi Sarah,</p><p>I wanted to let you know that I <span class="sq active">didn't received</span> the report yet. Could you send it <span class="sq">until friday</span>? I <span class="sq">am needing</span> it to prepare the presentation for the client.</p><p>Thanks in advance,<br>Gabriel</p>
+<div class="muted" style="font-size:11.5px;margin-top:20px;display:flex;gap:6px;align-items:center">Correções aparecem sublinhadas enquanto você escreve <span class="ai-badge">gerado no dispositivo</span></div></div>
+<div class="inspector" data-doan-id="j3b-inspector" style="width:290px;background:var(--bg-content)">
+<div class="sec-t">Correções</div>
+<div class="fix on" data-doan-id="j3b-fix1"><div class="chg"><del class="x">didn't received</del> → <ins class="x">haven't received</ins></div><div class="ex">Depois de <i>didn't</i> o verbo fica na forma base. Para algo que ainda não aconteceu, o present perfect soa mais natural.</div><div class="acts"><span class="btn primary">Aplicar</span><span class="btn">Ignorar</span></div></div>
+<div class="fix" data-doan-id="j3b-fix2"><div class="chg"><del class="x">until friday</del> → <ins class="x">by Friday</ins></div><div class="ex">Para prazo use <i>by</i>; <i>until</i> indica algo que dura até lá.</div><div class="acts"><span class="btn">Aplicar</span><span class="btn"><svg class="ico"><use href="#i-plus"/></svg>Salvar “by”</span></div></div>
+<div class="fix" data-doan-id="j3b-fix3"><div class="chg"><del class="x">am needing</del> → <ins class="x">need</ins></div><div class="ex"><i>Need</i> é verbo de estado; não costuma ir para o -ing.</div><div class="acts"><span class="btn">Aplicar</span></div></div>
+</div></div></div></div></div></div>
+
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Um único texto com sublinhados no lugar do erro; o inspetor lista as correções com Aplicar/Ignorar, e tom e Mais natural vão para a toolbar. Omitido: carregando e texto já sem erros.</div>
+</div></div>
+</section>
+<section class="group" data-doan-frame="j4" data-doan-title="J4 · Histórico">
+<div class="group-head"><h2>J4 · Histórico</h2><p>Lista pesquisável das traduções com origem (digitado, seleção, captura) e data; abrir uma tradução a mostra com as palavras clicáveis, como em P1. Requisito F2.6 · Fase 1.</p></div>
+<div class="pair"><div class="option">
+<div class="stage" data-doan-frame="j4-b" data-doan-title="Proposta B · Três colunas e foco"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j4b-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j4b-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item on"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="midcol" data-doan-id="j4b-list" style="width:300px"><div class="tb" style="padding:0 12px"><div><div class="tt">Histórico</div><div class="ts">312 traduções</div></div></div>
+<div style="padding:10px 12px 2px"><div class="search"><svg class="ico"><use href="#i-search"/></svg>Buscar no histórico</div></div>
+<div class="daylabel">Hoje</div><div class="hrow sel"><svg class="ic"><use href="#i-select"/></svg><div style="min-width:0;flex:1"><div class="t1">We need to figure out why the build keeps failing.</div><div class="t2">Precisamos descobrir por que o build continua falhando.</div></div><span class="tm">10:42</span></div><div class="hrow"><svg class="ic"><use href="#i-keyboard"/></svg><div style="min-width:0;flex:1"><div class="t1">Preciso remarcar a reunião de quinta.</div><div class="t2">I need to reschedule Thursday's meeting.</div></div><span class="tm">09:15</span></div><div class="daylabel">Ontem</div><div class="hrow"><svg class="ic"><use href="#i-camera"/></svg><div style="min-width:0;flex:1"><div class="t1">The outage was caused by a misconfigured load balancer.</div><div class="t2">A interrupção foi causada por um balanceador mal configurado.</div></div><span class="tm">17:03</span></div><div class="hrow"><svg class="ic"><use href="#i-select"/></svg><div style="min-width:0;flex:1"><div class="t1">Please skim the doc before the call.</div><div class="t2">Por favor, dê uma lida rápida no documento antes da ligação.</div></div><span class="tm">14:20</span></div><div class="hrow"><svg class="ic"><use href="#i-select"/></svg><div style="min-width:0;flex:1"><div class="t1">Eventually, we moved the service to a new cluster.</div><div class="t2">Por fim, movemos o serviço para um novo cluster.</div></div><span class="tm">11:48</span></div><div class="daylabel">Segunda-feira, 14 dez</div><div class="hrow"><svg class="ic"><use href="#i-select"/></svg><div style="min-width:0;flex:1"><div class="t1">Can we get on the same page about the deadline?</div><div class="t2">Podemos nos alinhar sobre o prazo?</div></div><span class="tm">16:30</span></div><div class="hrow"><svg class="ic"><use href="#i-keyboard"/></svg><div style="min-width:0;flex:1"><div class="t1">Obrigado pelo retorno rápido.</div><div class="t2">Thanks for the quick reply.</div></div><span class="tm">10:02</span></div></div>
+<div class="content"><div class="tb" data-doan-id="j4b-toolbar"><div><div class="tt"></div></div><div class="spacer"></div><span class="btn" data-doan-id="j4b-copy"><svg class="ico"><use href="#i-copy"/></svg>Copiar</span><span class="btn" data-doan-id="j4b-listen"><svg class="ico"><use href="#i-speaker"/></svg>Ouvir</span></div>
+<div class="detail" data-doan-id="j4b-detail" style="gap:14px">
+<div style="display:flex;gap:8px;align-items:center"><span class="tag accent">Inglês → Português</span><span class="muted" style="font-size:12px">Seleção em Safari · Hoje, 10:42</span></div>
+<div class="sec-t" style="margin-top:6px">Original</div>
+<div style="font-size:20px;line-height:1.6"><span class="w">We</span> <span class="w">need</span> <span class="w">to</span> <span class="w saved">figure out</span> <span class="w">why</span> <span class="w">the</span> <span class="w">build</span> <span class="w hl">keeps</span> <span class="w">failing</span>.</div>
+<div class="hr"></div>
+<div class="sec-t">Tradução</div>
+<div style="font-size:18px;line-height:1.55;color:var(--label-2)">Precisamos descobrir por que o build continua falhando.</div>
+<div class="muted" style="font-size:12px;margin-top:auto">Cada palavra do original é clicável e abre o card, como no painel de tradução (P1).</div>
+</div></div></div></div></div>
+
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Lista agrupada por dia com ícone da origem e detalhe grande à direita, no mesmo formato do painel P1. Omitido: item de captura aberto (mostraria a imagem acima do texto). Estado vazio: ao lado, aprovada.</div>
+</div>
+<div class="option">
+<div class="stage plain" data-doan-frame="j4-vazio" data-doan-title="Aprovada · Histórico vazio" style="padding:24px"><div class="win short"><div class="split"><aside class="sidebar" data-doan-id="j4v-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="lang-block" data-doan-id="j4v-lang"><div class="flagless">EN</div><div><div class="t">Inglês</div><div class="s">do português</div></div><svg class="ico"><use href="#i-chev"/></svg></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão</div>
+<div class="side-item"><svg class="ico"><use href="#i-book"/></svg>Vocabulário</div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item on"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="content"><div class="tb" data-doan-id="j4v-toolbar"><div><div class="tt">Histórico</div><div class="ts">0 traduções</div></div><div class="spacer"></div></div>
+<div class="empty" data-doan-id="j4v-empty"><svg class="big"><use href="#i-clock"/></svg>
+<div class="et">Nenhuma tradução ainda</div>
+<div class="ed">Tudo o que você traduzir, digitado, selecionado ou capturado da tela, fica guardado aqui para consultar depois.</div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:center" data-doan-id="j4v-shortcuts">
+<div style="display:flex;gap:8px;align-items:center"><span class="btn" data-doan-id="j4v-open">Traduzir…</span><span class="kbd box">⌥ Espaço</span></div>
+<div style="display:flex;gap:14px;align-items:center;font-size:12px;color:var(--label-2)"><span style="display:inline-flex;gap:6px;align-items:center"><svg class="ico" style="width:13px;height:13px"><use href="#i-select"/></svg>Traduzir a seleção <span class="kbd box">⌃⌥ T</span></span><span style="display:inline-flex;gap:6px;align-items:center"><svg class="ico" style="width:13px;height:13px"><use href="#i-camera"/></svg>Capturar da tela <span class="kbd box">⌃⌥ C</span></span></div>
+</div>
+<div class="illus">Atalhos ilustrativos: os padrões ainda estão em aberto no PRD.</div>
+</div></div></div></div></div>
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> <b>Estado vazio do Histórico</b> (Estados comuns do PRD): uma frase que ensina o próximo passo e os três atalhos, no mesmo molde do Vocabulário vazio. A busca some enquanto não há traduções. Texto é cópia nova.</div>
+</div></div>
+</section>
+<section class="group" data-doan-frame="j5" data-doan-title="J5 · Estatísticas">
+<div class="group-head"><h2>J5 · Estatísticas</h2><p>Palavras salvas por semana, dias com revisão concluída e taxa de acerto: as métricas locais da seção Métricas de sucesso (alvos: 15 por semana, 5 de 7 dias, 85%). Sem requisito F · Fase 3. Dados ilustrativos em ambas.</p></div>
+<div class="pair"><div class="option">
+<div class="stage" data-doan-frame="j5-a" data-doan-title="Proposta A · Duas colunas + inspetor"><div class="win main"><div class="split"><aside class="sidebar" data-doan-id="j5a-sidebar"><div class="sb-top"><div class="lights"><i></i><i></i><i></i></div></div>
+<div class="sec">Estudo</div>
+<div class="side-item"><svg class="ico"><use href="#i-cards"/></svg>Revisão<span class="count">12</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-book"/></svg>Vocabulário<span class="count">248</span></div>
+<div class="side-item"><svg class="ico"><use href="#i-pencil"/></svg>Escrever</div>
+<div class="sec">Registro</div>
+<div class="side-item"><svg class="ico"><use href="#i-clock"/></svg>Histórico</div>
+<div class="side-item on"><svg class="ico"><use href="#i-chart"/></svg>Estatísticas</div></aside>
+<div class="content"><div class="tb" data-doan-id="j5a-toolbar"><div><div class="tt">Estatísticas</div><div class="ts">Calculadas só neste Mac</div></div><div class="spacer"></div><span class="popup" data-doan-id="j5a-range">Últimas 8 semanas</span><span class="popup" data-doan-id="j5a-lang">Inglês</span></div>
+<div class="stats-grid" data-doan-id="j5a-grid">
+<div class="chart-card" data-doan-id="j5a-c1"><h5>Palavras salvas por semana</h5><div class="cs">18 nesta semana · alvo 15</div><svg viewBox="0 0 345 184" data-doan-id="j5a-bars" preserveAspectRatio="xMinYMid meet"><line x1="26" x2="339" y1="162.0" y2="162.0" stroke="var(--separator-soft)" stroke-width="1"/><text x="20" y="165.5" font-size="10" fill="var(--label-3)" text-anchor="end">0</text><line x1="26" x2="339" y1="124.0" y2="124.0" stroke="var(--separator-soft)" stroke-width="1"/><text x="20" y="127.5" font-size="10" fill="var(--label-3)" text-anchor="end">5</text><line x1="26" x2="339" y1="86.0" y2="86.0" stroke="var(--separator-soft)" stroke-width="1"/><text x="20" y="89.5" font-size="10" fill="var(--label-3)" text-anchor="end">10</text><line x1="26" x2="339" y1="48.0" y2="48.0" stroke="var(--separator-soft)" stroke-width="1"/><text x="20" y="51.5" font-size="10" fill="var(--label-3)" text-anchor="end">15</text><line x1="26" x2="339" y1="10.0" y2="10.0" stroke="var(--separator-soft)" stroke-width="1"/><text x="20" y="13.5" font-size="10" fill="var(--label-3)" text-anchor="end">20</text><path d="M34.3,162 V74.8 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="45.3" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">27 out</text><path d="M72.9,162 V44.4 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="83.9" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">3 nov</text><path d="M111.6,162 V97.6 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="122.6" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">10 nov</text><path d="M150.2,162 V59.6 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="161.2" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">17 nov</text><path d="M188.8,162 V29.2 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="199.8" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">24 nov</text><path d="M227.4,162 V52.0 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="238.4" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">1 dez</text><path d="M266.1,162 V82.4 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="0.55"/><text x="277.1" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">8 dez</text><path d="M304.7,162 V29.2 q0,-4 4,-4 h14 q4,0 4,4 V162 z" fill="var(--accent)" fill-opacity="1"/><text x="315.7" y="177" font-size="9.5" fill="var(--label-3)" text-anchor="middle">15 dez</text><text x="315.7" y="19.2" font-size="11" font-weight="600" fill="var(--label)" text-anchor="middle">18</text><line x1="26" x2="339" y1="48.0" y2="48.0" stroke="var(--label-2)" stroke-width="1.2" stroke-dasharray="4 3"/><text x="30" y="44.0" font-size="10" fill="var(--label-2)">alvo 15</text></svg></div>
+<div class="chart-card" data-doan-id="j5a-c2"><h5>Dias com revisão concluída</h5><div class="cs">3 de 4 dias nesta semana até agora · alvo 5 de 7</div><svg viewBox="0 0 345 184" data-doan-id="j5a-cal" preserveAspectRatio="xMinYMid meet"><text x="20" y="17" font-size="10" fill="var(--label-3)" text-anchor="end">S</text><text x="20" y="36" font-size="10" fill="var(--label-3)" text-anchor="end">T</text><text x="20" y="55" font-size="10" fill="var(--label-3)" text-anchor="end">Q</text><text x="20" y="74" font-size="10" fill="var(--label-3)" text-anchor="end">Q</text><text x="20" y="93" font-size="10" fill="var(--label-3)" text-anchor="end">S</text><text x="20" y="112" font-size="10" fill="var(--label-3)" text-anchor="end">S</text><text x="20" y="131" font-size="10" fill="var(--label-3)" text-anchor="end">D</text><rect x="28" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="28" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="28" y="44" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="28" y="63" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="28" y="82" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="28" y="101" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="28" y="120" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="64" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="64" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="64" y="44" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="64" y="63" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="64" y="82" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="64" y="101" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="64" y="120" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><text x="71.5" y="151" font-size="10" fill="var(--label-3)" text-anchor="middle">3 nov</text><rect x="100" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="100" y="25" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="100" y="44" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="100" y="63" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="100" y="82" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="100" y="101" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="100" y="120" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="136" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="136" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="136" y="44" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="136" y="63" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="136" y="82" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="136" y="101" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="136" y="120" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><text x="143.5" y="151" font-size="10" fill="var(--label-3)" text-anchor="middle">17 nov</text><rect x="172" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="172" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="172" y="44" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="172" y="63" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="172" y="82" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="172" y="101" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="172" y="120" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="208" y="6" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="208" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="208" y="44" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="208" y="63" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="208" y="82" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="208" y="101" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="208" y="120" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><text x="215.5" y="151" font-size="10" fill="var(--label-3)" text-anchor="middle">1 dez</text><rect x="244" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="244" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="244" y="44" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="244" y="63" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="244" y="82" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="244" y="101" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="244" y="120" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="280" y="6" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="280" y="25" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="280" y="44" width="15" height="15" rx="3.5" fill="var(--accent)"/><rect x="280" y="63" width="15" height="15" rx="3.5" fill="var(--bg-fill)"/><rect x="280" y="82" width="15" height="15" rx="3.5" fill="none" stroke="var(--separator)" stroke-dasharray="2 2"/><rect x="280" y="101" width="15" height="15" rx="3.5" fill="none" stroke="var(--separator)" stroke-dasharray="2 2"/><rect x="280" y="120" width="15" height="15" rx="3.5" fill="none" stroke="var(--separator)" stroke-dasharray="2 2"/><text x="287.5" y="151" font-size="10" fill="var(--label-3)" text-anchor="middle">15 dez</text><rect x="28" y="165" width="11" height="11" rx="3" fill="var(--accent)"/><text x="44" y="174" font-size="10.5" fill="var(--label-2)">revisão concluída</text><rect x="148" y="165" width="11" height="11" rx="3" fill="var(--bg-fill)"/><text x="164" y="174" font-size="10.5" fill="var(--label-2)">sem revisão</text><rect x="248" y="165" width="11" height="11" rx="3" fill="none" stroke="var(--separator)" stroke-dasharray="2 2"/><text x="264" y="174" font-size="10.5" fill="var(--label-2)">a vir</text></svg></div>
+<div class="chart-card wide" data-doan-id="j5a-c3"><h5>Taxa de acerto nas revisões</h5><div class="cs">87% nesta semana · alvo 85% · “bom” e “fácil” contam como acerto</div><svg viewBox="0 0 720 170" data-doan-id="j5a-line" preserveAspectRatio="xMinYMid meet"><line x1="34" x2="710" y1="148.0" y2="148.0" stroke="var(--separator-soft)"/><text x="28" y="151.5" font-size="10" fill="var(--label-3)" text-anchor="end">70%</text><line x1="34" x2="710" y1="120.8" y2="120.8" stroke="var(--separator-soft)"/><text x="28" y="124.3" font-size="10" fill="var(--label-3)" text-anchor="end">75%</text><line x1="34" x2="710" y1="93.6" y2="93.6" stroke="var(--separator-soft)"/><text x="28" y="97.1" font-size="10" fill="var(--label-3)" text-anchor="end">80%</text><line x1="34" x2="710" y1="66.4" y2="66.4" stroke="var(--separator-soft)"/><text x="28" y="69.9" font-size="10" fill="var(--label-3)" text-anchor="end">85%</text><line x1="34" x2="710" y1="39.2" y2="39.2" stroke="var(--separator-soft)"/><text x="28" y="42.7" font-size="10" fill="var(--label-3)" text-anchor="end">90%</text><line x1="34" x2="710" y1="12.0" y2="12.0" stroke="var(--separator-soft)"/><text x="28" y="15.5" font-size="10" fill="var(--label-3)" text-anchor="end">95%</text><line x1="34" x2="710" y1="66.4" y2="66.4" stroke="var(--label-2)" stroke-width="1.2" stroke-dasharray="4 3"/><text x="708" y="79.4" font-size="10" fill="var(--label-2)" text-anchor="end">alvo 85%</text><path d="M34.0,104.5 L127.7,88.2 L221.4,93.6 L315.1,71.8 L408.9,77.3 L502.6,61.0 L596.3,66.4 L690.0,55.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="34.0" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">27 out</text><text x="127.7" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">3 nov</text><text x="221.4" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">10 nov</text><text x="315.1" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">17 nov</text><text x="408.9" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">24 nov</text><text x="502.6" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">1 dez</text><text x="596.3" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">8 dez</text><text x="690.0" y="163" font-size="9.5" fill="var(--label-3)" text-anchor="middle">15 dez</text><circle cx="690.0" cy="55.5" r="4.5" fill="var(--accent)" stroke="var(--bg-window)" stroke-width="2"/><text x="682.0" y="46.5" font-size="11" font-weight="600" fill="var(--label)" text-anchor="end">87%</text></svg></div>
+</div></div></div></div></div>
+
+<div class="note"><span class="badge-approved">Aprovada · não está no código</span> Painel de três gráficos com o alvo como linha tracejada e o valor atual rotulado; período em menu. Omitido: tooltip ao passar o mouse, estado vazio (primeira semana) e visão em tabela para VoiceOver. Dados ilustrativos.</div>
+</div></div>
+</section>
+</main>
+</body></html>
