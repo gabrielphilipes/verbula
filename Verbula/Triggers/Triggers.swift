@@ -23,6 +23,7 @@ final class Triggers {
     /// The last app active before Verbula, for the J4-empty "Traduzir a seleção" (Q21).
     private var activations = ActivationHistory(ownPID: ProcessInfo.processInfo.processIdentifier)
     private var activationObservers: [NSObjectProtocol] = []
+    private var servicesProvider: ServicesProvider?
 
     private static let logger = Logger(subsystem: "io.github.gabrielphilipes.verbula", category: "capture")
 
@@ -69,6 +70,24 @@ final class Triggers {
             }
             recognizer.warmUp(pair: pair)
         }
+    }
+
+    /// Services › "Traduzir com Verbula" (door 2, criteria 12-14): the provider of the `NSServices`
+    /// entry in `Config/Info.plist`, and the activations that tell which app the text came from.
+    func registerServices() {
+        let provider = ServicesProvider { [weak self] text in self?.translateFromService(text) }
+        servicesProvider = provider
+        NSApp.servicesProvider = provider
+        NSUpdateDynamicServices()
+    }
+
+    /// Criterion 12: P1 with the text, origin `selection`, no Accessibility needed.
+    private func translateFromService(_ text: String) {
+        let previous = activations.previousApp { pid in
+            NSRunningApplication(processIdentifier: pid).map { !$0.isTerminated } ?? false
+        }
+        let source = RecordSource(origin: .selection, appName: previous?.name)
+        panel.showFromService(text: text, source: source)
     }
 
     /// ⌃⌥T and P0 "Traduzir…": P1 as in phase 1a.
@@ -156,9 +175,7 @@ final class Triggers {
     }
 
     private func observeActivations() {
-        if let app = NSWorkspace.shared.frontmostApplication {
-            activations.activated(SourceApp(pid: app.processIdentifier, name: app.localizedName))
-        }
+        // No seed at launch: when Services opens Verbula, no app before it is known (criterion 12).
         let center = NSWorkspace.shared.notificationCenter
         activationObservers.append(center.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -193,5 +210,26 @@ final class CaptureAvailability {
     fileprivate func set(_ value: Bool) {
         isAvailable = value
         onChange?(value)
+    }
+}
+
+/// Receives `translateSelection:userData:error:` from the Services menu (door 2). The text comes on
+/// the service pasteboard, so no Accessibility and no ⌘C are involved.
+@MainActor
+private final class ServicesProvider: NSObject {
+    private let onText: (String) -> Void
+
+    init(onText: @escaping (String) -> Void) {
+        self.onText = onText
+    }
+
+    @objc(translateSelection:userData:error:)
+    func translateSelection(
+        _ pasteboard: NSPasteboard,
+        userData: String?,
+        error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        // `.string` is `public.utf8-plain-text`, the entry's only send type.
+        onText(pasteboard.string(forType: .string) ?? "")
     }
 }

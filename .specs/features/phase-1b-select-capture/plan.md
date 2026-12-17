@@ -122,7 +122,7 @@ None - nothing consumed outside: a entrada no menu Serviços não devolve nada a
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Dependência `KeyboardShortcuts` e nomes dos atalhos (AD-015) | Pacote `https://github.com/sindresorhus/KeyboardShortcuts` com regra `.exact("3.1.0")` no alvo do app; `extension KeyboardShortcuts.Name { static let openPanel = Self("openPanel", initial: .init(.t, modifiers: [.control, .option])); static let translateSelection = Self("translateSelection", initial: .init(.s, modifiers: [.control, .option])); static let captureScreen = Self("captureScreen", initial: .init(.c, modifiers: [.control, .option])) }` | Ficar no Carbon: o gravador de atalho e a persistência seriam escritos à mão (Q10). Renomear uma chave depois apaga o atalho que o autor escolheu |
-| 2. Entrada no menu Serviços | `Info.plist` do alvo `Verbula`: `NSServices = [{ NSMenuItem = { default = "Traduzir com Verbula" }; NSMessage = "translateSelection"; NSPortName = "Verbula"; NSSendTypes = ["public.utf8-plain-text"]; NSRequiredContext = {} }]` | Título ou mensagem que mudem depois: o atalho que o usuário der ao serviço em Ajustes do Sistema › Teclado se perde |
+| 2. Entrada no menu Serviços | `Config/Info.plist` do alvo `Verbula` (AD-030, mesclado ao Info.plist gerado; D1: "Verbula Dev" no Debug, "Verbula" no Release): `NSServices = [{ NSMenuItem = { default = "Traduzir com Verbula" }; NSMessage = "translateSelection"; NSPortName = "$(PRODUCT_NAME)"; NSSendTypes = ["public.utf8-plain-text"]; NSRequiredContext = {} }]` | Título ou mensagem que mudem depois: o atalho que o usuário der ao serviço em Ajustes do Sistema › Teclado se perde |
 
 - Nothing else in this change is hard to reverse
 

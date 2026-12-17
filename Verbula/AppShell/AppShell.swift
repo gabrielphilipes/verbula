@@ -76,6 +76,7 @@ final class AppShell {
         statusItem.install()
         triggers.registerShortcuts()
         triggers.prepareCapture()
+        triggers.registerServices()
     }
 
     /// Doors 5 and 6: explicit store URL per build (never SwiftData's default). If the store cannot
