@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import Carbon.HIToolbox
 import Probes
 import SwiftUI
@@ -80,6 +81,32 @@ final class HostModel {
         prepareConfig = .init(source: d.source.language, target: d.target.language)
     }
 
+    /// S2, criterion 6: run `screencapture -i` and record exit code and resulting file.
+    /// The image goes to a temporary file and is deleted right away (Must never: no personal capture in the repo).
+    func runScreencapture() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("verbula-spike-\(UUID().uuidString).png")
+        let start = ContinuousClock.now
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        process.arguments = ["-i", "-x", url.path]
+        process.terminationHandler = { p in
+            let code = p.terminationStatus
+            Task { @MainActor in
+                let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+                let size = (attrs?[.size] as? Int) ?? 0
+                var dims = ""
+                if let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                   let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] {
+                    dims = " \(props[kCGImagePropertyPixelWidth] ?? "?")x\(props[kCGImagePropertyPixelHeight] ?? "?") px"
+                }
+                let preflight = CGPreflightScreenCaptureAccess()
+                self.append("screencapture -i: saída \(code), arquivo \(size > 0 ? "\(size) bytes\(dims)" : "não criado"), Gravação de Tela concedida: \(preflight), \(milliseconds(since: start)) ms")
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        do { try process.run() } catch { append("screencapture -i: não executou - \(error)") }
+    }
+
     /// (c): fired by the global shortcut, whatever window state.
     func shortcutFired() {
         let windowOpen = NSApp.windows.contains { $0.isVisible && $0.title == "TranslationHost" }
@@ -110,6 +137,11 @@ struct HostView: View {
                 Button("(a) .translationTask() na janela") { model.runWindowPath() }
                 Button("(b) sem view") { Task { await model.runViewless(label: "(b)") } }
                 Button("(c) host oculto") { model.runHidden() }
+            }
+            HStack {
+                Button("S2: screencapture -i") { model.runScreencapture() }
+                Text("Teste: marcar uma área; apertar Esc; e com a Gravação de Tela negada.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Text("(c) com a janela fechada: feche esta janela e pressione ⌃⌥T. O resultado aparece aqui ao reabrir pelo menu da barra.")
                 .font(.caption).foregroundStyle(.secondary)
