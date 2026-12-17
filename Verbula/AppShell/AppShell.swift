@@ -20,6 +20,7 @@ final class AppShell {
     /// P1 translation should be kept - P1 closing, the copy action, app quit / session end.
     let historyRecorder: HistoryRecorder
     private let mainWindow: MainWindowController
+    private let settings: SettingsWindowController
 
     init() {
         let provider = AppleTranslationProvider()
@@ -44,6 +45,7 @@ final class AppShell {
         }
         panel.onFieldWritesPasteboard = { triggers.pasteboardWrittenOrPanelClosed() }
         panel.onSourceChanged = { recorder.source = $0 }
+        let settings = SettingsWindowController(gate: gate, system: SystemPermissions())
         let mainWindow = MainWindowController(store: history, pair: .phase1a, onTranslate: { triggers.openPanel() })
         self.provider = provider
         self.controller = controller
@@ -51,11 +53,18 @@ final class AppShell {
         self.history = history
         self.historyRecorder = recorder
         self.mainWindow = mainWindow
+        self.settings = settings
         self.triggers = triggers
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
-            onHistory: { mainWindow.showHistory() }
+            onHistory: { mainWindow.showHistory() },
+            onSettings: { settings.show() }
         )
+    }
+
+    /// P0 "Ajustes…" and ⌘, (criterion 29).
+    func showSettings() {
+        settings.show()
     }
 
     func start() {

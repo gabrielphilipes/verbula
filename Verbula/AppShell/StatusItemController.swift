@@ -6,11 +6,13 @@ import Capabilities
 final class StatusItemController: NSObject {
     private let onTranslate: () -> Void
     private let onHistory: () -> Void
+    private let onSettings: () -> Void
     private var item: NSStatusItem?
 
-    init(onTranslate: @escaping () -> Void, onHistory: @escaping () -> Void) {
+    init(onTranslate: @escaping () -> Void, onHistory: @escaping () -> Void, onSettings: @escaping () -> Void) {
         self.onTranslate = onTranslate
         self.onHistory = onHistory
+        self.onSettings = onSettings
     }
 
     func install() {
@@ -29,7 +31,8 @@ final class StatusItemController: NSObject {
             pair: .phase1a,
             target: self,
             translate: #selector(translate(_:)),
-            history: #selector(showHistory(_:))
+            history: #selector(showHistory(_:)),
+            settings: #selector(showSettings(_:))
         )
     }
 
@@ -39,6 +42,10 @@ final class StatusItemController: NSObject {
 
     @objc private func showHistory(_ sender: Any?) {
         onHistory()
+    }
+
+    @objc private func showSettings(_ sender: Any?) {
+        onSettings()
     }
 
     /// Canvas P0 `.mb-glyph`: serif ("New York"), bold, 14 pt.

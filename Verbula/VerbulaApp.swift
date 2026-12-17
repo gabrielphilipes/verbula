@@ -9,6 +9,14 @@ struct VerbulaApp: App {
     var body: some Scene {
         // No window at launch. The main window (J4) is an AppKit window opened from P0.
         Settings { EmptyView() }
+            .commands {
+                // ⌘, opens Verbula's own settings window on Atalhos (criterion 29), not the empty
+                // SwiftUI scene.
+                CommandGroup(replacing: .appSettings) {
+                    Button(String(localized: "Ajustes…")) { appDelegate.showSettings() }
+                        .keyboardShortcut(",", modifiers: .command)
+                }
+            }
     }
 }
 
@@ -31,6 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Criterion 39: "Sair do Verbula" (⌘Q) or the session ending with a translation on screen.
     func applicationWillTerminate(_ notification: Notification) {
         recordHistory()
+    }
+
+    func showSettings() {
+        shell?.showSettings()
     }
 
     private func recordHistory() {
