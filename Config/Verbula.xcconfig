@@ -16,3 +16,7 @@ CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
 
 #include? "Local.xcconfig"
+
+// Door 2 (plan 1b, D1): the NSServices entry, which has no INFOPLIST_KEY_* form. The generated
+// Info.plist (GENERATE_INFOPLIST_FILE = YES) is merged with this file.
+INFOPLIST_FILE = Config/Info.plist

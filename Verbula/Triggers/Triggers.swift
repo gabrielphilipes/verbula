@@ -12,6 +12,9 @@ final class Triggers {
     private let gate: PermissionGate
     private let prompts: PermissionPromptController
     private let selection: SelectionReader
+    /// Services' source app: the last app active before Verbula (criterion 12).
+    private var lastOtherApp = LastOtherApp(ownPID: NSRunningApplication.current.processIdentifier)
+    private var servicesProvider: ServicesProvider?
 
     init(panel: PanelController, gate: PermissionGate, prompts: PermissionPromptController) {
         self.panel = panel
@@ -36,6 +39,29 @@ final class Triggers {
         KeyboardShortcuts.onKeyDown(for: .captureScreen) { [weak self] in
             MainActor.assumeIsolated { self?.captureScreen() }
         }
+    }
+
+    /// Services › "Traduzir com Verbula" (door 2, criteria 12-14): the provider of the `NSServices`
+    /// entry in `Config/Info.plist`, and the activations that tell which app the text came from.
+    func registerServices() {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let running = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let running else { return }
+            let app = SourceApp(pid: running.processIdentifier, name: running.localizedName)
+            MainActor.assumeIsolated { self?.lastOtherApp.didActivate(app) }
+        }
+        let provider = ServicesProvider { [weak self] text in self?.translateFromService(text) }
+        servicesProvider = provider
+        NSApp.servicesProvider = provider
+        NSUpdateDynamicServices()
+    }
+
+    /// Criterion 12: P1 with the text, origin `selection`, no Accessibility needed.
+    private func translateFromService(_ text: String) {
+        let source = RecordSource(origin: .selection, appName: lastOtherApp.app?.name)
+        panel.showFromService(text: text, source: source)
     }
 
     /// ⌃⌥T and P0 "Traduzir…": P1 as in phase 1a.
@@ -76,5 +102,26 @@ final class Triggers {
     /// D3: Verbula wrote to the pasteboard or P1 closed, so a late copy must not be undone any more.
     func pasteboardWrittenOrPanelClosed() {
         selection.stopObserving()
+    }
+}
+
+/// Receives `translateSelection:userData:error:` from the Services menu (door 2). The text comes on
+/// the service pasteboard, so no Accessibility and no ⌘C are involved.
+@MainActor
+private final class ServicesProvider: NSObject {
+    private let onText: (String) -> Void
+
+    init(onText: @escaping (String) -> Void) {
+        self.onText = onText
+    }
+
+    @objc(translateSelection:userData:error:)
+    func translateSelection(
+        _ pasteboard: NSPasteboard,
+        userData: String?,
+        error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        // `.string` is `public.utf8-plain-text`, the entry's only send type.
+        onText(pasteboard.string(forType: .string) ?? "")
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import Capture
 import SwiftUI
 import Translate
 
@@ -19,6 +20,8 @@ final class PanelController {
     private let outsideClicks = OutsideClickMonitor()
     /// The app that was active when P1 opened; gets the focus back if Verbula became active (criterion 13).
     private var previousApp: NSRunningApplication?
+    /// Services filled P1 and activated Verbula: closing hides the app (1b criterion 13).
+    private var openedByService = false
     /// Called when P1 is about to close, while it still shows its translation (criterion 21).
     var onWillClose: (() -> Void)?
     /// Called after a successful copy, so the copied translation is recorded (criterion 21).
@@ -65,7 +68,20 @@ final class PanelController {
         onSourceChanged?(source)
     }
 
+    /// Services › "Traduzir com Verbula" (1b criteria 12, 13). Services already made Verbula the
+    /// active app, so closing P1 hands the activation back with `NSApp.hide(nil)`.
+    func showFromService(text: String, source: RecordSource) {
+        openedByService = true
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            show()
+        } else {
+            show(text: text, source: source)
+        }
+    }
+
     private func open() {
+        // A Services close hid the app; the panel of a hidden app would not appear.
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         let frontmost = NSWorkspace.shared.frontmostApplication
         previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
 
@@ -90,11 +106,22 @@ final class PanelController {
         provider.cancelPending()
         panel.orderOut(nil)
         panel.contentView = NSView()
-        // A system prompt (model download) may have activated Verbula; hand the focus back.
-        if NSApp.isActive, let previousApp, !previousApp.isTerminated {
-            previousApp.activate(from: .current, options: [])
+        // Services activated Verbula (1b criterion 13), or a system prompt (model download) did;
+        // hand the focus back.
+        let previous = previousApp.flatMap { $0.isTerminated ? nil : $0 }
+        let focus = PanelCloseFocus.decide(
+            openedByService: openedByService,
+            appIsActive: NSApp.isActive,
+            otherWindowVisible: NSApp.windows.contains { $0 !== panel && $0.isVisible && $0.canBecomeMain },
+            hasPreviousApp: previous != nil
+        )
+        switch focus {
+        case .hideApp: NSApp.hide(nil)
+        case .activatePrevious: previous?.activate(from: .current, options: [])
+        case .keep: break
         }
         previousApp = nil
+        openedByService = false
     }
 
     /// "Copiar tradução" and the copy icon: copy and keep P1 open (criterion 12).
