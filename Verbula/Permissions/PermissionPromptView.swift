@@ -33,8 +33,9 @@ struct PermissionPromptView: View {
             Rectangle()
                 .fill(Color.primary.opacity(0.075))
                 .frame(height: 1)
+            // The push buttons draw 2 pt beyond their layout frame, so 14 pt leaves the drawn 12 pt.
             actions
-                .padding(.vertical, 12)
+                .padding(.vertical, 14)
                 .padding(.horizontal, 18)
         }
         .frame(width: Self.width)
@@ -130,7 +131,7 @@ struct PermissionPromptCopy {
     let reason: Text
     let returnStep: Text
     let settingsSection: String
-    let settingsIcon: SettingsIcon
+    let settingsIcon: PanelIcon.Symbol
     let privacy: Text
     let deniedTitle: Text
     let deniedEnableStep: Text
@@ -144,7 +145,8 @@ struct PermissionPromptCopy {
             reason = Text("O macOS só deixa o Verbula ler a seleção com a permissão de Acessibilidade.")
             returnStep = Text("Volte e use o atalho de novo")
             settingsSection = String(localized: "Acessibilidade")
-            settingsIcon = .symbol("accessibility")
+            // `#i-access`: a standing figure, drawn (the SF Symbols draw it circled or filled).
+            settingsIcon = .access
             privacy = Text("Nenhum texto sai deste Mac")
             deniedTitle = Text("A seleção ainda não está liberada")
             deniedEnableStep = Text("Ative **Verbula** em Privacidade e Segurança › Acessibilidade")
@@ -212,28 +214,15 @@ private struct StepRow: View {
     }
 }
 
-/// The icon of the System Settings section drawn in P5.
-enum SettingsIcon {
-    case symbol(String)
-    case record
-}
-
 /// `.sys-mock`: a simplified drawing of the System Settings list, not a real control.
 private struct SystemSettingsMock: View {
     let title: String
-    let icon: SettingsIcon
+    let icon: PanelIcon.Symbol
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                switch icon {
-                case .symbol(let name):
-                    Image(systemName: name)
-                        .font(.system(size: 12))
-                        .frame(width: 13, height: 13)
-                case .record:
-                    PanelIcon(symbol: .record, size: 13)
-                }
+                PanelIcon(symbol: icon, size: 13)
                 Text(title)
                     .fontWeight(.semibold)
                 Spacer(minLength: 0)

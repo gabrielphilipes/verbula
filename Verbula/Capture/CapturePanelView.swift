@@ -308,7 +308,7 @@ struct CapturePanelView: View {
             }
             .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .background(Color.orangeTint, in: RoundedRectangle(cornerRadius: 8))
 
             Text("O download é feito pelo fluxo do sistema; a captura continua no painel.")
                 .font(.system(size: 11.5))

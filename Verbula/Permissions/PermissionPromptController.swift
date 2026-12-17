@@ -31,6 +31,9 @@ final class PermissionPromptController: NSObject, NSWindowDelegate {
             onDismiss: { [weak self] in self?.close() },
             onOpenSystemSettings: { [weak self] in self?.openSystemSettings(for: permission) }
         ))
+        // The view pads for the transparent title bar itself; without this the fitting size counts
+        // the title bar twice and leaves an empty band below the buttons.
+        hosting.safeAreaRegions = []
         window.contentView = hosting
         window.setContentSize(hosting.fittingSize)
         window.center()

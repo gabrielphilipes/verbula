@@ -43,12 +43,16 @@ public struct OCRResult: Sendable, Equatable {
 
 /// Turns Vision's lines into the text the P4 shows and translates.
 ///
-/// - Reading order: rows top to bottom; lines whose vertical extents overlap by at least half the
-///   shorter one are the same row, read left to right.
+/// - Reading order: side-by-side columns are read one after the other, left to right. A column is a
+///   group of lines with an empty vertical strip on each side that holds more than one row, so a
+///   single line split in several pieces is not a column. Inside a column (or with no columns), rows
+///   go top to bottom; lines whose vertical extents overlap by at least half the shorter one are the
+///   same row, read left to right.
 /// - Lines of one paragraph join with a space, so a sentence broken across lines translates as one
 ///   sentence; after a letter followed by "-" the next line joins with no space ("well-" + "known").
 ///   Between two characters of a script without spaces (Han, Hiragana, Katakana) no space is added.
-/// - A vertical gap wider than 0.75 of the line height starts a new paragraph, separated by "\n".
+/// - A vertical gap wider than 0.75 of the line height starts a new paragraph, separated by "\n", and so
+///   does going back up to the top of the next column.
 /// - Blank lines are dropped and every line is trimmed.
 public enum OCRTextAssembly {
     /// Fraction of the line height a vertical gap must exceed to start a new paragraph.
@@ -56,6 +60,33 @@ public enum OCRTextAssembly {
 
     public static func readingOrder(_ lines: [OCRLine]) -> [OCRLine] {
         let kept = lines.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let columns = columns(kept)
+        guard columns.count > 1 else { return rowOrder(kept) }
+        return columns.flatMap(readingOrder)
+    }
+
+    /// Splits at every empty vertical strip; returns one group when that does not give columns that
+    /// each hold more than one row.
+    private static func columns(_ lines: [OCRLine]) -> [[OCRLine]] {
+        let byLeft = lines.enumerated().sorted { lhs, rhs in
+            if lhs.element.box.minX != rhs.element.box.minX { return lhs.element.box.minX < rhs.element.box.minX }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
+        var groups: [[OCRLine]] = []
+        var right = -CGFloat.infinity
+        for line in byLeft {
+            if line.box.minX > right {
+                groups.append([line])
+            } else {
+                groups[groups.count - 1].append(line)
+            }
+            right = max(right, line.box.maxX)
+        }
+        let allColumns = groups.allSatisfy { group in group.contains { !sameRow(group[0], $0) } }
+        return groups.count > 1 && allColumns ? groups : [lines]
+    }
+
+    private static func rowOrder(_ kept: [OCRLine]) -> [OCRLine] {
         // Vision's order is the tie-breaker, so equal boxes keep it.
         let byTop = kept.enumerated().sorted { lhs, rhs in
             if lhs.element.box.maxY != rhs.element.box.maxY { return lhs.element.box.maxY > rhs.element.box.maxY }
@@ -104,9 +135,11 @@ public enum OCRTextAssembly {
     }
 
     /// A new paragraph when the next line sits lower than the previous one by a gap wider than
-    /// `paragraphGap` of the line height. Lines on the same row never break.
+    /// `paragraphGap` of the line height, or when it sits above it (the top of the next column). Lines
+    /// on the same row never break.
     private static func startsParagraph(after previous: OCRLine, _ line: OCRLine) -> Bool {
         guard !sameRow(previous, line) else { return false }
+        if line.box.minY > previous.box.maxY { return true } // back up: the next column
         let gap = previous.box.minY - line.box.maxY
         let height = min(previous.box.height, line.box.height)
         return gap > paragraphGap * height

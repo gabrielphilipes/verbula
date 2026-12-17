@@ -32,6 +32,38 @@ struct CaptureTextAssemblyTests {
         #expect(result.text == "left right below")
     }
 
+    @Test func sideBySideColumnsAreReadOneAfterTheOther() {
+        // The review probe: two columns with their rows at the same heights.
+        let result = OCRResult(lines: [
+            line("The rollout was", row: 0, x: 0.05, width: 0.4),
+            line("Prices rose in", row: 0, x: 0.55, width: 0.4),
+            line("delayed by a week.", row: 1, x: 0.05, width: 0.4),
+            line("every region.", row: 1, x: 0.55, width: 0.4),
+        ])
+        #expect(result.lines.map(\.text) == ["The rollout was", "delayed by a week.", "Prices rose in", "every region."])
+        #expect(result.text == "The rollout was delayed by a week.\nPrices rose in every region.")
+    }
+
+    @Test func oneLineSplitInPiecesStillReadsLeftToRight() {
+        // Pieces on one baseline with gaps between them are not columns.
+        let result = OCRResult(lines: [
+            line("was delayed", row: 0, x: 0.4, width: 0.25),
+            line("The rollout", row: 0, x: 0.05, width: 0.3),
+            line("by a week.", row: 0, x: 0.7, width: 0.25),
+        ])
+        #expect(result.text == "The rollout was delayed by a week.")
+    }
+
+    @Test func aShortLastLineDoesNotMakeAColumn() {
+        // The gap after "The rollout" is empty on both rows, but the right piece holds one row only.
+        let result = OCRResult(lines: [
+            line("The rollout", row: 0, x: 0.05, width: 0.3),
+            line("was delayed", row: 0, x: 0.4, width: 0.4),
+            line("again.", row: 1, x: 0.05, width: 0.1),
+        ])
+        #expect(result.text == "The rollout was delayed again.")
+    }
+
     @Test func slightlyTiltedLinesStillShareARow() {
         // A box a third of a line lower still overlaps more than half: same row.
         let left = OCRLine(text: "left", box: CGRect(x: 0.05, y: 0.50, width: 0.3, height: 0.06))

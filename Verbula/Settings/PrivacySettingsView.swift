@@ -96,8 +96,12 @@ private struct PermissionRow: View {
                     .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
                     .accessibilityHidden(true)
             } else {
-                Button(String(localized: "Abrir Ajustes do Sistema")) { model.open(permission) }
-                    .accessibilityHint(String(localized: "Abre a lista de \(permission.settingsTitle) em Privacidade e Segurança"))
+                Button { model.open(permission) } label: {
+                    // Canvas `.btn`: 12 pt each side (172 pt here), so the description wraps as drawn.
+                    Text("Abrir Ajustes do Sistema")
+                        .padding(.horizontal, 3)
+                }
+                .accessibilityHint(String(localized: "Abre a lista de \(permission.settingsTitle) em Privacidade e Segurança"))
             }
         }
         .settingsRowPadding()

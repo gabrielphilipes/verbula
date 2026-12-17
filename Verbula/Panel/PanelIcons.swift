@@ -3,8 +3,9 @@ import SwiftUI
 /// Icons P1, P4 and P5 draw from the canvas symbols (`.doan/canvases/2-panels.html`) because no SF
 /// Symbol matches them: `#i-swap` (top arrow right, bottom arrow left, half heads), `#i-copy` (two
 /// overlapping rounded squares), `#i-capture` (viewfinder corners with two text lines), `#i-arrow`
-/// and `#i-record` (a monitor with a filled dot). Paths are the canvas ones in its 16 x 16 view box,
-/// stroked 1.3; the dot of `#i-record` is filled.
+/// `#i-record` (a monitor with a filled dot) and `#i-access` (a standing figure, arms open; the SF
+/// Symbols draw it circled or filled). Paths are the canvas ones in its 16 x 16 view box, stroked 1.3
+/// (`#i-access` 1.4); the dot of `#i-record` and the head of `#i-access` are filled.
 struct PanelIcon: View {
     enum Symbol {
         case swap
@@ -12,6 +13,7 @@ struct PanelIcon: View {
         case capture
         case arrow
         case record
+        case access
     }
 
     let symbol: Symbol
@@ -19,13 +21,18 @@ struct PanelIcon: View {
 
     var body: some View {
         PanelIconShape(symbol: symbol)
-            .stroke(style: StrokeStyle(lineWidth: 1.3 * size / 16, lineCap: .round, lineJoin: .round))
+            .stroke(style: StrokeStyle(lineWidth: (symbol == .access ? 1.4 : 1.3) * size / 16, lineCap: .round, lineJoin: .round))
             .overlay {
                 if symbol == .record {
                     // <circle cx="8" cy="7.3" r="1.9" fill="currentColor"/>
                     Circle()
                         .frame(width: 3.8 * size / 16, height: 3.8 * size / 16)
                         .position(x: 8 * size / 16, y: 7.3 * size / 16)
+                } else if symbol == .access {
+                    // <circle cx="8" cy="3.2" r="1.4" fill="currentColor"/>
+                    Circle()
+                        .frame(width: 2.8 * size / 16, height: 2.8 * size / 16)
+                        .position(x: 8 * size / 16, y: 3.2 * size / 16)
                 }
             }
             .frame(width: size, height: size)
@@ -89,6 +96,17 @@ private struct PanelIconShape: Shape {
             path.addRoundedRect(in: CGRect(x: 1.8, y: 3, width: 12.4, height: 8.6), cornerSize: CGSize(width: 1.4, height: 1.4))
             path.move(to: CGPoint(x: 5.5, y: 14))
             path.addLine(to: CGPoint(x: 10.5, y: 14))
+        case .access:
+            // M3 5.8c1.7.5 3.3.7 5 .7s3.3-.2 5-.7 M8 6.5v3.2 M8 9.7l-2.2 4.3 M8 9.7l2.2 4.3 (the head is
+            // the overlay of `PanelIcon`)
+            path.move(to: CGPoint(x: 3, y: 5.8))
+            path.addCurve(to: CGPoint(x: 8, y: 6.5), control1: CGPoint(x: 4.7, y: 6.3), control2: CGPoint(x: 6.3, y: 6.5))
+            path.addCurve(to: CGPoint(x: 13, y: 5.8), control1: CGPoint(x: 9.7, y: 6.5), control2: CGPoint(x: 11.3, y: 6.3))
+            path.move(to: CGPoint(x: 8, y: 6.5))
+            path.addLine(to: CGPoint(x: 8, y: 9.7))
+            path.addLine(to: CGPoint(x: 5.8, y: 14))
+            path.move(to: CGPoint(x: 8, y: 9.7))
+            path.addLine(to: CGPoint(x: 10.2, y: 14))
         }
         let scale = min(rect.width, rect.height) / 16
         return path.applying(CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: rect.minX / scale, y: rect.minY / scale))
