@@ -20,6 +20,8 @@ Canvases can be added, split or renamed at any time. Do not rely on a fixed list
 
 ## Product summary (from the PRD)
 
+The full product requirements document is [`PRD.md`](PRD.md) (in Portuguese). Read it for requirements, screens, phases, risks and decisions.
+
 Verbula is a native, open-source (GPL-3.0) macOS app in SwiftUI that translates text and turns each translation into study material. The user translates what they are reading (typed, selected or captured from the screen), opens details for any word, saves what they want to learn and reviews it later with spaced repetition. Everything runs on-device with Apple APIs: no API keys, no accounts, no servers. It works with any language pair the system supports.
 
 The core loop is **translate → understand → save → review → write**.
