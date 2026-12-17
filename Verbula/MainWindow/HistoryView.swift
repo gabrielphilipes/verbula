@@ -31,6 +31,7 @@ struct HistoryView: View {
                     Group {
                         if let selected {
                             HistoryDetailView(entry: selected, speaker: speaker)
+                                .onChange(of: selected.id) { _, _ in speaker.stop() }
                         } else {
                             Color.clear
                         }
@@ -43,36 +44,13 @@ struct HistoryView: View {
         .navigationTitle(String(localized: "Histórico"))
         .navigationSubtitle(HistoryFormatting.count(all.count))
         .toolbar {
-            // One item with both buttons: the canvas draws two separate bordered buttons with a
-            // gap, which toolbar items do not leave. With nothing selected the item stays as an empty
-            // placeholder: a window toolbar with no items collapses to a 28 pt title bar, and
-            // `j4-vazio` keeps the 52 pt toolbar with the title and the count.
+            // Copy and listen live in each block of the detail (user request after the manual
+            // test). The empty item keeps the 52 pt toolbar with the title and the count: a window
+            // toolbar with no items collapses to a 28 pt title bar.
             ToolbarItem(placement: .primaryAction) {
-                if let selected {
-                    HStack(spacing: 10) {
-                        Button {
-                            copy(selected)
-                        } label: {
-                            Label(String(localized: "Copiar"), systemImage: "doc.on.doc")
-                                // Icon and text, as the `j4-b` toolbar draws them (icon-only otherwise).
-                                .labelStyle(.titleAndIcon)
-                        }
-                        .help(String(localized: "Copiar a tradução"))
-
-                        Button {
-                            speaker.toggle(HistoryFormatting.studyText(of: selected, pair: pair), language: pair.study)
-                        } label: {
-                            Label(String(localized: "Ouvir"), systemImage: "speaker.wave.2")
-                                .labelStyle(.titleAndIcon)
-                        }
-                        .help(String(localized: "Ouvir o texto em \(LanguageNames.lowercased(pair.study))"))
-                    }
-                    .buttonStyle(.bordered)
-                } else {
-                    Color.clear
-                        .frame(width: 1, height: 1)
-                        .accessibilityHidden(true)
-                }
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityHidden(true)
             }
         }
         .onAppear { selectFirstIfNeeded(in: results) }
@@ -165,12 +143,6 @@ struct HistoryView: View {
     private func selectFirstIfNeeded(in results: [HistoryEntry]) {
         guard !results.contains(where: { $0.id == selection }) else { return }
         selection = results.first?.id
-    }
-
-    private func copy(_ entry: HistoryEntry) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(entry.translatedText, forType: .string)
     }
 }
 

@@ -8,6 +8,8 @@ import Translate
 struct HistoryDetailView: View {
     let entry: HistoryEntry
     let speaker: HistorySpeaker
+    /// Block whose "Copiar" shows "Copiado" for a moment after a click.
+    @State private var copiedKey: String?
 
     var body: some View {
         let direction = entry.direction
@@ -73,39 +75,62 @@ struct HistoryDetailView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            headerIcon(label: copyLabel) {
+            let copyKey = "\(entry.id)-\(key)"
+            headerButton(
+                title: copiedKey == copyKey ? String(localized: "Copiado") : String(localized: "Copiar"),
+                accessibility: copiedKey == copyKey ? String(localized: "Copiado") : copyLabel,
+                help: copyLabel
+            ) {
                 let pasteboard = NSPasteboard.general
                 pasteboard.clearContents()
                 pasteboard.setString(text, forType: .string)
+                copiedKey = copyKey
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(1.5))
+                    if copiedKey == copyKey { copiedKey = nil }
+                }
             } icon: {
                 PanelIcon(symbol: .copy, size: 13)
             }
             if speaker.canSpeak(language) {
-                headerIcon(label: listenLabel) {
-                    speaker.toggle(text, language: language, key: "\(entry.id)-\(key)")
+                let speaking = speaker.isSpeaking(copyKey)
+                headerButton(
+                    title: speaking ? String(localized: "Parar") : String(localized: "Ouvir"),
+                    accessibility: speaking ? String(localized: "Parar") : listenLabel,
+                    help: listenLabel
+                ) {
+                    speaker.toggle(text, language: language, key: copyKey)
                 } icon: {
-                    Image(systemName: "speaker.wave.2")
-                        .font(.system(size: 12))
+                    Image(systemName: speaking ? "stop.fill" : "speaker.wave.2")
+                        .font(.system(size: 11))
+                        .frame(width: 13)
                 }
             }
         }
         .frame(height: 14)
     }
 
-    /// Small icon button of a section header, as the P1 column headers draw them.
-    private func headerIcon(
-        label: String,
+    /// Small labelled button of a section header: icon and a short text that gives feedback
+    /// ("Copiar" → "Copiado", "Ouvir" → "Parar").
+    private func headerButton(
+        title: String,
+        accessibility: String,
+        help: String,
         action: @escaping () -> Void,
         @ViewBuilder icon: () -> some View
     ) -> some View {
         Button(action: action) {
-            icon()
-                .foregroundStyle(.secondary)
-                .contentShape(Rectangle())
+            HStack(spacing: 4) {
+                icon()
+                Text(title)
+                    .font(.system(size: 11.5))
+            }
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
+        .help(help)
+        .accessibilityLabel(accessibility)
     }
 }
 
