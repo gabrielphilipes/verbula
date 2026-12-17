@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="doan:canvas" content="paineis">
-<meta name="doan:width" content="2200">
+<meta name="doan:width" content="3160">
 <title>Verbula · Uso diário: barra de menus e painéis</title>
 <link rel="stylesheet" href="../assets/macos.css">
 <style>
   .ico { width: 16px; height: 16px; flex: none; }
   .ico.s { width: 13px; height: 13px; }
   .ico.l { width: 22px; height: 22px; }
-  .board { width: 2100px; }
+  .board { width: 3060px; }
 
   /* barra de menus */
   .mb-wrap { width: 640px; background: linear-gradient(160deg, var(--desktop), var(--desktop-2)); border-radius: 12px; overflow: hidden; height: 440px; position: relative; }
@@ -153,7 +153,7 @@
   <header class="board-head" data-doan-id="head">
     <h1>Uso diário: barra de menus e painéis (P0–P5)</h1>
     <p>Uma proposta aprovada por tela, no visual padrão do macOS em SwiftUI (SF Pro, materiais, cor de destaque do sistema). A cor de marca aparece só no ícone e no selo do conteúdo gerado no dispositivo.</p>
-    <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado e P2 palavra já salva. P3 segue sem design próprio.</p>
+    <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado, P1 vazio, traduzindo e tradução falhou, e P2 palavra já salva. P3 segue sem design próprio.</p>
     <p><span class="badge-approved">Aprovadas — nada disto está no código</span>Todas as telas e variações deste canvas estão aprovadas. Atalhos de teclado são ilustrativos: os padrões ainda estão em aberto no PRD.</p>
   </header>
 
@@ -279,6 +279,106 @@
           </div>
         </div>
         <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Ação pendente: modelo não baixado</b> (Estados comuns do PRD, F1.3). Uma linha com a causa e o botão Baixar, que abre o fluxo do sistema, no lugar da tradução. O texto de origem fica no painel; Copiar fica desabilitado e Ouvir continua, porque a voz não depende do modelo. Texto da linha é cópia nova.</p>
+      </div>
+    </div>
+    <div class="pair" data-doan-id="p1-estados">
+      <div class="option">
+        <div data-doan-frame="p1-vazio" data-doan-title="Aprovada · Painel vazio">
+          <div class="stage" style="width:880px;">
+            <div class="panel" style="width:800px;" data-doan-id="p1-vazio-panel">
+              <div class="bar">
+                <span class="seg"><span class="on">Inglês → Português</span><span>Português → Inglês</span></span>
+                <span class="btn icon" title="Inverter"><svg><use href="#i-swap"/></svg></span>
+                
+                <span class="sp"></span>
+                <span class="btn pin"><svg><use href="#i-pin"/></svg>Fixar</span>
+              </div>
+              <div class="cols">
+                <div data-doan-id="p1-vazio-src">
+                  <div class="col-h">INGLÊS</div>
+                  <div style="font-size:16px; line-height:1.6;"><span style="display:inline-block; width:1.5px; height:20px; background:var(--accent); vertical-align:-4px;"></span></div>
+                </div>
+                <div data-doan-id="p1-vazio-out">
+                  <div class="col-h">PORTUGUÊS</div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
+                <span class="btn disabled"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Vazio (acabou de abrir com ⌃⌥T).</b> Campo da coluna da esquerda em foco, com o cursor; coluna da tradução em branco, sem texto de ajuda. Sem texto não há direção detectada: o controle mostra a direção padrão (idioma de estudo → nativo) e some o rótulo “detectado”. Copiar tradução e Ouvir ficam desabilitados; os ícones de ouvir e copiar das colunas não aparecem. Atalho ⌃⌥T (AD-005). Fase 1a.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p1-carregando" data-doan-title="Aprovada · Traduzindo">
+          <div class="stage" style="width:880px;">
+            <div class="panel" style="width:800px;" data-doan-id="p1-carregando-panel">
+              <div class="bar">
+                <span class="seg"><span class="on">Inglês → Português</span><span>Português → Inglês</span></span>
+                <span class="btn icon" title="Inverter"><svg><use href="#i-swap"/></svg></span>
+                <span class="muted" style="font-size:11.5px;">detectado: inglês</span>
+                <span class="sp"></span>
+                <span class="btn pin"><svg><use href="#i-pin"/></svg>Fixar</span>
+              </div>
+              <div class="cols">
+                <div data-doan-id="p1-carregando-src">
+                  <div class="col-h">INGLÊS<span class="sp"></span><svg class="ico s"><use href="#i-speaker"/></svg></div>
+                  <div style="font-size:16px; line-height:1.6;">The rollout was delayed because the backlog kept growing faster than we could ship fixes. We eventually scoped it down.</div>
+                </div>
+                <div data-doan-id="p1-carregando-out">
+                  <div class="col-h">PORTUGUÊS</div>
+                  <div data-doan-id="p1-carregando-skel" aria-label="Traduzindo">
+                    <div class="skel" style="width:92%; height:10px; margin-top:10px;"></div>
+                    <div class="skel" style="width:84%; height:10px; margin-top:14px;"></div>
+                    <div class="skel" style="width:58%; height:10px; margin-top:14px;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Traduzindo (depois de 300 ms sem resposta).</b> Antes de 300 ms nada muda; depois, três linhas de esqueleto ocupam a coluna da tradução até o resultado chegar inteiro, de uma vez (resposta Q8 do plano da fase 1a). Copiar tradução fica desabilitado; Ouvir continua, porque fala o texto de origem em inglês. Na prática dura ~0,2 s; o esqueleto aparece só na primeira tradução depois de abrir o app.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p1-falha" data-doan-title="Aprovada · Tradução falhou">
+          <div class="stage" style="width:880px;">
+            <div class="panel" style="width:800px;" data-doan-id="p1-falha-panel">
+              <div class="bar">
+                <span class="seg"><span class="on">Inglês → Português</span><span>Português → Inglês</span></span>
+                <span class="btn icon" title="Inverter"><svg><use href="#i-swap"/></svg></span>
+                <span class="muted" style="font-size:11.5px;">detectado: inglês</span>
+                <span class="sp"></span>
+                <span class="btn pin"><svg><use href="#i-pin"/></svg>Fixar</span>
+              </div>
+              <div class="cols">
+                <div data-doan-id="p1-falha-src">
+                  <div class="col-h">INGLÊS<span class="sp"></span><svg class="ico s"><use href="#i-speaker"/></svg></div>
+                  <div style="font-size:16px; line-height:1.6;">The rollout was delayed because the backlog kept growing faster than we could ship fixes. We eventually scoped it down.</div>
+                </div>
+                <div data-doan-id="p1-falha-out">
+                  <div class="col-h">PORTUGUÊS</div>
+                </div>
+              </div>
+              <div class="p1-foot">
+                <span class="btn disabled"><svg><use href="#i-copy"/></svg>Copiar tradução</span>
+                <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                <span class="sp"></span>
+                <span class="hint"><span class="kbd box">Esc</span> fechar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Falha do framework (raro).</b> Coluna da tradução em branco e texto de origem mantido, sem mensagem na tela (Estados comuns do PRD: nenhuma mensagem de erro genérica); o erro vai para o log do sistema. Editar o texto tenta de novo. Modelo não baixado não cai aqui: usa o estado aprovado “Modelo de tradução não baixado”.</p>
       </div>
     </div>
   </section>
