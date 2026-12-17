@@ -17,7 +17,7 @@ swift run TranslationHost -- --auto          # caminhos de tradução no app (cr
 | Translation | Sim, com os modelos instalados | Dentro de um app, só responde enquanto existe uma janela SwiftUI; com a janela fechada, todos os caminhos travam |
 | Detecção de idioma | Sim | Restringir ao par é obrigatório; ainda erra frases curtas com termos em inglês |
 | OCR (Vision) | Sim | 98–100% de acerto, caixa por palavra, ~0,2–0,5 s; a primeira requisição depois do boot levou 60 s |
-| `screencapture -i` | Não medido | Pendente de teste manual (critério 6) |
+| `screencapture -i` | Sim (não depende do par) | Esc devolve saída 0, igual a uma captura: o app precisa checar se o arquivo existe |
 | Lema e classe (NLTagger) | pt-BR e en sim; ja não | Japonês não tem lematização |
 | Dicionário (DCS) | pt-BR e en sim; ja não | Não dá para escolher o dicionário; "saudade" voltou do dicionário de inglês |
 | Voz (AVSpeech) | Sim | Só vozes básicas instaladas; a velocidade lenta alonga o áudio só ~20% |
@@ -48,7 +48,7 @@ A causa não foi identificada. O que foi isolado:
 - não se resolve com um `NSPanel` visível;
 - desaparece quando a janela SwiftUI é escondida em vez de fechada.
 
-O registro do atalho com `RegisterEventHotKey` devolveu `noErr`. O teste chamou o mesmo handler que o atalho dispara, mas a tecla física não foi pressionada.
+O registro do atalho com `RegisterEventHotKey` devolveu `noErr`. No modo automático, o teste chamou o mesmo handler que o atalho dispara, sem pressionar a tecla. Na rodada manual, o autor pressionou ⌃⌥T três vezes com a janela aberta: o host oculto traduziu em 181–266 ms (208–292 ms do gatilho ao fim) e o caminho sem view, em 342–404 ms. A tecla física com a janela fechada não foi testada à mão; o handler, chamado pelo código, trava nessa situação.
 
 **Tempos no processo de teste (`swift test`).** Uma sessão nova levou 0,8–3,4 s por frase e 3,1–10,8 s por parágrafo. Na mesma sessão, o parágrafo levou 3,2–4,5 s; em lote, frase por frase, 3,7–5,0 s. Esses tempos são muito maiores que os do app (~0,2 s) e não representam o produto. O processo de teste provavelmente roda com prioridade menor; isso não foi medido.
 
@@ -85,7 +85,17 @@ Observações:
 
 ## `screencapture -i`
 
-Pendente. O botão "S2: screencapture -i" do `TranslationHost` registra o código de saída, o arquivo e o estado da permissão de Gravação de Tela nos três casos do critério 6: área marcada, Esc e permissão negada.
+Rodado à mão pelo `TranslationHost` (botão "S2: screencapture -i"), com a Gravação de Tela concedida:
+
+| Caso | Código de saída | Arquivo | Tempo até o retorno |
+| --- | --- | --- | --- |
+| Área marcada | 0 | criado, 10.710 bytes, 322×90 px (área pequena, a 2×) | 5.230 ms, incluindo o tempo de marcar |
+| Esc | 0 | não criado | 12.934 ms, incluindo o tempo até o Esc |
+| Permissão negada | não medido | - | - |
+
+Observações:
+- **Cancelar não muda o código de saída:** Esc devolve 0, como uma captura feita. O app só sabe que houve cancelamento verificando se o arquivo existe.
+- **Permissão negada:** o caso não foi testado, porque o autor manteve a Gravação de Tela concedida. Fica para a fase 1, junto com a tela de pré-permissão P5.
 
 ## Lema e classe gramatical (NLTagger)
 
@@ -150,7 +160,8 @@ Disponível depois de ativar o Apple Intelligence. O modelo suporta 24 idiomas, 
 7. **F7 (modo de escrita).** Com o prompt certo, o modelo acerta só metade das correções simples. É preciso decidir se F7 entra no MVP como está, com aviso, ou se fica para depois.
 8. **F4.5 (pronúncia lenta).** A velocidade lenta precisa de uma taxa bem menor que 0,6× da padrão para ser perceptível.
 9. **Versão mínima (macOS 15).** O caminho sem view é macOS 26+. No macOS 15 só existe `.translationTask()`, que também depende da janela SwiftUI. Subir o mínimo para macOS 26 simplifica a camada de tradução, mas é uma decisão do autor.
-10. **F1.3 (download pelo fluxo do sistema).** Não verificado: os modelos foram baixados por Ajustes do Sistema. Fica para a fase 1, já com o app empacotado como `.app`.
+10. **F3.1 (cancelar a captura com Esc).** `screencapture -i` devolve 0 tanto na captura quanto no Esc; o cancelamento se detecta pela ausência do arquivo. O comportamento com a permissão negada ainda não foi medido.
+11. **F1.3 (download pelo fluxo do sistema).** Não verificado: os modelos foram baixados por Ajustes do Sistema. Fica para a fase 1, já com o app empacotado como `.app`.
 
 ## O que levar para a fase 1
 
