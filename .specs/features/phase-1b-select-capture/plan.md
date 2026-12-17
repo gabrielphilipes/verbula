@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "Estados do P4 aprovados, plano aprovado, pode commitar"
 **Settled mid-build:** 2026-12-17 - user: "aceito tudo" (Q21-Q24 and defaults D1-D7 in `## Answers`; they refine criteria 5, 7, 8, 9, 13, 14, 28, 31, 37, 40 and the build follows them)
-**Review:** <written when the review is sent>
+**Review:** sent at 7b03a77
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** round 1 - critical: 2, high: 6 - (C1) cópia do ⌘C depois de 300 ms perdia a área de transferência: criterion 5 observa mais 2 s e restaura; (C2) dois ⌃⌥S sobrepostos salvavam a seleção no lugar da área de transferência: criterion 38 ignora o segundo gatilho, e Debug e Release juntos viram pergunta; (H1) ⌃ segurado manda a captura para a área de transferência: criterion 36 espera soltar os modificadores e usa a imagem da memória; (H2) a restauração quebrava a limpeza automática de senhas: criterion 37 (sem ⌘C com `ConcealedType`, escrita com `TransientType`); (H3) assinatura ad-hoc revoga as permissões a cada rebuild: vira pergunta; (H4) o Serviços abrindo o app não tem app de origem: criteria 12 e 13 (`NSApp.hide`, origem vazia); (H5) o `Recorder` do pacote força alerta modal: vira pergunta, criterion 31 diz "sem opção de forçar"; (H6) AX num app travado congela o Verbula: criterion 39 (timeout de 0,25 s fora da main thread)
 
