@@ -8,13 +8,20 @@ final class StatusItemController: NSObject {
     private let onTranslate: () -> Void
     private let onHistory: () -> Void
     private let onCapture: () -> Void
+    private let onSettings: () -> Void
     private var item: NSStatusItem?
     private var captureItem: NSMenuItem?
 
-    init(onTranslate: @escaping () -> Void, onHistory: @escaping () -> Void, onCapture: @escaping () -> Void) {
+    init(
+        onTranslate: @escaping () -> Void,
+        onHistory: @escaping () -> Void,
+        onCapture: @escaping () -> Void,
+        onSettings: @escaping () -> Void
+    ) {
         self.onTranslate = onTranslate
         self.onHistory = onHistory
         self.onCapture = onCapture
+        self.onSettings = onSettings
     }
 
     /// Criterion 27 (F3.5): "Capturar da tela" disappears when the OCR reads no language of the pair.
@@ -39,11 +46,11 @@ final class StatusItemController: NSObject {
             target: self,
             translate: #selector(translate(_:)),
             history: #selector(showHistory(_:)),
-            capture: #selector(capture(_:))
+            capture: #selector(capture(_:)),
+            settings: #selector(showSettings(_:))
         )
+        // `StatusMenu` already shows the current shortcut (criterion 27); kept to hide it (F3.5).
         captureItem = menu.items.first { $0.action == #selector(capture(_:)) }
-        // The current ⌃⌥C shortcut, kept in sync with what the author records in A3.
-        captureItem?.setShortcut(for: .captureScreen)
         return menu
     }
 
@@ -57,6 +64,10 @@ final class StatusItemController: NSObject {
 
     @objc private func showHistory(_ sender: Any?) {
         onHistory()
+    }
+
+    @objc private func showSettings(_ sender: Any?) {
+        onSettings()
     }
 
     /// Canvas P0 `.mb-glyph`: serif ("New York"), bold, 14 pt.

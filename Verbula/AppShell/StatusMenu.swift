@@ -1,22 +1,27 @@
 import AppKit
 import Capabilities
+import KeyboardShortcuts
 
 /// P0 · Proposta A · NSMenu padrão (canvas frame `p0-a`, `.doan/canvases/2-panels.html`), phase 1a
 /// (criteria 22, 23): "Traduzir…", "Histórico" and "Sair do Verbula" work; what later phases
 /// deliver is shown disabled (AD-004); the study-language submenu lists only English (AD-010).
 @MainActor
 enum StatusMenu {
-    /// Builds the menu. `target` receives `translate(_:)`, `showHistory(_:)` and `capture`.
-    static func make(pair: LanguagePair, target: AnyObject, translate: Selector, history: Selector, capture: Selector) -> NSMenu {
+    /// Builds the menu. `target` receives `translate(_:)`, `showHistory(_:)`, `capture(_:)` and `showSettings(_:)`.
+    static func make(
+        pair: LanguagePair, target: AnyObject, translate: Selector, history: Selector, capture: Selector, settings: Selector
+    ) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        // ⌃⌥T (AD-005).
-        menu.addItem(item(String(localized: "Traduzir…"), symbol: "translate", key: "t", modifiers: [.control, .option],
-                          action: translate, target: target))
-        // ⌃⌥C (AD-014, 1b S3).
-        menu.addItem(item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", key: "c", modifiers: [.control, .option],
-                          action: capture, target: target))
+        // The shortcut recorded in A3, ⌃⌥T by default (AD-005, criterion 27).
+        let translateItem = item(String(localized: "Traduzir…"), symbol: "translate", action: translate, target: target)
+        translateItem.showCurrentShortcut(for: .openPanel)
+        menu.addItem(translateItem)
+        // The shortcut recorded in A3, ⌃⌥C by default (AD-014, 1b S3).
+        let captureItem = item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", action: capture, target: target)
+        captureItem.showCurrentShortcut(for: .captureScreen)
+        menu.addItem(captureItem)
 
         menu.addItem(.separator())
 
@@ -44,7 +49,8 @@ enum StatusMenu {
 
         menu.addItem(.separator())
 
-        menu.addItem(item(String(localized: "Ajustes…"), key: ",", modifiers: [.command]))
+        // Opens the settings window on Atalhos (criterion 29).
+        menu.addItem(item(String(localized: "Ajustes…"), key: ",", modifiers: [.command], action: settings, target: target))
         let quit = item(String(localized: "Sair do Verbula"), key: "q", modifiers: [.command],
                         action: #selector(NSApplication.terminate(_:)), target: nil, enabled: true)
         menu.addItem(quit)
