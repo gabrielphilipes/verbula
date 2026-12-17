@@ -26,5 +26,10 @@ struct TranslationTests {
                 break // recorded; the document reports it
             }
         }
+        if status == .installed {
+            for line in await TranslationProbe.warmTimings(Samples.paragraph(d.source), d) {
+                Self.rec.log("- \(line)")
+            }
+        }
     }
 }

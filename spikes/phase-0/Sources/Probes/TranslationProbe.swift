@@ -40,6 +40,32 @@ public enum TranslationProbe {
         }
     }
 
+    /// Warm measurements on one view-less session: the same paragraph three times, then the paragraph
+    /// split into sentences and sent as one batch. Separates session start-up from translation cost.
+    public static func warmTimings(_ text: String, _ d: Direction) async -> [String] {
+        guard #available(macOS 26.0, *) else { return ["requires macOS 26"] }
+        guard await status(d) == .installed else { return ["not installed"] }
+        let session = TranslationSession(installedSource: d.source.language, target: d.target.language)
+        var lines: [String] = []
+        do {
+            for i in 1...3 {
+                let start = ContinuousClock.now
+                _ = try await session.translate(text)
+                lines.append("parágrafo #\(i) na mesma sessão: \(milliseconds(since: start)) ms")
+            }
+            var sentences: [String] = []
+            text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .bySentences) { s, _, _, _ in
+                if let s { sentences.append(s) }
+            }
+            let start = ContinuousClock.now
+            let out = try await session.translations(from: sentences.map { .init(sourceText: $0) })
+            lines.append("lote de \(sentences.count) frases: \(milliseconds(since: start)) ms (\(out.count) respostas)")
+        } catch {
+            lines.append("erro - \(error)")
+        }
+        return lines
+    }
+
     /// Translates with a session obtained however the caller got it (e.g. `.translationTask()`).
     public static func translate(_ text: String, with session: sending TranslationSession) async -> Outcome {
         do {

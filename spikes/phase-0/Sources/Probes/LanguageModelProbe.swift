@@ -106,6 +106,22 @@ extension LanguageModelProbe {
         return try await stream(session.streamResponse(to: prompt, generating: Correction.self))
     }
 
+    /// Variant with explicit language constraints, to separate prompt wording from model limits.
+    public static func correctStrict(_ text: String, language: String) async throws -> Run {
+        let session = LanguageModelSession(instructions: """
+            Você é um professor de \(language). O aluno escreveu um texto em \(language).
+            Corrija os erros gramaticais mantendo o texto em \(language). NUNCA traduza o texto.
+            O campo corrected deve estar em \(language). Só as explicações ficam em português do Brasil.
+            """)
+        return try await stream(session.streamResponse(to: "Texto do aluno: \(text)", generating: Correction.self))
+    }
+
+    /// Direct false-cognate question (F4.4).
+    public static func falseCognate(_ word: String) async throws -> Run {
+        let session = LanguageModelSession(instructions: "Responda em português do Brasil, em uma frase.")
+        return try await stream(session.streamResponse(to: "A palavra inglesa \"\(word)\" é um falso cognato para quem fala português? Se for, com qual palavra portuguesa ela costuma ser confundida e qual é o significado real?"))
+    }
+
     static func stream<C: Generable>(_ stream: sending LanguageModelSession.ResponseStream<C>) async throws -> Run {
         let start = ContinuousClock.now
         var first: Int?

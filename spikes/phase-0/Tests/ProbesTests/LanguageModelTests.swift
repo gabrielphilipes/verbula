@@ -38,4 +38,22 @@ struct LanguageModelTests {
             }
         }
     }
+
+    @Test("variant: explicit language constraint and direct false-cognate question")
+    func variant() async throws {
+        guard LanguageModelProbe.isAvailable, #available(macOS 26.0, *) else { return }
+        let rec = Recorder(suite: "language-model-variant")
+        rec.log("## Correção com restrição explícita de idioma\n")
+        for (lang, name) in [(Lang.en, "inglês"), (Lang.ja, "japonês")] {
+            for (text, errors) in LanguageModelProbe.texts[lang]! {
+                let r = try await LanguageModelProbe.correctStrict(text, language: name)
+                rec.log("### \(text)\n\n- erros conhecidos: \(errors)\n- primeiro token: \(r.firstTokenMs) ms; total: \(r.totalMs) ms\n\n```\n\(r.output)\n```\n")
+            }
+        }
+        rec.log("## Falso cognato, pergunta direta\n")
+        for word in ["actually", "pretend", "push", "library", "eventually"] {
+            let r = try await LanguageModelProbe.falseCognate(word)
+            rec.log("- **\(word)** (\(r.totalMs) ms): \(r.output)")
+        }
+    }
 }

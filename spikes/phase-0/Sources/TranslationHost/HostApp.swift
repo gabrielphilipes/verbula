@@ -58,7 +58,9 @@ final class HostModel {
         }
     }
 
-    var paragraph: String { Samples.paragraph(direction.source) }
+    var suffix = ""
+    var napActivity: NSObjectProtocol?
+    var paragraph: String { Samples.paragraph(direction.source) + suffix }
 
     func config() -> TranslationSession.Configuration {
         .init(source: direction.source.language, target: direction.target.language)
@@ -105,6 +107,101 @@ final class HostModel {
             }
         }
         do { try process.run() } catch { append("screencapture -i: não executou - \(error)") }
+    }
+
+    /// `--auto`: (b) and (a) with the window open, then the window is closed and (b), the hidden host and
+    /// the shortcut handler (c) - the same code a physical ⌃⌥T press runs - are tried. Each step uses a
+    /// distinct text so no result can come from a cache. `--no-nap` also disables App Nap.
+    func autoRun(closeWindow: () -> Void) async {
+        direction = Direction.all[1]
+        if CommandLine.arguments.contains("--no-nap") {
+            napActivity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "spike")
+            append("auto: App Nap desligado")
+        }
+        func waitFor(_ prefix: String, timeout: Int = 20) async {
+            for _ in 0..<(timeout * 10) {
+                if log.contains(where: { $0.hasPrefix(prefix) }) { return }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            append("auto: tempo esgotado (\(timeout) s) esperando \(prefix)")
+        }
+        func state() -> String {
+            let open = NSApp.windows.contains { $0.isVisible && $0.title == "TranslationHost" }
+            return "janela aberta: \(open), app ativo: \(NSApp.isActive)"
+        }
+        if CommandLine.arguments.contains("--start-closed") {
+            closeWindow()
+            try? await Task.sleep(for: .seconds(1))
+            suffix = " Início fechado."
+            append("auto: começa sem janela, nada traduzido antes - \(state())")
+            let t = Task { await runViewless(label: "(e) sem janela desde o início") }
+            await waitFor("(e)"); t.cancel()
+            append("auto: fim")
+            try? await Task.sleep(for: .milliseconds(300))
+            NSApp.terminate(nil)
+            return
+        }
+        if CommandLine.arguments.contains("--hide") {
+            await runViewless(label: "(b1)")
+            NSApp.windows.first { $0.title == "TranslationHost" }?.orderOut(nil)
+            try? await Task.sleep(for: .seconds(1))
+            suffix = " Escondida."
+            append("auto: janela escondida com orderOut - \(state())")
+            let t = Task { await runViewless(label: "(f) janela escondida") }
+            await waitFor("(f)"); t.cancel()
+            append("auto: fim")
+            try? await Task.sleep(for: .milliseconds(300))
+            NSApp.terminate(nil)
+            return
+        }
+        suffix = " Passo 1."
+        append("auto: (b) janela aberta - \(state())")
+        await runViewless(label: "(b1)")
+        suffix = " Passo 2."
+        if CommandLine.arguments.contains("--skip-a") {
+            append("auto: (a) pulado - .translationTask nunca recebe configuração")
+        } else {
+            runWindowPath(); await waitFor("(a)")
+        }
+        suffix = " Passo 3."
+        await runViewless(label: "(b2)")
+        closeWindow()
+        try? await Task.sleep(for: .seconds(1))
+        if CommandLine.arguments.contains("--panel-first") {
+            suffix = " Passo P1."
+            append("auto: janela fechada, sem traduzir - \(state())")
+            HiddenHost.showAsPanel()
+            try? await Task.sleep(for: .milliseconds(300))
+            append("auto: painel visível - \(state())")
+            let t = Task { await runViewless(label: "(d) painel visível") }
+            await waitFor("(d)"); t.cancel()
+            suffix = " Passo P2."
+            runHidden(); await waitFor("(c) host oculto")
+            append("auto: fim")
+            try? await Task.sleep(for: .milliseconds(300))
+            NSApp.terminate(nil)
+            return
+        }
+        suffix = " Passo 4."
+        append("auto: janela fechada - \(state())")
+        let viewless = Task { await runViewless(label: "(b3) janela fechada") }
+        await waitFor("(b3)")
+        viewless.cancel()
+        suffix = " Passo 5."
+        runHidden(); await waitFor("(c) host oculto")
+        suffix = " Passo 6."
+        shortcutFired(); await waitFor("(c) atalho")
+        // Product flow (P1): the shortcut shows a visible panel, then translates.
+        suffix = " Passo 7."
+        HiddenHost.showAsPanel()
+        try? await Task.sleep(for: .milliseconds(300))
+        append("auto: painel visível - \(state())")
+        await runViewless(label: "(d) painel visível")
+        suffix = " Passo 8."
+        runHidden(); await waitFor("(c) host oculto")
+        append("auto: fim - \(state())")
+        try? await Task.sleep(for: .milliseconds(300))
+        NSApp.terminate(nil)
     }
 
     /// (c): fired by the global shortcut, whatever window state.
@@ -157,8 +254,12 @@ struct HostView: View {
         .padding()
         .task {
             await model.refreshStatuses()
-            HotKey.register { HostModel.shared.shortcutFired() }
+            let hotkeyStatus = HotKey.register { HostModel.shared.shortcutFired() }
+            model.append("RegisterEventHotKey ⌃⌥T: OSStatus \(hotkeyStatus)")
             HiddenHost.install()
+            if CommandLine.arguments.contains("--auto") {
+                await model.autoRun(closeWindow: { NSApp.windows.first { $0.title == "TranslationHost" }?.close() })
+            }
         }
         .translationTask(model.windowConfig) { session in
             // Swift 6: the action runs on the main actor and TranslationSession is not Sendable;
@@ -184,7 +285,7 @@ struct HostView: View {
 /// ("manter uma view hospedeira permanente").
 @MainActor
 enum HiddenHost {
-    private static var panel: NSPanel?
+    fileprivate static var panel: NSPanel?
 
     static func install() {
         guard panel == nil else { return }
@@ -196,6 +297,17 @@ enum HiddenHost {
         p.contentView = NSHostingView(rootView: HiddenHostView(model: HostModel.shared))
         p.orderFrontRegardless()
         panel = p
+    }
+}
+
+extension HiddenHost {
+    /// Turns the invisible host into a visible floating panel, as P1 would be.
+    static func showAsPanel() {
+        guard let p = panel else { return }
+        p.setFrame(NSRect(x: 200, y: 200, width: 420, height: 80), display: true)
+        p.alphaValue = 1
+        p.level = .floating
+        p.orderFrontRegardless()
     }
 }
 
@@ -218,8 +330,9 @@ enum HotKey {
     nonisolated(unsafe) private static var action: (@MainActor () -> Void)?
     private static var ref: EventHotKeyRef?
 
-    static func register(_ handler: @escaping @MainActor () -> Void) {
-        guard ref == nil else { return }
+    @discardableResult
+    static func register(_ handler: @escaping @MainActor () -> Void) -> OSStatus {
+        guard ref == nil else { return noErr }
         action = handler
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
@@ -227,6 +340,6 @@ enum HotKey {
             return noErr
         }, 1, &spec, nil, nil)
         let id = EventHotKeyID(signature: OSType(0x5652_424C), id: 1) // "VRBL"
-        RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(controlKey | optionKey), id, GetApplicationEventTarget(), 0, &ref)
+        return RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(controlKey | optionKey), id, GetApplicationEventTarget(), 0, &ref)
     }
 }
