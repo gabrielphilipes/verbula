@@ -152,7 +152,7 @@ struct HistoryRecordingTests {
         #expect(store.entries.count == 1)
 
         let other = CompletedTranslation(sourceText: "Hello", translatedText: "Hello", direction: pair.fromNative)
-        #expect(recorder.record(other))
+        #expect(recorder.record(other, source: .typed))
         #expect(store.entries.count == 2)
         #expect(store.entries.first?.sourceLanguage == "pt-BR")
     }
@@ -167,5 +167,39 @@ struct HistoryRecordingTests {
     @Test func pastingIntoAnEmptyFieldRecordsNothing() async {
         controller.textChanged("Hello", pasted: true)
         #expect(store.entries.isEmpty)
+    }
+    // MARK: Origin and source app (phase 1b, criterion 11)
+
+    /// ⌃⌥S in Safari, translate and close → origin `selection`, app "Safari".
+    @Test func selectionRecordsOriginAndApp() async {
+        recorder.source = RecordSource(origin: .selection, appName: "Safari")
+        await pasteAndTranslate("The build keeps failing", "O build continua falhando")
+        #expect(recorder.recordCurrent())
+        #expect(store.entries.first?.origin == .selection)
+        #expect(store.entries.first?.sourceAppName == "Safari")
+    }
+
+    /// Unknown or blank app name is stored as no app.
+    @Test func blankAppNameIsNil() {
+        #expect(RecordSource(origin: .selection, appName: "  ").appName == nil)
+        #expect(RecordSource(origin: .selection, appName: nil).appName == nil)
+        #expect(RecordSource(origin: .capture, appName: "QuickTime Player").appName == "QuickTime Player")
+    }
+
+    /// D5: new text replacing a selection translation records it with the source it had.
+    @Test func replacedTranslationKeepsItsOwnSource() async {
+        recorder.source = RecordSource(origin: .selection, appName: "Mail")
+        await pasteAndTranslate("Text A", "Texto A")
+        controller.textChanged("Text B", pasted: true) // the paste hook records A with Mail
+        recorder.source = .typed
+        #expect(store.entries.first?.origin == .selection)
+        #expect(store.entries.first?.sourceAppName == "Mail")
+
+        #expect(await eventually { provider.calls.count == 2 })
+        provider.respond(1, with: .success("Texto B"))
+        #expect(await eventually { controller.translation == "Texto B" })
+        recorder.recordCurrent()
+        #expect(store.entries.first?.origin == .typed)
+        #expect(store.entries.first?.sourceAppName == nil)
     }
 }

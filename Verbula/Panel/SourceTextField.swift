@@ -7,6 +7,22 @@ import SwiftUI
 final class SourceFieldHandle {
     fileprivate weak var textView: PasteAwareTextView?
     private var wantsFocus = false
+    /// Text set before the text view was in the window; applied on attach.
+    private var pendingText: String?
+    /// Called right before the field writes to the general pasteboard (⌘C, ⌘X).
+    var onWritePasteboard: (() -> Void)?
+
+    /// Replaces the field's text without a change notification; the caller tells the controller.
+    func setText(_ text: String) {
+        guard let textView else {
+            pendingText = text
+            return
+        }
+        pendingText = nil
+        textView.string = text
+        textView.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+        textView.scrollRangeToVisible(textView.selectedRange())
+    }
 
     func focus() {
         guard let textView, let window = textView.window else {
@@ -19,6 +35,7 @@ final class SourceFieldHandle {
 
     fileprivate func attached(_ textView: PasteAwareTextView) {
         self.textView = textView
+        if let pendingText { setText(pendingText) }
         if wantsFocus { focus() }
     }
 }
@@ -74,6 +91,7 @@ struct SourceTextField: NSViewRepresentable {
         textView.delegate = context.coordinator
         textView.setAccessibilityLabel(accessibilityLabel)
         textView.onAttach = { [weak handle] view in handle?.attached(view) }
+        textView.onWritePasteboard = { [weak handle] in handle?.onWritePasteboard?() }
 
         scrollView.documentView = textView
         handle.attached(textView)
@@ -120,7 +138,18 @@ struct SourceTextField: NSViewRepresentable {
 @MainActor
 final class PasteAwareTextView: NSTextView {
     var onAttach: ((PasteAwareTextView) -> Void)?
+    var onWritePasteboard: (() -> Void)?
     private var pasteFlag = false
+
+    override func copy(_ sender: Any?) {
+        onWritePasteboard?()
+        super.copy(sender)
+    }
+
+    override func cut(_ sender: Any?) {
+        onWritePasteboard?()
+        super.cut(sender)
+    }
 
     /// Read and clear the flag; called from `textDidChange`.
     func takePasteFlag() -> Bool {

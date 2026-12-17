@@ -83,7 +83,7 @@ flowchart LR
 | domain | `origin` do `TranslationRecord` passa a receber `selection` e `capture` além de `typed` (os três valores já estão no schema da 1a); `sourceAppName` deixa de ficar sempre vazio |
 | stored data | nada a migrar - `SchemaV1` não muda (Q6: só texto). Atalhos passam a viver no `UserDefaults` pelas chaves do `KeyboardShortcuts` (door 1); a 1a não guardava atalho |
 | readers | J4 lista e detalhe (ícone e rótulo da origem, criterion 26); P0 (itens habilitados e atalhos atuais, criterion 27); J4 vazio (criterion 28) |
-| shared code | registro Carbon `HotKey` do `AppShell` da 1a (door 1 da 1a, AD-007) sai e vira `KeyboardShortcuts` - chamadores: o handler do ⌃⌥T e o item "Traduzir…" do P0 (criteria 1, 27); a abertura do P1 ganha "abrir com texto e origem", e o P1 por ⌃⌥T continua igual (criterion 13); `HistoryStore.record` passa a receber origem e app - chamador da 1a: fechar/copiar do P1 (criterion 25). O código da 1a ainda está em construção: o build confere esses nomes no `VerbulaKit` antes da S1 |
+| shared code | registro Carbon `HotKey` do `AppShell` da 1a (door 1 da 1a, AD-007) sai e vira `KeyboardShortcuts` - chamadores: o handler do ⌃⌥T e o item "Traduzir…" do P0 (criteria 1, 27); a abertura do P1 ganha "abrir com texto e origem", e o P1 por ⌃⌥T continua igual (criterion 13); o `HistoryRecorder` passa a gravar a origem e o app de `HistoryRecorder.source` (`RecordSource`, AD-021) em vez de `.typed`/vazio fixos - chamadores da 1a: fechar/copiar do P1 e colar por cima de uma tradução (criterion 25). O código da 1a ainda está em construção: o build confere esses nomes no `VerbulaKit` antes da S1 |
 
 ```mermaid
 erDiagram

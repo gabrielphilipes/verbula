@@ -14,7 +14,8 @@ enum StatusMenu {
         // ⌃⌥T (AD-005).
         menu.addItem(item(String(localized: "Traduzir…"), symbol: "translate", key: "t", modifiers: [.control, .option],
                           action: translate, target: target))
-        menu.addItem(item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", key: "c", modifiers: [.option, .shift]))
+        // ⌃⌥C (AD-014); enabled when the capture lands (1b S3).
+        menu.addItem(item(String(localized: "Capturar da tela"), symbol: "text.viewfinder", key: "c", modifiers: [.control, .option]))
 
         menu.addItem(.separator())
 

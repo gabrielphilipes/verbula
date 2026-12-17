@@ -23,6 +23,11 @@ final class PanelController {
     var onWillClose: (() -> Void)?
     /// Called after a successful copy, so the copied translation is recorded (criterion 21).
     var onDidCopy: (() -> Void)?
+    /// Called right before the source field writes to the pasteboard (⌘C, ⌘X in the field).
+    var onFieldWritesPasteboard: (() -> Void)?
+    /// Called when the origin of the text in P1 changes: `.typed` when P1 opens empty or the author
+    /// pastes over the text, `.selection` when it opens with the selection (1b criterion 11).
+    var onSourceChanged: ((RecordSource) -> Void)?
 
     init(controller: TranslationController, provider: AppleTranslationProvider) {
         self.controller = controller
@@ -39,11 +44,33 @@ final class PanelController {
             sourceField.focus()
             return
         }
+        open()
+        onSourceChanged?(.typed)
+    }
 
+    /// Opens P1 with `text` as if it had been pasted: it translates at once (1b criterion 2).
+    /// If P1 is already open, its completed translation is recorded and the text replaced (D5).
+    func show(text: String, source: RecordSource) {
+        if panel.isVisible {
+            panel.orderFrontRegardless()
+            panel.makeKey()
+        } else {
+            open()
+        }
+        sourceField.setText(text)
+        sourceField.focus()
+        // The paste rule records a completed translation being replaced, with its own source...
+        controller.textChanged(text, pasted: true)
+        // ...and only then the new text takes its source.
+        onSourceChanged?(source)
+    }
+
+    private func open() {
         let frontmost = NSWorkspace.shared.frontmostApplication
         previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
 
         let field = SourceFieldHandle()
+        field.onWritePasteboard = { [weak self] in self?.onFieldWritesPasteboard?() }
         sourceField = field
         panel.contentView = makeContent(field: field)
         panel.setFrame(Self.centeredFrame(size: TranslationPanel.contentSize), display: false)
@@ -109,6 +136,7 @@ final class PanelController {
                 speech: speech,
                 actions: PanelActions(
                     copy: { [weak self] in self?.copy() },
+                    textPasted: { [weak self] in self?.onSourceChanged?(.typed) },
                     togglePin: { [weak self] in
                         guard let self else { return }
                         self.setPinned(!self.state.isPinned)

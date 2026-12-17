@@ -1,10 +1,12 @@
 import AppKit
 import Capabilities
+import Capture
 import os
 import SwiftData
 import Translate
 
-/// Door 1: wires the menu bar item, the global shortcut and the P1 panel to the `VerbulaKit` rules.
+/// Door 1: wires the menu bar item, the global shortcuts (through `Triggers`) and the P1 panel to the
+/// `VerbulaKit` rules.
 /// Owns the single translation provider and controller of the app.
 @MainActor
 final class AppShell {
@@ -12,7 +14,7 @@ final class AppShell {
     private let controller: TranslationController
     private let panel: PanelController
     private let statusItem: StatusItemController
-    private let hotKey = GlobalHotKey()
+    private let triggers: Triggers
     private let history: HistoryStore
     /// History entry point (criteria 21, 39): call `historyRecorder.recordCurrent()` whenever the
     /// P1 translation should be kept - P1 closing, the copy action, app quit / session end.
@@ -29,26 +31,36 @@ final class AppShell {
         let panel = PanelController(controller: controller, provider: provider)
         let history = HistoryStore(container: Self.makeHistoryContainer())
         let recorder = HistoryRecorder(controller: controller, store: history)
-        panel.onWillClose = { recorder.recordCurrent() }
-        panel.onDidCopy = { recorder.recordCurrent() }
-        let mainWindow = MainWindowController(store: history, pair: .phase1a, onTranslate: { panel.show() })
+        let gate = PermissionGate(checker: SystemPermissions(), memory: UserDefaultsPromptMemory())
+        let prompts = PermissionPromptController(gate: gate, system: SystemPermissions())
+        let triggers = Triggers(panel: panel, gate: gate, prompts: prompts)
+        panel.onWillClose = {
+            recorder.recordCurrent()
+            triggers.pasteboardWrittenOrPanelClosed()
+        }
+        panel.onDidCopy = {
+            recorder.recordCurrent()
+            triggers.pasteboardWrittenOrPanelClosed()
+        }
+        panel.onFieldWritesPasteboard = { triggers.pasteboardWrittenOrPanelClosed() }
+        panel.onSourceChanged = { recorder.source = $0 }
+        let mainWindow = MainWindowController(store: history, pair: .phase1a, onTranslate: { triggers.openPanel() })
         self.provider = provider
         self.controller = controller
         self.panel = panel
         self.history = history
         self.historyRecorder = recorder
         self.mainWindow = mainWindow
+        self.triggers = triggers
         self.statusItem = StatusItemController(
-            onTranslate: { panel.show() },
+            onTranslate: { triggers.openPanel() },
             onHistory: { mainWindow.showHistory() }
         )
     }
 
     func start() {
         statusItem.install()
-        let panel = self.panel
-        // Fails silently (logged) when another app owns ⌃⌥T; "Traduzir…" keeps working.
-        hotKey.register { panel.show() }
+        triggers.registerShortcuts()
     }
 
     /// Doors 5 and 6: explicit store URL per build (never SwiftData's default). If the store cannot

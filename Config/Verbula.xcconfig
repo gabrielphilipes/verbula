@@ -1,0 +1,18 @@
+// Signing of the Verbula app target (AD-018, AD-019, plan 1b criterion 40).
+//
+// Versioned defaults: ad-hoc signing, no team. Anyone who clones the repository builds with these.
+// The author's identity and team live in Config/Local.xcconfig, which is git-ignored (the
+// repository is public and the team ID is personal). Example Local.xcconfig, Debug only:
+//
+//     CODE_SIGN_STYLE[config=Debug] = Manual
+//     CODE_SIGN_IDENTITY[config=Debug] = Apple Development
+//     DEVELOPMENT_TEAM[config=Debug] = <your team ID>
+//
+// With an "Apple Development" signature the Accessibility and Screen Recording permissions survive
+// rebuilds; with ad-hoc signing every rebuild is a new app to the system.
+
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
