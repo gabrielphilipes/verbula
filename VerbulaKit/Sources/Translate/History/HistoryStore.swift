@@ -38,6 +38,7 @@ public final class HistoryStore {
             sourceAppName: entry.sourceAppName,
             createdAt: entry.createdAt
         )
+        // TODO: issue #6 — publish the entry only after the save succeeds
         context.insert(record)
         do {
             try context.save()

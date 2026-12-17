@@ -101,6 +101,7 @@ final class AppShell {
         } catch {
             Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula", category: "history")
                 .fault("Opening the history store failed: \(error.localizedDescription, privacy: .public)")
+            // TODO: issue #5 — warn the user that the history is not being saved
             do {
                 return try HistoryStoreLocation.makeInMemoryContainer()
             } catch {
