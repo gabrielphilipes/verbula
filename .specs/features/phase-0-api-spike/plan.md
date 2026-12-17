@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-17 - user: "aprovado, pode começar"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Review:** sent at 4ee51c8
+**Fix pass:** done - F1: autoRun moved out of the window `.task` (closing the window cancelled it), all five --auto variants rerun, translation findings and PRD items 1 and 9 corrected in docs/phase-0-api-limits.md; F2 (denied Screen Recording case) left open for the user
 **Break the plan:** not owed - no write to a third-party system and no one-way door: the spike is disposable code under `spikes/phase-0/` plus one findings document; nothing persisted, no consumed contract, no dependency added
 
 ## Problem

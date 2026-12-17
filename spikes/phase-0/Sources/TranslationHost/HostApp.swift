@@ -258,7 +258,11 @@ struct HostView: View {
             model.append("RegisterEventHotKey ⌃⌥T: OSStatus \(hotkeyStatus)")
             HiddenHost.install()
             if CommandLine.arguments.contains("--auto") {
-                await model.autoRun(closeWindow: { NSApp.windows.first { $0.title == "TranslationHost" }?.close() })
+                // Unstructured task: closing the window cancels this view's `.task`, which would cut
+                // the run short (review F1) and look like a translation hang.
+                Task { @MainActor in
+                    await HostModel.shared.autoRun(closeWindow: { NSApp.windows.first { $0.title == "TranslationHost" }?.close() })
+                }
             }
         }
         .translationTask(model.windowConfig) { session in

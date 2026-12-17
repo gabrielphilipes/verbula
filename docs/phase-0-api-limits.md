@@ -5,7 +5,7 @@ Medições da prova técnica da fase 0 (issue #1, plano em `.specs/features/phas
 ```bash
 cd spikes/phase-0
 swift test                                   # todas as suítes; dados brutos em results/
-swift run TranslationHost -- --auto          # caminhos de tradução no app (critério 2)
+swift run TranslationHost -- --auto -ApplePersistenceIgnoreState YES   # caminhos de tradução no app (critério 2)
 ```
 
 **Ambiente:** 17/12/2026, macOS 27.2.1 (26B131), Apple M1 Pro, Xcode 27.3, Swift 6.4.4. Pares: pt-BR ↔ en e pt-BR ↔ ja.
@@ -14,7 +14,7 @@ swift run TranslationHost -- --auto          # caminhos de tradução no app (cr
 
 | API | Funciona nos dois pares? | Ponto principal |
 | --- | --- | --- |
-| Translation | Sim, com os modelos instalados | Dentro de um app, só responde enquanto existe uma janela SwiftUI; com a janela fechada, todos os caminhos travam |
+| Translation | Sim, com os modelos instalados | Funciona sem janela, por atalho, em ~0,2 s por parágrafo dentro do app |
 | Detecção de idioma | Sim | Restringir ao par é obrigatório; ainda erra frases curtas com termos em inglês |
 | OCR (Vision) | Sim | 98–100% de acerto, caixa por palavra, ~0,2–0,5 s; a primeira requisição depois do boot levou 60 s |
 | `screencapture -i` | Sim (não depende do par) | Esc devolve saída 0, igual a uma captura: o app precisa checar se o arquivo existe |
@@ -31,24 +31,22 @@ swift run TranslationHost -- --auto          # caminhos de tradução no app (cr
 
 | Caminho, dentro do `TranslationHost` (en→pt-BR, parágrafo de ~90 palavras) | Resultado |
 | --- | --- |
-| (b) sem view, janela aberta, primeira chamada | ok, 230–590 ms |
-| (a) `.translationTask()`, janela aberta | ok, 180–1039 ms (1039 ms na primeira chamada do processo) |
-| (b) sem view, janela aberta, chamadas seguintes | ok, 178–200 ms |
+| (b) sem view, janela aberta, primeira chamada do processo | ok, 236–1008 ms |
+| (a) `.translationTask()`, janela aberta | ok, 175–179 ms |
+| (b) sem view, janela aberta, chamadas seguintes | ok, 168–180 ms |
 | (f) sem view, janela escondida com `orderOut` | ok, 301 ms |
-| (b3) sem view, janela fechada | trava, sem resposta em 20 s |
-| (c) host oculto (`NSPanel` com alpha 0 e `.translationTask`), janela fechada | trava |
-| (c) handler do atalho ⌃⌥T, janela fechada | trava |
-| (d) painel flutuante visível, janela fechada | trava |
-| (e) app que começa sem janela | trava |
-| sem App Nap (`beginActivity`), janela fechada | trava |
+| (b3) sem view, janela fechada | ok, 188–201 ms |
+| (c) host oculto (`NSPanel` com alpha 0 e `.translationTask`), janela fechada | ok, 169–188 ms |
+| (c) handler do atalho ⌃⌥T, janela fechada | ok, 320–328 ms |
+| (d) painel flutuante visível, janela fechada | ok, 204–212 ms |
+| (e) app que começa sem janela, primeira tradução do processo | ok, 254 ms |
+| sem App Nap (`beginActivity`), janela fechada | ok, mesmos tempos |
 
-A causa não foi identificada. O que foi isolado:
-- o travamento não depende de `.translationTask()`: acontece mesmo sem nenhuma configuração ter sido passada;
-- não depende de App Nap;
-- não se resolve com um `NSPanel` visível;
-- desaparece quando a janela SwiftUI é escondida em vez de fechada.
+Uma primeira rodada registrou que todos os caminhos travavam com a janela fechada. A revisão mostrou que era um defeito do próprio app de teste: o modo automático rodava dentro do `.task` da janela, e fechar a janela cancelava a tarefa. Os "tempos esgotados" saíam em milissegundos. Depois da correção (tarefa desvinculada da view), todos os caminhos funcionaram nas cinco variações (`--auto`, `--no-nap`, `--panel-first`, `--start-closed`, `--skip-a`). Lição para a fase 1: trabalho que precisa sobreviver ao fechamento de uma janela não pode rodar no `.task` dela.
 
-O registro do atalho com `RegisterEventHotKey` devolveu `noErr`. No modo automático, o teste chamou o mesmo handler que o atalho dispara, sem pressionar a tecla. Na rodada manual, o autor pressionou ⌃⌥T três vezes com a janela aberta: o host oculto traduziu em 181–266 ms (208–292 ms do gatilho ao fim) e o caminho sem view, em 342–404 ms. A tecla física com a janela fechada não foi testada à mão; o handler, chamado pelo código, trava nessa situação.
+Ao reabrir, o SwiftUI restaura o estado "janela fechada" da execução anterior. Por isso o modo automático precisa de `-ApplePersistenceIgnoreState YES`; sem isso, a janela não abre e nada roda.
+
+O registro do atalho com `RegisterEventHotKey` devolveu `noErr`. No modo automático, o teste chamou o mesmo handler que o atalho dispara, sem pressionar a tecla. Na rodada manual, o autor pressionou ⌃⌥T três vezes com a janela aberta: o host oculto traduziu em 181–266 ms (208–292 ms do gatilho ao fim) e o caminho sem view, em 342–404 ms. A tecla física com a janela fechada não foi testada à mão; o handler, chamado pelo código, traduz nessa situação em 320–328 ms.
 
 **Tempos no processo de teste (`swift test`).** Uma sessão nova levou 0,8–3,4 s por frase e 3,1–10,8 s por parágrafo. Na mesma sessão, o parágrafo levou 3,2–4,5 s; em lote, frase por frase, 3,7–5,0 s. Esses tempos são muito maiores que os do app (~0,2 s) e não representam o produto. O processo de teste provavelmente roda com prioridade menor; isso não foi medido.
 
@@ -151,7 +149,7 @@ Disponível depois de ativar o Apple Intelligence. O modelo suporta 24 idiomas, 
 
 ## Muda no PRD
 
-1. **Risco "`TranslationSession` precisa de uma view SwiftUI ativa".** Confirmado e mais restrito: no macOS 27, até a sessão sem view trava quando o app não tem janela SwiftUI. A mitigação "view hospedeira permanente" só funcionou como janela SwiftUI escondida com `orderOut`, nunca fechada. Um `NSPanel` com `NSHostingView` não bastou. Isso afeta a arquitetura da fase 1 (app de barra de menus, P1).
+1. **Risco "`TranslationSession` precisa de uma view SwiftUI ativa".** Não se confirma no macOS 26+: a sessão sem view traduz com o app sem nenhuma janela, a partir do handler do atalho. No macOS 15, a mitigação "view hospedeira permanente" funciona como está escrita: um `NSPanel` invisível com `.translationTask()` traduziu com a janela fechada.
 2. **Requisitos não funcionais, Desempenho.** "Tradução de um parágrafo em cerca de um segundo" vale no app com a janela existente (~0,2 s depois da primeira chamada, ~1 s na primeira). A primeira requisição de OCR depois do boot pode levar ~60 s; a meta de ~1 s vale depois disso.
 3. **F2.3 (detecção automática de direção).** Restringir ao par é obrigatório. Frases curtas com termos em inglês ("bug no deploy") vão para o lado errado, então o botão de inverter do P1 é essencial, não opcional.
 4. **F4.1 e F5.3 (lema, agrupar formas).** Não funcionam em japonês. Para idiomas sem lema, `LanguageCapabilities` deve marcar lematização como indisponível e agrupar só pela forma exata.
@@ -159,7 +157,7 @@ Disponível depois de ativar o Apple Intelligence. O modelo suporta 24 idiomas, 
 6. **F4.4 (explicação com IA).** O alerta de falso cognato pelo modelo não é confiável; ele errou 3 de 5 na pergunta direta. É o "pior defeito em um app de estudo" listado nos riscos. Proposta: tirar o alerta de falso cognato do modelo, ou só mostrá-lo a partir de uma lista curada.
 7. **F7 (modo de escrita).** Com o prompt certo, o modelo acerta só metade das correções simples. É preciso decidir se F7 entra no MVP como está, com aviso, ou se fica para depois.
 8. **F4.5 (pronúncia lenta).** A velocidade lenta precisa de uma taxa bem menor que 0,6× da padrão para ser perceptível.
-9. **Versão mínima (macOS 15).** O caminho sem view é macOS 26+. No macOS 15 só existe `.translationTask()`, que também depende da janela SwiftUI. Subir o mínimo para macOS 26 simplifica a camada de tradução, mas é uma decisão do autor.
+9. **Versão mínima (macOS 15).** O caminho sem view é macOS 26+. No macOS 15 só existe `.translationTask()`, que precisa da view hospedeira (painel invisível). Subir o mínimo para macOS 26 dispensa essa view e simplifica a camada de tradução, mas é uma decisão do autor. O caminho do macOS 15 só foi medido no macOS 27.
 10. **F3.1 (cancelar a captura com Esc).** `screencapture -i` devolve 0 tanto na captura quanto no Esc; o cancelamento se detecta pela ausência do arquivo. O comportamento com a permissão negada ainda não foi medido.
 11. **F1.3 (download pelo fluxo do sistema).** Não verificado: os modelos foram baixados por Ajustes do Sistema. Fica para a fase 1, já com o app empacotado como `.app`.
 
@@ -172,10 +170,10 @@ Disponível depois de ativar o Apple Intelligence. O modelo suporta 24 idiomas, 
 - `HotKey`, se a fase 1 não adotar `KeyboardShortcuts`.
 
 **Deve ser reescrito:**
-- `HostApp.swift` inteiro: modelo global, `nonisolated(unsafe)`, janela e painel improvisados;
+- `HostApp.swift` inteiro: modelo global, `nonisolated(unsafe)`, janela e painel improvisados, e o modo automático, que já teve um defeito de cancelamento;
 - `Recorder` e os testes, que medem e não testam regras do app;
 - os prompts do `LanguageModelProbe`, que só servem de ponto de partida.
 
 **Deve ser verificado primeiro na fase 1:**
-- a janela SwiftUI escondida como host permanente da tradução;
+- tradução sem view a partir do atalho real (tecla física) com o app empacotado como `.app` e sem janela;
 - o download de modelos pelo app empacotado.
