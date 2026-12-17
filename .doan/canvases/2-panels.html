@@ -154,7 +154,7 @@
     <h1>Uso diário: barra de menus e painéis (P0–P5)</h1>
     <p>Uma proposta aprovada por tela, no visual padrão do macOS em SwiftUI (SF Pro, materiais, cor de destaque do sistema). A cor de marca aparece só no ícone e no selo do conteúdo gerado no dispositivo.</p>
     <p>Aprovadas: P0 · A (NSMenu padrão), P1 · B (duas colunas com fixar), P2 · A (seções em sequência), P4 · A (imagem e texto em colunas), P5 · B (passo a passo visual, Acessibilidade e Gravação de Tela). Variações aprovadas: P1 modelo de tradução não baixado, P1 vazio, traduzindo e tradução falhou, P2 palavra já salva, e P4 reconhecendo, nenhum texto, modelo não baixado e tradução falhou. P3 segue sem design próprio.</p>
-    <p><span class="badge-approved">Aprovadas</span>P0 e P1 estão no código desde a fase 1a (marcados em cada nota); o resto ainda não. Todas as telas e variações deste canvas estão aprovadas. Atalhos padrão (AD-005, AD-014): abrir o painel ⌃⌥T, traduzir a seleção ⌃⌥S, capturar da tela ⌃⌥C.</p>
+    <p><span class="badge-approved">Aprovadas</span>P0 e P1 estão no código desde a fase 1a; P4 e P5, desde a fase 1b (marcados em cada nota); o resto ainda não. Todas as telas e variações deste canvas estão aprovadas. Atalhos padrão (AD-005, AD-014): abrir o painel ⌃⌥T, traduzir a seleção ⌃⌥S, capturar da tela ⌃⌥C.</p>
   </header>
 
   <!-- ===================== P0 ===================== -->
@@ -174,7 +174,7 @@
             <div style="position:absolute; right:120px; top:26px; display:flex; align-items:flex-start;">
               <div class="menu" data-doan-id="p0a-menu">
                 <div class="menu-item"><svg><use href="#i-translate"/></svg>Traduzir…<span class="kbd">⌃⌥ T</span></div>
-                <div class="menu-item"><svg><use href="#i-capture"/></svg>Capturar da tela<span class="kbd">⌥⇧ C</span></div>
+                <div class="menu-item"><svg><use href="#i-capture"/></svg>Capturar da tela<span class="kbd">⌃⌥ C</span></div>
                 <div class="menu-sep"></div>
                 <div class="menu-item"><svg><use href="#i-review"/></svg>Revisar (12)<span class="kbd">⌘ R</span></div>
                 <div class="menu-item"><svg><use href="#i-book"/></svg>Vocabulário<span class="kbd">⌘ 2</span></div>
@@ -195,7 +195,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some). <b>Fase 1a no código:</b> só Traduzir…, Histórico e Sair ficam ativos; Capturar da tela, Revisar (sem contador), Vocabulário, Escrever, Ajustes… e Gerenciar idiomas… aparecem desabilitados, o submenu lista só Inglês e o ícone mostra só o V (AD-004, AD-010).</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fases 1a e 1b)</span><b>MenuBarExtra com estilo .menu.</b> Zero aprendizado: é o menu que todo app de barra usa; o contador fica ao lado do ícone. Estado omitido: sem cards vencidos (o número some). Atalhos padrão (AD-005, AD-014): Traduzir… ⌃⌥T, Capturar da tela ⌃⌥C; traduzir a seleção (⌃⌥S) não tem item no menu. <b>Fase 1b no código:</b> Traduzir…, Capturar da tela, Histórico, Ajustes… e Sair ficam ativos, cada atalho mostra o valor atual do A3 (ou nada, se foi limpo) e Capturar da tela some quando o OCR não suporta o par (F3.5). <b>Não está no código:</b> o contador “12” no ícone e em Revisar; Revisar, Vocabulário, Escrever e Gerenciar idiomas… aparecem desabilitados, o submenu lista só Inglês e o ícone mostra só o V (AD-004, AD-010, AD-013).</p>
       </div>
     </div>
   </section>
@@ -488,7 +488,7 @@
     </div>
     <div class="pair">
       <div class="option">
-        <div data-doan-frame="p4-a" data-doan-title="Proposta A · Imagem e texto em colunas">
+        <div data-doan-frame="p4-a" data-doan-implements="Verbula/Capture/CapturePanelView.swift" data-doan-title="Proposta A · Imagem e texto em colunas">
           <div class="stage" style="width:900px;">
             <div class="panel" style="width:840px;" data-doan-id="p4a-panel">
               <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="lang-chip">EN</span><svg class="ico s"><use href="#i-arrow"/></svg><span class="lang-chip">PT</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
@@ -522,12 +522,12 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Duas colunas, como no PRD:</b> imagem à esquerda, texto e tradução à direita; a palavra destacada se acende nos dois lados. Estados omitidos: OCR sem texto reconhecido e captura muito larga (imagem encolhe).</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Duas colunas, como no PRD:</b> imagem à esquerda, texto e tradução à direita; a palavra destacada se acende nos dois lados. Estados omitidos: OCR sem texto reconhecido e captura muito larga (imagem encolhe). <b>Não está no código (fase 1b):</b> palavras sem sublinhado nem clique na imagem e no texto, sem o destaque de “caveats” nos dois lados e sem a linha “Clique numa palavra da imagem para abrir o card”, até a fase 2 (AD-013). Atalho ⌃⌥C (AD-014).</p>
       </div>
     </div>
     <div class="pair" data-doan-id="p4-estados">
       <div class="option">
-        <div data-doan-frame="p4-reconhecendo" data-doan-title="Aprovada · Reconhecendo o texto">
+        <div data-doan-frame="p4-reconhecendo" data-doan-implements="Verbula/Capture/CapturePanelView.swift" data-doan-title="Aprovada · Reconhecendo o texto">
           <div class="stage" style="width:900px;">
             <div class="panel" style="width:840px;" data-doan-id="p4-reconhecendo-panel">
               <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
@@ -562,10 +562,10 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Reconhecendo (depois de 300 ms sem o OCR).</b> A imagem aparece assim que a área é marcada; antes de 300 ms nada mais muda, depois três linhas de esqueleto ocupam “Texto reconhecido” até o OCR terminar, e a tradução segue o P1 (esqueleto após 300 ms). Sem texto ainda não há direção: os chips EN → PT somem. Copiar e Ouvir desabilitados. Na primeira captura depois do boot o OCR pode levar ~60 s (issue #2); o app aquece o OCR ao abrir. Fase 1b.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Reconhecendo (depois de 300 ms sem o OCR).</b> A imagem aparece assim que a área é marcada; antes de 300 ms nada mais muda, depois três linhas de esqueleto ocupam “Texto reconhecido” até o OCR terminar, e a tradução segue o P1 (esqueleto após 300 ms). Sem texto ainda não há direção: os chips EN → PT somem. Copiar e Ouvir desabilitados. Na primeira captura depois do boot o OCR pode levar ~60 s (issue #2); o app aquece o OCR ao abrir. Fase 1b.</p>
       </div>
       <div class="option">
-        <div data-doan-frame="p4-sem-texto" data-doan-title="Aprovada · Nenhum texto encontrado">
+        <div data-doan-frame="p4-sem-texto" data-doan-implements="Verbula/Capture/CapturePanelView.swift" data-doan-title="Aprovada · Nenhum texto encontrado">
           <div class="stage" style="width:900px;">
             <div class="panel" style="width:840px;" data-doan-id="p4-sem-texto-panel">
               <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
@@ -594,12 +594,12 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Nenhum texto (OCR vazio ou com erro).</b> A imagem fica à esquerda; à direita, uma frase com a causa e o botão Capturar de novo, que fecha o painel e abre a seleção de área (P3). Nada vai para o Histórico. Copiar e Ouvir desabilitados. Textos novos. Fase 1b.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Nenhum texto (OCR vazio ou com erro).</b> A imagem fica à esquerda; à direita, uma frase com a causa e o botão Capturar de novo, que fecha o painel e abre a seleção de área (P3). Nada vai para o Histórico. Copiar e Ouvir desabilitados. Textos novos. Fase 1b.</p>
       </div>
     </div>
     <div class="pair" data-doan-id="p4-estados-2">
       <div class="option">
-        <div data-doan-frame="p4-modelo" data-doan-title="Aprovada · Modelo de tradução não baixado">
+        <div data-doan-frame="p4-modelo" data-doan-implements="Verbula/Capture/CapturePanelView.swift" data-doan-title="Aprovada · Modelo de tradução não baixado">
           <div class="stage" style="width:900px;">
             <div class="panel" style="width:840px;" data-doan-id="p4-modelo-panel">
               <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="lang-chip">EN</span><svg class="ico s"><use href="#i-arrow"/></svg><span class="lang-chip">PT</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
@@ -638,10 +638,10 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Ação pendente: modelo não baixado</b>, como no P1 aprovado. O texto reconhecido aparece; no lugar da tradução, a linha com a causa e Baixar (fluxo do sistema); ao concluir, traduz. Copiar desabilitado; Ouvir continua (fala o texto reconhecido em inglês). Fase 1b.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Ação pendente: modelo não baixado</b>, como no P1 aprovado. O texto reconhecido aparece; no lugar da tradução, a linha com a causa e Baixar (fluxo do sistema); ao concluir, traduz. Copiar desabilitado; Ouvir continua (fala o texto reconhecido em inglês). Fase 1b.</p>
       </div>
       <div class="option">
-        <div data-doan-frame="p4-falha" data-doan-title="Aprovada · Tradução falhou">
+        <div data-doan-frame="p4-falha" data-doan-implements="Verbula/Capture/CapturePanelView.swift" data-doan-title="Aprovada · Tradução falhou">
           <div class="stage" style="width:900px;">
             <div class="panel" style="width:840px;" data-doan-id="p4-falha-panel">
               <div class="bar"><svg class="ico s" style="color:var(--label-3)"><use href="#i-capture"/></svg><span style="font-weight:600;">Captura</span><span class="lang-chip">EN</span><svg class="ico s"><use href="#i-arrow"/></svg><span class="lang-chip">PT</span><span class="sp"></span><span class="btn icon"><svg><use href="#i-swap"/></svg></span></div>
@@ -672,7 +672,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Falha do framework (raro)</b>, como no P1 aprovado: texto reconhecido mantido, “Tradução” em branco, sem mensagem; o erro vai para o log do sistema. Inverter a direção (⇄) tenta de novo. Fase 1b.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Falha do framework (raro)</b>, como no P1 aprovado: texto reconhecido mantido, “Tradução” em branco, sem mensagem; o erro vai para o log do sistema. Inverter a direção (⇄) tenta de novo. Fase 1b.</p>
       </div>
     </div>
   </section>
@@ -685,7 +685,7 @@
     </div>
     <div class="pair">
       <div class="option">
-        <div data-doan-frame="p5-b" data-doan-title="Proposta B · Passo a passo visual (Acessibilidade)">
+        <div data-doan-frame="p5-b" data-doan-implements="Verbula/Permissions/PermissionPromptView.swift" data-doan-title="Proposta B · Passo a passo visual (Acessibilidade)">
           <div class="stage" style="width:620px; flex-direction:column; align-items:center; gap:24px;">
             <div class="state-label" style="align-self:flex-start; color:var(--label)">Primeiro uso do atalho de seleção</div>
             <div class="win" style="width:540px;" data-doan-id="p5b-first">
@@ -724,10 +724,10 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Passos numerados com esquema da tela do sistema</b> (desenho simplificado, não captura real). A variante Gravação de Tela está ao lado, aprovada. A dica do menu Serviços vem da mitigação do PRD. Detectar o passo 1 como concluído é ideia nova, fora do PRD.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Passos numerados com esquema da tela do sistema</b> (desenho simplificado, não captura real). A variante Gravação de Tela está ao lado, aprovada. A dica do menu Serviços vem da mitigação do PRD. Detectar o passo 1 como concluído é ideia nova, fora do PRD. <b>Fase 1b no código:</b> “Permissão negada” só aparece depois de um clique em Abrir Ajustes do Sistema; antes disso, o estado “Primeiro uso do atalho de seleção”. Atalho ⌃⌥S (AD-005).</p>
       </div>
       <div class="option">
-        <div data-doan-frame="p5-gravacao" data-doan-title="Aprovada · Passo a passo visual (Gravação de Tela)">
+        <div data-doan-frame="p5-gravacao" data-doan-implements="Verbula/Permissions/PermissionPromptView.swift" data-doan-title="Aprovada · Passo a passo visual (Gravação de Tela)">
           <div class="stage" style="width:620px; flex-direction:column; align-items:center; gap:24px;">
             <div class="state-label" style="align-self:flex-start; color:var(--label)">Primeira captura</div>
             <div class="win" style="width:540px;" data-doan-id="p5g-first">
@@ -766,7 +766,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Variante Gravação de Tela</b> (F3.4) no mesmo molde da Acessibilidade: motivo, três passos, esquema simplificado da tela do sistema e o estado negado. O passo 3 existe porque o macOS pede para reabrir o app depois de ligar essa permissão. O nome exato da seção nos Ajustes muda entre versões do macOS (no 15 é “Gravação de Tela e Áudio do Sistema”): conferir na fase 1. Textos são cópia nova.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Variante Gravação de Tela</b> (F3.4) no mesmo molde da Acessibilidade: motivo, três passos, esquema simplificado da tela do sistema e o estado negado. O passo 3 existe porque o macOS pede para reabrir o app depois de ligar essa permissão. O nome exato da seção nos Ajustes muda entre versões do macOS (no 15 é “Gravação de Tela e Áudio do Sistema”): conferir na fase 1. Textos são cópia nova. <b>Fase 1b no código:</b> “Permissão negada” só aparece depois de um clique em Abrir Ajustes do Sistema; antes disso, o estado “Primeira captura”. Atalho ⌃⌥C (AD-014).</p>
       </div>
     </div>
   </section>
