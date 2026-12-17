@@ -1,4 +1,5 @@
 verified_sha: 060736bf5cc8e3f8d22fca47773bf4bc9c009e29
+fix_pass_sha: f70fd276ca90004f5034f2b0b794fe8b39929769
 
 # Review - Phase 1a (feat/phase-1a-translate, ee615ab..060736b + uncommitted plan.md "Review" line)
 
