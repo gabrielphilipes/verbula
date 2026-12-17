@@ -12,7 +12,8 @@ struct TranslationControllerTests {
 
     init() {
         controller = TranslationController(
-            pair: pair, provider: provider, detector: DirectionDetector(), clock: clock
+            pair: pair, provider: provider, detector: DirectionDetector(), clock: clock,
+            capabilities: FakeSystem().capabilities
         )
     }
 

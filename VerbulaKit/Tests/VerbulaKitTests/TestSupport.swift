@@ -89,6 +89,57 @@ final class FakeProvider: TranslationProvider {
         continuations[index] = nil
         continuation?.resume(with: result)
     }
+
+    private(set) var preparations: [TranslationDirection] = []
+    private var preparationContinuations: [CheckedContinuation<Void, any Error>?] = []
+
+    func prepareTranslation(for direction: TranslationDirection) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            preparations.append(direction)
+            preparationContinuations.append(continuation)
+        }
+    }
+
+    func finishPreparation(_ index: Int, with result: Result<Void, any Error> = .success(())) {
+        let continuation = preparationContinuations[index]
+        preparationContinuations[index] = nil
+        continuation?.resume(with: result)
+    }
+}
+
+/// Pair status and voices the test controls, through the same `LanguageCapabilities` the app uses.
+final class FakeSystem: Sendable {
+    private let state: Mutex<(status: PairStatus, voices: [String], statusCalls: Int)>
+
+    init(status: PairStatus = .installed, voices: [String] = ["en-US", "en-GB", "pt-BR"]) {
+        state = Mutex((status, voices, 0))
+    }
+
+    var status: PairStatus {
+        get { state.withLock { $0.status } }
+        set { state.withLock { $0.status = newValue } }
+    }
+
+    var statusCalls: Int { state.withLock { $0.statusCalls } }
+
+    var capabilities: LanguageCapabilities {
+        LanguageCapabilities(
+            translationStatus: { [self] _ in
+                state.withLock { state in
+                    state.statusCalls += 1
+                    return state.status
+                }
+            },
+            voiceLanguages: { [self] in state.withLock { $0.voices } }
+        )
+    }
+}
+
+/// Records what the controller copies instead of touching the real pasteboard.
+@MainActor
+final class FakePasteboard: PasteboardWriting {
+    private(set) var written: [String] = []
+    func write(_ text: String) { written.append(text) }
 }
 
 struct FakeError: Error {}

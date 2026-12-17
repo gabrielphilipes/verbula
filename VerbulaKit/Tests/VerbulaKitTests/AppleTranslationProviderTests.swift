@@ -53,4 +53,16 @@ struct AppleTranslationProviderTests {
             #expect(throws: CancellationError.self) { try result.get() }
         }
     }
+
+    // Criterion 17: "Baixar" asks for a run of the view's `.translationTask` in that direction.
+    @Test func prepareRequestsARunAndCancelFailsIt() async {
+        let provider = AppleTranslationProvider()
+        let task = Task { try await provider.prepareTranslation(for: pair.fromNative) }
+        #expect(await eventually { provider.configuration?.source == ptBR })
+        #expect(provider.configuration?.target == english)
+
+        provider.cancelPending()
+        let result = await task.result
+        #expect(throws: CancellationError.self) { try result.get() }
+    }
 }

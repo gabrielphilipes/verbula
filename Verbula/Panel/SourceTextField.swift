@@ -152,6 +152,15 @@ final class PasteAwareTextView: NSTextView {
         if window != nil { onAttach?(self) }
     }
 
+    /// Tab and ⇧Tab leave the field instead of typing a tab (criterion 20).
+    override func insertTab(_ sender: Any?) {
+        window?.selectNextKeyView(self)
+    }
+
+    override func insertBacktab(_ sender: Any?) {
+        window?.selectPreviousKeyView(self)
+    }
+
     /// NSTextView maps Esc to completion; in P1 it closes the panel (criterion 9).
     override func cancelOperation(_ sender: Any?) {
         if hasMarkedText() {
