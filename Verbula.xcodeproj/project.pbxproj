@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A1000000000000000000B001 /* Capabilities in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D001 /* Capabilities */; };
 		A1000000000000000000B002 /* Translate in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D002 /* Translate */; };
+		A1000000000000000000B003 /* Capture in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D003 /* Capture */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 			files = (
 				A1000000000000000000B001 /* Capabilities in Frameworks */,
 				A1000000000000000000B002 /* Translate in Frameworks */,
+				A1000000000000000000B003 /* Capture in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,6 +76,7 @@
 			packageProductDependencies = (
 				A1000000000000000000D001 /* Capabilities */,
 				A1000000000000000000D002 /* Translate */,
+				A1000000000000000000D003 /* Capture */,
 			);
 			productName = Verbula;
 			productReference = A1000000000000000000F001 /* Verbula.app */;
@@ -355,6 +358,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */;
 			productName = Translate;
+		};
+		A1000000000000000000D003 /* Capture */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */;
+			productName = Capture;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
