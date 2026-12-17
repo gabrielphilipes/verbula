@@ -46,11 +46,13 @@ struct HistoryView: View {
         .toolbar {
             // Copy and listen live in each block of the detail (user request after the manual
             // test). The empty item keeps the 52 pt toolbar with the title and the count: a window
-            // toolbar with no items collapses to a 28 pt title bar.
-            ToolbarItem(placement: .primaryAction) {
-                Color.clear
-                    .frame(width: 1, height: 1)
-                    .accessibilityHidden(true)
+            // toolbar with no items collapses to a 28 pt title bar. On macOS 26 the item's shared
+            // glass background is hidden, otherwise it shows as a thin divider at the trailing edge.
+            if #available(macOS 26.0, *) {
+                ToolbarItem(placement: .primaryAction) { toolbarPlaceholder }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .primaryAction) { toolbarPlaceholder }
             }
         }
         .onAppear { selectFirstIfNeeded(in: results) }
@@ -139,6 +141,12 @@ struct HistoryView: View {
     }
 
     // MARK: Actions
+
+    private var toolbarPlaceholder: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityHidden(true)
+    }
 
     private func selectFirstIfNeeded(in results: [HistoryEntry]) {
         guard !results.contains(where: { $0.id == selection }) else { return }
