@@ -333,17 +333,18 @@ struct CapturePanelView: View {
             .disabled(!controller.canCopy)
             .accessibilityLabel(String(localized: "Copiar tradução"))
 
-            // "Ouvir" reads the recognized text aloud (frame `p4-modelo`); hidden without a voice.
-            if controller.capabilities.hasVoice(for: controller.direction.source) {
+            // "Ouvir" reads the translation, as in P1 (AD-046); disabled until there is one, hidden
+            // without a voice for the target language.
+            if controller.showsListenButton {
                 Button {
-                    if let request = controller.sourceSpeech {
+                    if let request = controller.translationSpeech {
                         speech.toggle(request, for: .listenButton)
                     }
                 } label: {
                     Label(String(localized: "Ouvir"), systemImage: "speaker.wave.2")
                 }
-                .disabled(recognizedText == nil || controller.sourceSpeech == nil)
-                .accessibilityLabel(String(localized: "Ouvir o texto reconhecido"))
+                .disabled(controller.translationSpeech == nil)
+                .accessibilityLabel(String(localized: "Ouvir a tradução"))
             }
 
             Spacer(minLength: 0)
