@@ -7,6 +7,7 @@ import Translate
 /// are shown disabled and without counters (AD-004, criterion 32).
 struct MainWindowView: View {
     let store: HistoryStore
+    let storeFolder: URL
     let pair: LanguagePair
     let emptyActions: HistoryEmptyActions
 
@@ -17,7 +18,7 @@ struct MainWindowView: View {
                 .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
         } detail: {
-            HistoryView(store: store, pair: pair, emptyActions: emptyActions)
+            HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions)
         }
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)

@@ -30,7 +30,11 @@ final class AppShell {
             detector: DirectionDetector()
         )
         let panel = PanelController(controller: controller, provider: provider)
-        let history = HistoryStore(container: Self.makeHistoryContainer())
+        let historyURL = HistoryStoreLocation.storeURL(
+            home: FileManager.default.homeDirectoryForCurrentUser,
+            bundleIdentifier: Bundle.main.bundleIdentifier
+        )
+        let history = HistoryStore(container: Self.makeHistoryContainer(url: historyURL))
         let recorder = HistoryRecorder(controller: controller, store: history)
         let gate = PermissionGate(checker: SystemPermissions(), memory: UserDefaultsPromptMemory())
         let prompts = PermissionPromptController(gate: gate, system: SystemPermissions())
@@ -50,6 +54,7 @@ final class AppShell {
         let settings = SettingsWindowController(gate: gate, system: SystemPermissions())
         let mainWindow = MainWindowController(
             store: history,
+            storeFolder: historyURL.deletingLastPathComponent(),
             pair: .phase1a,
             emptyActions: HistoryEmptyActions(
                 translate: { triggers.openPanel() },
@@ -90,18 +95,14 @@ final class AppShell {
     }
 
     /// Doors 5 and 6: explicit store URL per build (never SwiftData's default). If the store cannot
-    /// be opened the app keeps working with an in-memory history, and the error is logged.
-    private static func makeHistoryContainer() -> ModelContainer {
-        let url = HistoryStoreLocation.storeURL(
-            home: FileManager.default.homeDirectoryForCurrentUser,
-            bundleIdentifier: Bundle.main.bundleIdentifier
-        )
+    /// be opened the app keeps working with an in-memory history, the error is logged and J4 warns
+    /// that nothing is being saved (`HistoryStore.isPersistent`, frame `j4-nao-salvo`).
+    private static func makeHistoryContainer(url: URL) -> ModelContainer {
         do {
             return try HistoryStoreLocation.makeContainer(url: url)
         } catch {
             Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula", category: "history")
                 .fault("Opening the history store failed: \(error.localizedDescription, privacy: .public)")
-            // TODO: issue #5 — warn the user that the history is not being saved
             do {
                 return try HistoryStoreLocation.makeInMemoryContainer()
             } catch {
