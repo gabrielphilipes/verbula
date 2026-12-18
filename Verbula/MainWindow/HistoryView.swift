@@ -8,6 +8,8 @@ import Translate
 /// `HistoryList` in VerbulaKit.
 struct HistoryView: View {
     let store: HistoryStore
+    /// Folder of the store on disk, revealed by the "not saved" banner.
+    let storeFolder: URL
     let pair: LanguagePair
     let emptyActions: HistoryEmptyActions
 
@@ -39,6 +41,12 @@ struct HistoryView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(nsColor: .textBackgroundColor))
                 }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Frame `j4-nao-salvo` (issue #5): the store fell back to memory.
+            if !store.isPersistent {
+                HistoryNotSavedBanner(storeFolder: storeFolder)
             }
         }
         .navigationTitle(String(localized: "Histórico"))
