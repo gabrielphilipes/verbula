@@ -25,7 +25,7 @@ struct OnboardingMenuBarView: View {
                     Toggle(String(localized: "Abrir ao iniciar a sessão"), isOn: $model.opensAtLogin)
                         .labelsHidden()
                         .toggleStyle(.switch)
-                        .controlSize(.mini)
+                        .controlSize(.small)
                 }
                 .frame(minHeight: 22)
                 .settingsRowPadding()
@@ -39,7 +39,7 @@ struct OnboardingMenuBarView: View {
                     Toggle(String(localized: "Lembrete diário de revisão"), isOn: .constant(false))
                         .labelsHidden()
                         .toggleStyle(.switch)
-                        .controlSize(.mini)
+                        .controlSize(.small)
                         .disabled(true)
                 }
                 .settingsRowPadding()
@@ -57,7 +57,7 @@ private struct MenuBarPicture: View {
             Image(systemName: "text.bubble")
                 .foregroundStyle(.secondary)
             HStack(spacing: 4) {
-                Image(systemName: "translate")
+                OnboardingGlyph(symbol: .translate, size: 14)
                 Text(verbatim: "12").fontWeight(.semibold)
             }
             .padding(.vertical, 1)
@@ -65,7 +65,7 @@ private struct MenuBarPicture: View {
             .background(Color.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
             Image(systemName: "globe")
                 .foregroundStyle(.secondary)
-            Text(verbatim: "Ter 16 dez  9:41")
+            Text(verbatim: "Ter 16 dez 9:41")
         }
         .font(.system(size: 12, weight: .medium))
         .padding(.horizontal, 14)

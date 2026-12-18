@@ -39,3 +39,42 @@ struct OnboardingShortcutRuleTests {
         #expect(OnboardingShortcutRule.decide(nil, onboarding: .open(firstRun: false, onShortcuts: true)) == .passThrough)
     }
 }
+
+/// Review F1 of phase 1c: the onboarding counts as open for the whole life of its window, so a
+/// minimized first-run onboarding still only comes forward (criterion 22).
+@Suite("OnboardingWindowPresence (review F1)")
+struct OnboardingWindowPresenceTests {
+    final class Window {}
+
+    /// The reviewer's probe: open, then minimized. Nothing about the window's visibility reaches the
+    /// state, so minimizing it changes nothing.
+    @Test func aMinimizedFirstRunStillOnlyComesForward() {
+        var presence = OnboardingWindowPresence<Window>()
+        #expect(presence.state(onShortcuts: false) == .closed)
+        let window = Window()
+        presence.opened(window, firstRun: true)
+        #expect(presence.isFirstRunOpen)
+        #expect(!presence.canOpen)
+        let state = presence.state(onShortcuts: false)
+        #expect(OnboardingShortcutRule.decide(.translateSelection, onboarding: state) == .bringForward)
+        #expect(OnboardingShortcutRule.decide(.captureScreen, onboarding: state) == .bringForward)
+        #expect(OnboardingShortcutRule.decide(.openPanel, onboarding: state) == .bringForward)
+        #expect(OnboardingShortcutRule.decide(nil, onboarding: state) == .bringForward)
+        let closed = presence.closed(window)
+        #expect(closed)
+        #expect(presence.state(onShortcuts: false) == .closed)
+        #expect(presence.canOpen)
+    }
+
+    /// Review note: closing an older window never clears the open one.
+    @Test func closingAnotherWindowChangesNothing() {
+        var presence = OnboardingWindowPresence<Window>()
+        let open = Window()
+        presence.opened(open, firstRun: false)
+        let closedOther = presence.closed(Window())
+        let closedNil = presence.closed(nil)
+        #expect(!closedOther && !closedNil)
+        #expect(presence.window === open)
+        #expect(presence.state(onShortcuts: true) == .open(firstRun: false, onShortcuts: true))
+    }
+}

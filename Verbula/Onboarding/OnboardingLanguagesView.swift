@@ -86,7 +86,7 @@ struct OnboardingLanguagesView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Divider()
             // One text, so a long pair wraps instead of being cut.
-            Text("\(native)  \(Text(Image(systemName: "arrow.right")).foregroundStyle(.tertiary))  \(Text(String(localized: "\(study) · par suportado pela tradução do macOS")))")
+            Text("\(native)  \(Text(Image(systemName: "arrow.right")).foregroundStyle(Color.secondary))  \(Text(String(localized: "\(study) · par suportado pela tradução do macOS")))")
                 .font(.system(size: 11.5))
                 .foregroundStyle(.green)
                 .fixedSize(horizontal: false, vertical: true)

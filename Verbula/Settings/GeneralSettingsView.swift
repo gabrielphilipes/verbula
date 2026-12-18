@@ -38,7 +38,8 @@ struct GeneralSettingsView: View {
     let model: GeneralSettingsModel
 
     /// PRD default of the reminder time.
-    private static let reminderTime = Calendar.current.date(from: DateComponents(hour: 19, minute: 0)) ?? .now
+    private static let reminderTimeText = (Calendar.current.date(from: DateComponents(hour: 19, minute: 0)) ?? .now)
+        .formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LanguageNames.interfaceLocale))
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsForm.blockSpacing) {
@@ -53,7 +54,7 @@ struct GeneralSettingsView: View {
                     )
                     .labelsHidden()
                     .toggleStyle(.switch)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                 }
                 .frame(minHeight: 22)
                 .settingsRowPadding()
@@ -75,15 +76,14 @@ struct GeneralSettingsView: View {
                     Text(String(localized: "Horário"))
                         .font(.system(size: 13))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    DatePicker(
-                        String(localized: "Horário"),
-                        selection: .constant(Self.reminderTime),
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.field)
-                    .environment(\.locale, LanguageNames.interfaceLocale)
-                    .disabled(true)
+                    // `.field` of the canvas: an 80 pt bordered box, the time centred. Phase 3 makes it
+                    // editable (AD-013); until then it only shows the PRD default.
+                    TextField(String(localized: "Horário"), text: .constant(Self.reminderTimeText))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.center)
+                        .frame(width: 80)
+                        .disabled(true)
                 }
                 .frame(minHeight: 22)
                 .settingsRowPadding()
@@ -111,7 +111,7 @@ struct GeneralSettingsView: View {
             Toggle(title, isOn: .constant(isOn))
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .controlSize(.mini)
+                .controlSize(.small)
                 .disabled(true)
         }
         .settingsRowPadding()

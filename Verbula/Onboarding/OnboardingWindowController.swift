@@ -19,7 +19,9 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     /// Called when O5 ends ("Concluir" or "Pular"), before the window closes. Marks the onboarding
     /// completed and starts the app as in 1b (criterion 25).
     var onFinish: @MainActor (OnboardingMode, OnboardingEnd) -> Void = { _, _ in }
-    private var window: NSWindow?
+    /// The open onboarding window, from `show(mode:)` until it closes, minimized or not (criterion 22).
+    private var presence = OnboardingWindowPresence<NSWindow>()
+    private var window: NSWindow? { presence.window }
     private var model: OnboardingModel?
     /// Set when O5 ended, so closing the window does not quit the app.
     private var finished = false
@@ -36,21 +38,20 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         self.loginItems = loginItems
     }
 
-    /// The first-run onboarding is on screen: shortcuts, Services and P0 only bring it forward
-    /// (criterion 22).
+    /// The first-run onboarding is open, minimized included: shortcuts, Services and P0 only bring
+    /// it forward (criterion 22).
     var isFirstRunOpen: Bool {
-        window?.isVisible == true && model?.mode == .firstRun
+        presence.isFirstRunOpen
     }
 
-    /// The step on screen, `nil` when closed.
+    /// The step of the open window, `nil` when closed.
     var currentStep: OnboardingStep? {
-        window?.isVisible == true ? model?.step : nil
+        window == nil ? nil : model?.step
     }
 
     /// The onboarding as `OnboardingShortcutRule` sees it (criteria 20-22, 49).
     var shortcutState: OnboardingShortcutRule.Onboarding {
-        guard let step = currentStep, let model else { return .closed }
-        return .open(firstRun: model.mode == .firstRun, onShortcuts: step == .shortcuts)
+        presence.state(onShortcuts: currentStep == .shortcuts)
     }
 
     /// O4 "Experimente agora": `action` was pressed (criteria 20, 21).
@@ -60,7 +61,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
 
     /// Opens the onboarding on O1, or brings the open one forward.
     func show(mode: OnboardingMode) {
-        if let window, window.isVisible {
+        guard presence.canOpen else {
             bringForward()
             return
         }
@@ -86,7 +87,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         // The whole window is 620×460, title bar included (`.ob-a`); with a full-size content view
         // the content fills the frame.
         window.setFrame(NSRect(origin: .zero, size: OnboardingView.size), display: false)
-        self.window = window
+        presence.opened(window, firstRun: mode == .firstRun)
         window.center()
         bringForward()
     }
@@ -95,6 +96,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     func bringForward() {
         guard let window else { return }
         NSApp.activate()
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
     }
 
@@ -109,8 +111,8 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     /// Criterion 2 (AD-050): closing the first-run onboarding before it ends quits the app, without
     /// marking it completed. In the review mode it only closes.
     func windowWillClose(_ notification: Notification) {
+        guard presence.closed(notification.object as? NSWindow) else { return }
         let quits = model?.mode == .firstRun && !finished
-        window = nil
         model = nil
         if quits { NSApp.terminate(nil) }
     }

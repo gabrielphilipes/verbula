@@ -10,8 +10,7 @@ struct OnboardingShortcutsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(systemName: "keyboard")
-                .font(.system(size: 24))
+            OnboardingGlyph(symbol: .keyboard, size: 28)
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
             OnboardingTitle(String(localized: "Atalhos"))
