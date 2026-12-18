@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-18 - user: "Aprovado, pode abrir a issue da fase 2a"
 **Issue:** #8
-**Settled mid-build:** none
+**Settled mid-build:** user: "Aprovado, pode abrir a issue da fase 2b e commitar" (plano da 2b, break round H1) - criterion 8: a explicação só é gravada no "Salvar" com a geração concluída, senão `nil` (AD-067)
 **Review:** pending
 **Fix pass:** pending
 **Break the plan:** round 1 - critical: 1 - (C1) a mesma classe `StudyLanguage` com `words` nas duas versões deixa V2 e V3 com o mesmo checksum e o app fecha com `NSException` ao abrir o store da 1c: door 1 congela `SchemaV2.StudyLanguage` e define `SchemaV3.StudyLanguage`, row em External behavior, criterion 19 grava o store com os tipos congelados; (H1) limite do Foundation Models em segundo plano: sonda de 25 pedidos num app accessory com painel não ativador, sem limite, row em External behavior, uma sessão por pedido (criteria 12, 14) e regenerar explicação ausente (Q18, criterion 20); (H2) "Salvar" confirmava sem gravar: Q17, criteria 43, 44 e mecanismo no Must never
@@ -140,7 +140,7 @@ Do P1 traduzido, o autor clica numa palavra em inglês, vê lema, classe, tradu�
    - "figure out" → "descobrir" (o tradutor devolveu "Descobrir")
 7. WHERE o idioma de estudo tem voz instalada THE P2 SHALL mostrar "Ouvir" e "Lento"; "Ouvir" fala o lema na voz do idioma de estudo e "Lento" fala o mesmo áudio a 0,6× sem mudar o tom (Q10)
    - a duração de "Lento" é pelo menos 1,5× a de "Ouvir"; sem voz para o idioma → os dois botões não aparecem
-8. WHEN o autor clica em "Salvar" num card cuja chave não existe no `StudyLanguage` do texto THEN o sistema SHALL gravar um `WordEntry` (lema, classe, tradução isolada, definição e explicação que já chegaram) e uma `Occurrence` com a frase que contém a palavra, a tradução dessa frase feita à parte pelo tradutor do sistema (Q13), a forma encontrada, a origem e o app do texto e a data do clique; o card passa a `captures/p2-salva.png` com "No vocabulário desde <dia mês> · 1 contexto"
+8. WHEN o autor clica em "Salvar" num card cuja chave não existe no `StudyLanguage` do texto THEN o sistema SHALL gravar um `WordEntry` (lema, classe, tradução isolada, definição que já chegaram e a explicação só se a geração já terminou; com o streaming em curso, `explanation = nil` e o `ExplanationJobs` grava o texto completo quando termina, AD-067) e uma `Occurrence` com a frase que contém a palavra, a tradução dessa frase feita à parte pelo tradutor do sistema (Q13), a forma encontrada, a origem e o app do texto e a data do clique; o card passa a `captures/p2-salva.png` com "No vocabulário desde <dia mês> · 1 contexto"
    - parágrafo de três frases, clique na palavra da segunda → `sentence` = só a segunda frase
 9. WHILE a tradução da palavra ou a da frase não chegou THE "Salvar" SHALL ficar desabilitado; um indicador aparece no botão só depois de 300 ms
 10. WHEN o autor fecha o P2 (Esc, clique fora do card) THEN o sistema SHALL fechar só o card e manter o P1 aberto; o próximo Esc fecha o P1 como hoje
