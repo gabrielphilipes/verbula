@@ -8,7 +8,8 @@ import os
 /// The view only forwards events and renders the published state.
 @MainActor @Observable
 public final class TranslationController {
-    public let pair: LanguagePair
+    /// The active pair (AD-056). Changes only through `setPair(_:)`.
+    public private(set) var pair: LanguagePair
 
     /// Text in the source field, as last reported by `textChanged`.
     public private(set) var sourceText: String = ""
@@ -58,6 +59,9 @@ public final class TranslationController {
     /// Called right before pasted text replaces a completed translation, with that translation.
     /// `HistoryRecorder` uses it to record the translation before it is lost.
     @ObservationIgnored public var onCompletedTranslationReplacedByPaste: (@MainActor (CompletedTranslation) -> Void)?
+    /// Called by `setPair(_:)` before anything changes, while the translation of the old pair is
+    /// still on screen; `HistoryRecorder` records it with the direction it was made in (criterion 33).
+    @ObservationIgnored public var onWillChangePair: (@MainActor () -> Void)?
     /// Text and direction of the latest request, kept to describe its result.
     @ObservationIgnored private var latestInput: (text: String, direction: TranslationDirection)?
     /// Result of the latest successful request.
@@ -143,6 +147,18 @@ public final class TranslationController {
         pairUnsupported = false
         isPreparingModels = false
         lastCompleted = nil
+    }
+
+    // MARK: - Active pair (1c criteria 33, 34)
+
+    /// The active study language changed: records the completed translation (through
+    /// `onWillChangePair`), then drops responses in flight, empties the panel state and uses `newPair`
+    /// for the next translation and the model banner. The same pair does nothing.
+    public func setPair(_ newPair: LanguagePair) {
+        guard newPair != pair else { return }
+        onWillChangePair?()
+        pair = newPair
+        reset()
     }
 
     // MARK: - Direction (criterion 11)

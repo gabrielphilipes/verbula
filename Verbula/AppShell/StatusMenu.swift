@@ -5,9 +5,21 @@ import KeyboardShortcuts
 /// P0 · Proposta A · NSMenu padrão (canvas frame `p0-a`, `.doan/canvases/2-panels.html`), phase 1a
 /// (criteria 22, 23): "Traduzir…", "Histórico" and "Sair do Verbula" work; 1b adds "Traduzir a seleção"
 /// (user decision 2026-12-17, AD-044) and "Capturar da tela"; what later phases
-/// deliver is shown disabled (AD-004); the study-language submenu lists only English (AD-010).
+/// deliver is shown disabled (AD-004). 1c: the study-language submenu shows the active pair
+/// (AD-056; S3 lists every study language), and before the first-run onboarding is completed the
+/// menu is only "Continuar a configuração…" and "Sair do Verbula" (criterion 22).
 @MainActor
 enum StatusMenu {
+    /// Criterion 22: the first-run onboarding is not completed. `target` receives `continueSetup`.
+    static func makeSettingUp(target: AnyObject, continueSetup: Selector) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.addItem(item(String(localized: "Continuar a configuração…"), action: continueSetup, target: target))
+        menu.addItem(.separator())
+        menu.addItem(quitItem())
+        return menu
+    }
+
     /// Builds the menu. `target` receives `translate(_:)`, `translateSelection(_:)`, `showHistory(_:)`,
     /// `capture(_:)` and `showSettings(_:)`.
     static func make(
@@ -60,9 +72,14 @@ enum StatusMenu {
 
         // Opens the settings window on Atalhos (criterion 29).
         menu.addItem(item(String(localized: "Ajustes…"), key: ",", modifiers: [.command], action: settings, target: target))
+        menu.addItem(quitItem())
+        return menu
+    }
+
+    /// "Sair do Verbula" (⌘Q).
+    private static func quitItem() -> NSMenuItem {
         let quit = item(String(localized: "Sair do Verbula"), key: "q", modifiers: [.command],
                         action: #selector(NSApplication.terminate(_:)), target: nil, enabled: true)
-        menu.addItem(quit)
         // The canvas draws no icon on this row, but AppKit gives `terminate:` items a system image
         // (`xmark.interface.window`). It is resolved lazily: `image = nil` only sticks once the getter
         // has produced it, so read it first.
@@ -71,7 +88,7 @@ enum StatusMenu {
         if #available(macOS 27, *) {
             quit.preferredImageVisibility = .hidden
         }
-        return menu
+        return quit
     }
 
     /// A menu item; disabled unless it has an action (or `enabled` says otherwise).

@@ -2,17 +2,11 @@ import Capabilities
 import Foundation
 import Testing
 
-@Suite("LanguagePair.phase1a (AD-010)")
+@Suite("LanguagePair directions")
 struct LanguagePairTests {
-    @Test func nativePortugueseStudiesEnglish() {
-        let pair = LanguagePair.phase1a
-        #expect(pair.native == Locale.Language(identifier: "pt-BR"))
-        #expect(pair.study.languageCode == .english)
-    }
-
-    @Test func defaultDirectionIsEnglishToPortuguese() {
-        let pair = LanguagePair.phase1a
-        #expect(pair.fromStudy == TranslationDirection(source: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "pt-BR")))
+    @Test func directionsOfThePair() {
+        let pair = LanguagePair(native: Locale.Language(identifier: "pt"), study: Locale.Language(identifier: "en"))
+        #expect(pair.fromStudy == TranslationDirection(source: pair.study, target: pair.native))
         #expect(pair.fromNative == TranslationDirection(source: pair.native, target: pair.study))
     }
 }

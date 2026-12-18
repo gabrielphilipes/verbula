@@ -9,14 +9,14 @@ import Translate
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let store: HistoryStore
     private let storeFolder: URL
-    private let pair: LanguagePair
+    private let languages: StudyLanguages
     private let emptyActions: HistoryEmptyActions
     private var window: NSWindow?
 
-    init(store: HistoryStore, storeFolder: URL, pair: LanguagePair, emptyActions: HistoryEmptyActions) {
+    init(store: HistoryStore, storeFolder: URL, languages: StudyLanguages, emptyActions: HistoryEmptyActions) {
         self.store = store
         self.storeFolder = storeFolder
-        self.pair = pair
+        self.languages = languages
         self.emptyActions = emptyActions
     }
 
@@ -36,7 +36,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     private func makeWindow() -> NSWindow {
         let hosting = NSHostingController(
-            rootView: MainWindowView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions)
+            rootView: MainWindowView(store: store, storeFolder: storeFolder, languages: languages, emptyActions: emptyActions)
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]
         let window = NSWindow(

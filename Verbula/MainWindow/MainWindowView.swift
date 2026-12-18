@@ -8,10 +8,17 @@ import Translate
 struct MainWindowView: View {
     let store: HistoryStore
     let storeFolder: URL
-    let pair: LanguagePair
+    /// The active pair comes from here (AD-056); the window opens only once there is one.
+    let languages: StudyLanguages
     let emptyActions: HistoryEmptyActions
 
     var body: some View {
+        if let pair = languages.activePair {
+            content(pair: pair)
+        }
+    }
+
+    private func content(pair: LanguagePair) -> some View {
         NavigationSplitView {
             MainSidebar(pair: pair)
                 // The canvas title bar has only the traffic lights.

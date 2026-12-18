@@ -28,7 +28,7 @@ public enum HistoryStoreLocation {
             withIntermediateDirectories: true
         )
         return try ModelContainer(
-            for: Schema(versionedSchema: SchemaV1.self),
+            for: Schema(versionedSchema: CurrentSchema.self),
             migrationPlan: VerbulaMigrationPlan.self,
             configurations: ModelConfiguration(url: url)
         )
@@ -37,7 +37,7 @@ public enum HistoryStoreLocation {
     /// In-memory container with the same schema and plan (tests, or when the store cannot be opened).
     public static func makeInMemoryContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: Schema(versionedSchema: SchemaV1.self),
+            for: Schema(versionedSchema: CurrentSchema.self),
             migrationPlan: VerbulaMigrationPlan.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )

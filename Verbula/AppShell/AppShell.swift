@@ -21,20 +21,30 @@ final class AppShell {
     let historyRecorder: HistoryRecorder
     private let mainWindow: MainWindowController
     private let settings: SettingsWindowController
+    /// The study languages and the active pair (AD-056).
+    private let studyLanguages: StudyLanguages
+    private let progress: OnboardingProgress
+    private let onboarding: OnboardingWindowController
+    /// The system's translation languages, read once at launch (door 2).
+    private var catalogTask: Task<LanguageCatalog, Never>?
 
     init() {
-        let provider = AppleTranslationProvider()
-        let controller = TranslationController(
-            pair: .phase1a,
-            provider: provider,
-            detector: DirectionDetector()
-        )
-        let panel = PanelController(controller: controller, provider: provider)
         let historyURL = HistoryStoreLocation.storeURL(
             home: FileManager.default.homeDirectoryForCurrentUser,
             bundleIdentifier: Bundle.main.bundleIdentifier
         )
-        let history = HistoryStore(container: Self.makeHistoryContainer(url: historyURL))
+        let container = Self.makeHistoryContainer(url: historyURL)
+        let history = HistoryStore(container: container)
+        let studyLanguages = StudyLanguages(container: container, defaults: .standard)
+        // Criterion 58: the active language is checked once, before anything reads the pair.
+        studyLanguages.resolveActive()
+        let provider = AppleTranslationProvider()
+        let controller = TranslationController(
+            pair: studyLanguages.activePair ?? Self.placeholderPair,
+            provider: provider,
+            detector: DirectionDetector()
+        )
+        let panel = PanelController(controller: controller, provider: provider)
         let recorder = HistoryRecorder(controller: controller, store: history)
         let gate = PermissionGate(checker: SystemPermissions(), memory: UserDefaultsPromptMemory())
         let prompts = PermissionPromptController(gate: gate, system: SystemPermissions())
@@ -55,7 +65,7 @@ final class AppShell {
         let mainWindow = MainWindowController(
             store: history,
             storeFolder: historyURL.deletingLastPathComponent(),
-            pair: .phase1a,
+            languages: studyLanguages,
             emptyActions: HistoryEmptyActions(
                 translate: { triggers.openPanel() },
                 translateSelection: { triggers.translateSelectionOfPreviousApp() },
@@ -71,16 +81,45 @@ final class AppShell {
         self.mainWindow = mainWindow
         self.settings = settings
         self.triggers = triggers
+        self.studyLanguages = studyLanguages
+        self.progress = OnboardingProgress(defaults: .standard)
+        let onboarding = OnboardingWindowController(languages: studyLanguages, capabilities: controller.capabilities)
+        self.onboarding = onboarding
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
             onTranslateSelection: { triggers.translateSelectionFromMenu() },
             onHistory: { mainWindow.showHistory() },
             onCapture: { triggers.captureScreen() },
-            onSettings: { settings.show() }
+            onSettings: { settings.show() },
+            onContinueSetup: { onboarding.bringForward() }
         )
         let statusItem = self.statusItem
         triggers.captureAvailability.onChange = { statusItem.setCaptureAvailable($0) }
+        // Criterion 22: while the first-run onboarding is open, every shortcut and Services only
+        // bring it forward. (S2 lets O4 try the shortcuts through `OnboardingShortcutRule`.)
+        triggers.intercept = { _ in
+            guard onboarding.isFirstRunOpen else { return false }
+            onboarding.bringForward()
+            return true
+        }
+        onboarding.onFinish = { [weak self] mode, end in self?.onboardingFinished(mode: mode, end: end) }
+        onboarding.loadCatalog = { [weak self] in
+            await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
+        }
+        // One path for every change of the active pair (O2, and in S3 P0, the main window and A2).
+        studyLanguages.onActivePairChange = { [weak self] pair in
+            guard let self, let pair, !self.onboarding.isFirstRunOpen else { return }
+            self.use(pair)
+        }
     }
+
+    /// The pair the controller holds before the first-run onboarding chooses one. Nothing translates
+    /// with it: until the onboarding is completed P0 has no translate items and shortcuts and
+    /// Services only bring the onboarding forward (criterion 22).
+    private static let placeholderPair = LanguagePair(
+        native: Locale.current.language,
+        study: Locale.current.language
+    )
 
     /// P0 "Ajustes…" and ⌘, (criterion 29).
     func showSettings() {
@@ -88,10 +127,43 @@ final class AppShell {
     }
 
     func start() {
+        let catalogTask = Task { await LanguageCatalog.system(locale: LanguageNames.interfaceLocale) }
+        self.catalogTask = catalogTask
         statusItem.install()
         triggers.registerShortcuts()
         triggers.prepareCapture()
         triggers.registerServices()
+        if progress.needsOnboarding(hasActiveLanguage: studyLanguages.active != nil) {
+            // Criteria 1, 58: the first-run onboarding; P0 is "Continuar a configuração…" only.
+            onboarding.show(mode: .firstRun)
+        } else if let pair = studyLanguages.activePair {
+            use(pair)
+        }
+        // Door 2: the system APIs get the variant of the current list (`pt` for `pt-BR`).
+        let studyLanguages = studyLanguages
+        Task {
+            let catalog = await catalogTask.value
+            studyLanguages.systemLanguage = { catalog.systemLanguage(for: $0) ?? Locale.Language(identifier: $0) }
+        }
+    }
+
+    private func catalog() async -> LanguageCatalog {
+        if let catalogTask { return await catalogTask.value }
+        return await LanguageCatalog.system(locale: LanguageNames.interfaceLocale)
+    }
+
+    /// The app works with `pair`: the panel, the capture item and ⌃⌥C, and P0 (1c criteria 11, 35).
+    private func use(_ pair: LanguagePair) {
+        controller.setPair(pair)
+        triggers.updateCapture(for: pair)
+        statusItem.setMode(.ready(pair))
+    }
+
+    /// O5 ended (criterion 25): the onboarding is completed and the app starts as in 1b with the
+    /// active pair. S2 applies the login item on `.completed`.
+    private func onboardingFinished(mode: OnboardingMode, end: OnboardingEnd) {
+        progress.markCompleted()
+        if let pair = studyLanguages.activePair { use(pair) }
     }
 
     /// Doors 5 and 6: explicit store URL per build (never SwiftData's default). If the store cannot

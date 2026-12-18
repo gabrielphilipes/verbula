@@ -1,6 +1,7 @@
 import Foundation
 
-/// The native language and the study language the app works with (AD-010: fixed in phase 1a).
+/// The native language and the study language the app works with. Since phase 1c it comes from the
+/// active `StudyLanguage` (AD-056) and changes while the app runs.
 public struct LanguagePair: Sendable, Hashable {
     public let native: Locale.Language
     public let study: Locale.Language
@@ -9,13 +10,6 @@ public struct LanguagePair: Sendable, Hashable {
         self.native = native
         self.study = study
     }
-
-    /// Phase 1a pair (AD-010): native Portuguese (pt-BR), study English, whatever the system language.
-    /// The author's Mac runs in English on purpose; choosing the pair arrives with onboarding in 1b.
-    public static let phase1a = LanguagePair(
-        native: Locale.Language(identifier: "pt-BR"),
-        study: Locale.Language(identifier: "en")
-    )
 }
 
 /// One direction of translation inside a pair.

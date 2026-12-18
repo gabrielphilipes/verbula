@@ -46,12 +46,57 @@ public enum SchemaV1: VersionedSchema {
     }
 }
 
-/// The current model version.
+/// Door 1 of phase 1c (AD-049): adds `StudyLanguage`; `TranslationRecord` is the V1 class,
+/// unchanged and without a relationship, so V1 → V2 is a lightweight migration with no backfill.
+public enum SchemaV2: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(2, 0, 0)
+
+    public static var models: [any PersistentModel.Type] { [SchemaV1.TranslationRecord.self, StudyLanguage.self] }
+
+    /// One study language: a (native, study) pair of canonical tags (`LanguageTag`, door 2).
+    /// Frozen once released: phase 2a defines `SchemaV3.StudyLanguage` with `words` (AD-063),
+    /// otherwise V2 and V3 would share a checksum and opening the store would crash.
+    @Model
+    public final class StudyLanguage {
+        #Unique<StudyLanguage>([\.nativeLanguage, \.studyLanguage])
+
+        public var id: UUID
+        /// Canonical tag, e.g. "pt-BR".
+        public var nativeLanguage: String
+        /// Canonical tag, e.g. "en".
+        public var studyLanguage: String
+        public var createdAt: Date
+        /// Set by "Arquivar"/"−" (AD-053); a row is never deleted in phase 1c.
+        public var archivedAt: Date?
+
+        public init(
+            id: UUID = UUID(),
+            nativeLanguage: String,
+            studyLanguage: String,
+            createdAt: Date,
+            archivedAt: Date? = nil
+        ) {
+            self.id = id
+            self.nativeLanguage = nativeLanguage
+            self.studyLanguage = studyLanguage
+            self.createdAt = createdAt
+            self.archivedAt = archivedAt
+        }
+    }
+}
+
+/// The current model versions.
 public typealias TranslationRecord = SchemaV1.TranslationRecord
+public typealias StudyLanguage = SchemaV2.StudyLanguage
+
+/// The schema every container opens with.
+public typealias CurrentSchema = SchemaV2
 
 /// Door 2 (AD-003): every container is created through this plan. New schema versions are appended
 /// to `schemas` with a migration stage; existing versions never change.
 public enum VerbulaMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    public static var stages: [MigrationStage] { [] }
+    public static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    public static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    }
 }

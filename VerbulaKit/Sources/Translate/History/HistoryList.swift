@@ -22,9 +22,13 @@ public struct HistorySection: Sendable, Hashable, Identifiable {
 /// Rules of the J4 list: pair filter, count, search, order and grouping by day (criteria 25-27).
 public enum HistoryList {
     /// Records of the active pair, in either direction (criterion 27: the count is of the active pair).
+    /// Compared by canonical tag (1c criterion 59): records written as `pt-BR` before 1c belong to
+    /// the pair whose system variant is `pt`, and `zh-Hans` never mixes with `zh-Hant`.
     public static func entries(_ entries: [HistoryEntry], in pair: LanguagePair) -> [HistoryEntry] {
-        let languages: Set<String> = [pair.native.bcp47Tag, pair.study.bcp47Tag]
-        return entries.filter { languages == [$0.sourceLanguage, $0.targetLanguage] }
+        let languages: Set<String> = [LanguageTag.canonical(pair.native), LanguageTag.canonical(pair.study)]
+        return entries.filter {
+            languages == [LanguageTag.canonical($0.sourceLanguage), LanguageTag.canonical($0.targetLanguage)]
+        }
     }
 
     /// Criterion 26: source or translation contains `query`, ignoring case and diacritics

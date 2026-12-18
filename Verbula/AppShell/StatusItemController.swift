@@ -5,31 +5,52 @@ import KeyboardShortcuts
 /// P0: the "V" in the menu bar, without a counter (criterion 23), and the menu of `StatusMenu`.
 @MainActor
 final class StatusItemController: NSObject {
+    /// What P0 offers.
+    enum Mode: Equatable {
+        /// Criterion 22: the first-run onboarding is not completed.
+        case settingUp
+        /// Daily use with the active pair (AD-056).
+        case ready(LanguagePair)
+    }
+
     private let onTranslate: () -> Void
     private let onTranslateSelection: () -> Void
     private let onHistory: () -> Void
     private let onCapture: () -> Void
     private let onSettings: () -> Void
+    private let onContinueSetup: () -> Void
     private var item: NSStatusItem?
     private var captureItem: NSMenuItem?
+    private var mode: Mode = .settingUp
+    private var captureAvailable = true
 
     init(
         onTranslate: @escaping () -> Void,
         onTranslateSelection: @escaping () -> Void,
         onHistory: @escaping () -> Void,
         onCapture: @escaping () -> Void,
-        onSettings: @escaping () -> Void
+        onSettings: @escaping () -> Void,
+        onContinueSetup: @escaping () -> Void
     ) {
         self.onTranslate = onTranslate
         self.onTranslateSelection = onTranslateSelection
         self.onHistory = onHistory
         self.onCapture = onCapture
         self.onSettings = onSettings
+        self.onContinueSetup = onContinueSetup
     }
 
     /// Criterion 27 (F3.5): "Capturar da tela" disappears when the OCR reads no language of the pair.
     func setCaptureAvailable(_ available: Bool) {
+        captureAvailable = available
         captureItem?.isHidden = !available
+    }
+
+    /// Rebuilds the menu for `mode` (onboarding completed, active pair changed).
+    func setMode(_ mode: Mode) {
+        guard mode != self.mode else { return }
+        self.mode = mode
+        item?.menu = makeMenu()
     }
 
     func install() {
@@ -44,8 +65,12 @@ final class StatusItemController: NSObject {
     }
 
     private func makeMenu() -> NSMenu {
+        guard case .ready(let pair) = mode else {
+            captureItem = nil
+            return StatusMenu.makeSettingUp(target: self, continueSetup: #selector(continueSetup(_:)))
+        }
         let menu = StatusMenu.make(
-            pair: .phase1a,
+            pair: pair,
             target: self,
             translate: #selector(translate(_:)),
             translateSelection: #selector(translateSelection(_:)),
@@ -55,7 +80,12 @@ final class StatusItemController: NSObject {
         )
         // `StatusMenu` already shows the current shortcut (criterion 27); kept to hide it (F3.5).
         captureItem = menu.items.first { $0.action == #selector(capture(_:)) }
+        captureItem?.isHidden = !captureAvailable
         return menu
+    }
+
+    @objc private func continueSetup(_ sender: Any?) {
+        onContinueSetup()
     }
 
     @objc private func capture(_ sender: Any?) {
