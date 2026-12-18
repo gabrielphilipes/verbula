@@ -47,6 +47,8 @@ final class OnboardingModel {
     @ObservationIgnored private let onFinish: @MainActor (OnboardingEnd) -> Void
     @ObservationIgnored private var optionsTask: Task<Void, Never>?
     @ObservationIgnored private var isLoading = false
+    /// Criterion 51: the review O2 is saving a native change; "Continuar" waits for it.
+    @ObservationIgnored private var isSavingPair = false
 
     init(
         mode: OnboardingMode,
@@ -143,8 +145,22 @@ final class OnboardingModel {
 
     /// "Continuar" (or "Concluir" on O5). On O2 it saves the pair first (criterion 10).
     func next() {
-        guard flow.canContinue else { return }
+        guard flow.canContinue, !isSavingPair else { return }
         if flow.step == .languages, let native = flow.nativeTag, let study = flow.studyTag {
+            if mode == .review, let catalog, languages.active?.nativeLanguage != native {
+                // Criterion 51: a new native also carries the study languages over (criterion 38).
+                isSavingPair = true
+                let capabilities = capabilities
+                Task { [weak self] in
+                    guard let self else { return }
+                    await self.languages.choose(native: native, study: study) { native, study in
+                        await catalog.pairSupported(native: native, study: study, capabilities: capabilities)
+                    }
+                    self.isSavingPair = false
+                    self.flow.advance()
+                }
+                return
+            }
             languages.choose(native: native, study: study)
         }
         if flow.isLastStep {

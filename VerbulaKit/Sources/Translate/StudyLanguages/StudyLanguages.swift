@@ -163,22 +163,56 @@ public final class StudyLanguages {
         pairSupported: (_ native: String, _ study: String) async -> Bool
     ) async -> Bool {
         guard let current = active, current.nativeLanguage != native else { return false }
-        var studies: [String] = []
-        for entry in languages(native: current.nativeLanguage) where entry.studyLanguage != native {
-            if await pairSupported(native, entry.studyLanguage) { studies.append(entry.studyLanguage) }
-        }
+        let studies = await studiesCarriedOver(from: current.nativeLanguage, to: native, pairSupported: pairSupported)
         guard !studies.isEmpty || !languages(native: native).isEmpty else { return false }
-        for study in studies {
-            findOrCreate(native: native, study: study).archivedAt = nil
-        }
-        save()
-        reload()
+        carryOver(studies, to: native)
         let list = languages(native: native)
         guard let target = list.first(where: { $0.studyLanguage == current.studyLanguage }) ?? list.first else {
             return false
         }
         setActive(target)
         return true
+    }
+
+    /// Criterion 51: "Continuar" on O2 in the review mode. When `native` differs from the active
+    /// language's native, the study languages of the previous native are carried over as in
+    /// criterion 38 (without activating them); then the chosen pair is found or created, unarchived
+    /// and made active as in criterion 10. Nothing is archived or deleted (Q10).
+    @discardableResult
+    public func choose(
+        native: String,
+        study: String,
+        carryingOver pairSupported: (_ native: String, _ study: String) async -> Bool
+    ) async -> StudyLanguageEntry {
+        if let current = active, current.nativeLanguage != native {
+            let studies = await studiesCarriedOver(from: current.nativeLanguage, to: native, pairSupported: pairSupported)
+            carryOver(studies.filter { $0 != study }, to: native)
+        }
+        return choose(native: native, study: study)
+    }
+
+    /// Criterion 38: the not archived study languages of `previous` that form a supported pair with
+    /// `native`, without `native` itself.
+    private func studiesCarriedOver(
+        from previous: String,
+        to native: String,
+        pairSupported: (_ native: String, _ study: String) async -> Bool
+    ) async -> [String] {
+        var studies: [String] = []
+        for entry in languages(native: previous) where entry.studyLanguage != native {
+            if await pairSupported(native, entry.studyLanguage) { studies.append(entry.studyLanguage) }
+        }
+        return studies
+    }
+
+    /// Finds or creates (and unarchives) the pair (`native`, study) for each of `studies`.
+    private func carryOver(_ studies: [String], to native: String) {
+        guard !studies.isEmpty else { return }
+        for study in studies {
+            findOrCreate(native: native, study: study).archivedAt = nil
+        }
+        save()
+        reload()
     }
 
     // MARK: Storage

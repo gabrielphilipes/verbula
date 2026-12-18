@@ -116,13 +116,7 @@ final class LanguagesSettingsModel {
         guard let catalog, tag != native else { return }
         let capabilities = capabilities
         let changed = await languages.changeNative(to: tag) { native, study in
-            guard let native = catalog.systemLanguage(for: native), let study = catalog.systemLanguage(for: study) else {
-                return false
-            }
-            let pair = LanguagePair(native: native, study: study)
-            async let there = capabilities.translationStatus(for: pair.fromNative)
-            async let back = capabilities.translationStatus(for: pair.fromStudy)
-            return await ![there, back].contains(.unsupported)
+            await catalog.pairSupported(native: native, study: study, capabilities: capabilities)
         }
         guard changed else { return }
         selection = languages.active?.id

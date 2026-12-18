@@ -81,6 +81,16 @@ public struct LanguageCatalog: Sendable {
         return candidates.filter { supported.contains($0.tag) }
     }
 
+    /// Criteria 7, 38: whether the pair of two catalog tags is not `unsupported` in either
+    /// direction; `false` for a tag the catalog does not have.
+    public func pairSupported(native: String, study: String, capabilities: LanguageCapabilities) async -> Bool {
+        guard let native = systemLanguage(for: native), let study = systemLanguage(for: study) else { return false }
+        let pair = LanguagePair(native: native, study: study)
+        async let there = capabilities.translationStatus(for: pair.fromNative)
+        async let back = capabilities.translationStatus(for: pair.fromStudy)
+        return await ![there, back].contains(.unsupported)
+    }
+
     // MARK: Rules
 
     /// Without region first; then the language's default region; then the first by identifier

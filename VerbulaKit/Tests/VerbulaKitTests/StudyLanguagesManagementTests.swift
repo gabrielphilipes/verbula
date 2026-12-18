@@ -4,9 +4,10 @@ import SwiftData
 import Testing
 @testable import Translate
 
-/// A2 rules of `StudyLanguages`: native change, "+", the native picker lock (criteria 38-40, 55).
+/// A2 rules of `StudyLanguages`: native change, "+", the native picker lock, and the review O2
+/// (criteria 38-40, 51, 55).
 @MainActor
-@Suite("Managing study languages (criteria 38-40, 55)")
+@Suite("Managing study languages (criteria 38-40, 51, 55)")
 struct StudyLanguagesManagementTests {
     let container: ModelContainer
     let store = TestDefaults()
@@ -145,6 +146,42 @@ struct StudyLanguagesManagementTests {
         #expect(try studyLanguageCount() == 2)
     }
 
+    // Criterion 51: the review O2 with a new native carries the list over (criterion 38), then
+    // chooses the pair (criterion 10); the previous native's rows stay.
+    @Test func reviewWithANewNativeCarriesTheListOver() async throws {
+        let languages = languages()
+        languages.choose(native: "pt-BR", study: "en")
+        languages.add(native: "pt-BR", study: "es")
+        let chosen = await languages.choose(native: "en", study: "fr", carryingOver: Self.anyPair)
+        #expect(languages.active == chosen)
+        #expect(chosen.nativeLanguage == "en" && chosen.studyLanguage == "fr")
+        #expect(Set(studies(languages, native: "en")) == ["es", "fr"])
+        #expect(studies(languages, native: "pt-BR") == ["en", "es"])
+        #expect(try studyLanguageCount() == 4)
+    }
+
+    @Test func reviewWithTheSameNativeOnlyChooses() async throws {
+        let languages = languages()
+        languages.choose(native: "pt-BR", study: "en")
+        languages.add(native: "pt-BR", study: "es")
+        let chosen = await languages.choose(native: "pt-BR", study: "fr") { _, _ in
+            Issue.record("no carry-over with the same native")
+            return true
+        }
+        #expect(languages.active == chosen)
+        #expect(studies(languages, native: "pt-BR") == ["en", "es", "fr"])
+        #expect(try studyLanguageCount() == 3)
+    }
+
+    @Test func reviewCarryOverSkipsUnsupportedPairs() async throws {
+        let languages = languages()
+        languages.choose(native: "pt-BR", study: "en")
+        languages.add(native: "pt-BR", study: "ja")
+        await languages.choose(native: "es", study: "en") { _, study in study != "ja" }
+        #expect(studies(languages, native: "es") == ["en"])
+        #expect(try studyLanguageCount() == 3)
+    }
+
     // Criterion 55: native change, archive and unarchive never lower the counts.
     @Test func countsNeverDecreaseAcrossTheA2Actions() async throws {
         HistoryStore(container: container).add(HistoryEntry(
@@ -163,11 +200,12 @@ struct StudyLanguagesManagementTests {
         languages.archive(spanish.id); try snapshot()
         languages.add(native: "pt-BR", study: "es"); try snapshot()
         languages.choose(native: "pt-BR", study: "fr"); try snapshot() // review onboarding
+        await languages.choose(native: "en", study: "de", carryingOver: Self.anyPair); try snapshot() // review, new native
 
         for (before, after) in zip(counts, counts.dropFirst()) {
             #expect(after.0 >= before.0)
             #expect(after.1 >= before.1)
         }
-        #expect(counts.last! == (4, 1))
+        #expect(counts.last! == (6, 1))
     }
 }
