@@ -61,7 +61,8 @@ final class AppShell {
         panel.onSourceChanged = { recorder.source = $0 }
         panel.onWillLeaveCapture = { recorder.recordCurrent() }
         panel.onCaptureAgain = { triggers.captureScreen() }
-        let settings = SettingsWindowController(gate: gate, system: SystemPermissions())
+        let loginItems = LoginItemRule(service: SystemLoginItemService())
+        let settings = SettingsWindowController(gate: gate, system: SystemPermissions(), loginItems: loginItems)
         let mainWindow = MainWindowController(
             store: history,
             storeFolder: historyURL.deletingLastPathComponent(),
@@ -87,7 +88,7 @@ final class AppShell {
             languages: studyLanguages,
             capabilities: controller.capabilities,
             featureSources: .app,
-            loginItems: LoginItemRule(service: SystemLoginItemService())
+            loginItems: loginItems
         )
         self.onboarding = onboarding
         self.statusItem = StatusItemController(
@@ -116,6 +117,8 @@ final class AppShell {
             }
             return true
         }
+        // Criterion 48: A1 "Abrir…" opens the onboarding in the review mode (closing only closes, 49).
+        settings.general.onReviewOnboarding = { onboarding.show(mode: .review) }
         onboarding.onFinish = { [weak self] mode, end in self?.onboardingFinished(mode: mode, end: end) }
         onboarding.loadCatalog = { [weak self] in
             await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -142,7 +145,7 @@ final class AppShell {
         study: Locale.current.language
     )
 
-    /// P0 "Ajustes…" and ⌘, (criterion 29).
+    /// P0 "Ajustes…" and ⌘, : on Geral (1c criterion 50).
     func showSettings() {
         settings.show()
     }

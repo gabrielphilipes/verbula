@@ -10,7 +10,7 @@ struct VerbulaApp: App {
         // No window at launch. The main window (J4) is an AppKit window opened from P0.
         Settings { EmptyView() }
             .commands {
-                // ⌘, opens Verbula's own settings window on Atalhos (criterion 29), not the empty
+                // ⌘, opens Verbula's own settings window on Geral (1c criterion 50), not the empty
                 // SwiftUI scene.
                 CommandGroup(replacing: .appSettings) {
                     Button(String(localized: "Ajustes…")) { appDelegate.showSettings() }
