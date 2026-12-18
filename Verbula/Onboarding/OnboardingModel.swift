@@ -1,4 +1,5 @@
 import Capabilities
+import Capture
 import Foundation
 import Observation
 import Translate
@@ -11,7 +12,7 @@ enum OnboardingMode {
     case review
 }
 
-/// How O5 ended (criterion 25). S2 applies the login item on `.completed` only.
+/// How O5 ended (criterion 25). The login item is applied on `.completed` only.
 enum OnboardingEnd {
     /// "Concluir".
     case completed
@@ -30,9 +31,18 @@ final class OnboardingModel {
     private(set) var catalog: LanguageCatalog?
     /// Criterion 7: study languages that form a supported pair with the chosen native.
     private(set) var studyOptions: [LanguageCatalog.Entry] = []
+    /// O3: what works in the active pair (criteria 13, 14); `nil` while it is read.
+    private(set) var features: PairFeatures?
+    /// O4: the last shortcut pressed in "Experimente agora" (criteria 20, 21).
+    private(set) var triedShortcut: ShortcutAction?
+    /// O5 "Abrir ao iniciar a sessão" (criterion 24): the release/Dev default on the first run, the
+    /// system's state in the review mode. Applied only by "Concluir" (criteria 25, 27).
+    var opensAtLogin: Bool
 
     @ObservationIgnored let languages: StudyLanguages
     @ObservationIgnored let capabilities: LanguageCapabilities
+    @ObservationIgnored private let featureSources: PairFeatures.Sources
+    @ObservationIgnored private let loginItems: LoginItemRule
     @ObservationIgnored private let loadCatalog: @MainActor () async -> LanguageCatalog
     @ObservationIgnored private let onFinish: @MainActor (OnboardingEnd) -> Void
     @ObservationIgnored private var optionsTask: Task<Void, Never>?
@@ -42,26 +52,38 @@ final class OnboardingModel {
         mode: OnboardingMode,
         languages: StudyLanguages,
         capabilities: LanguageCapabilities,
+        featureSources: PairFeatures.Sources,
+        loginItems: LoginItemRule,
         loadCatalog: @escaping @MainActor () async -> LanguageCatalog,
         onFinish: @escaping @MainActor (OnboardingEnd) -> Void
     ) {
         self.mode = mode
         self.languages = languages
         self.capabilities = capabilities
+        self.featureSources = featureSources
+        self.loginItems = loginItems
+        self.opensAtLogin = switch mode {
+        case .firstRun: LoginItemRule.defaultOn(bundleIdentifier: Bundle.main.bundleIdentifier)
+        case .review: loginItems.isOn
+        }
         self.loadCatalog = loadCatalog
         self.onFinish = onFinish
         self.flow = OnboardingFlow(nativeTag: nil)
     }
 
-    /// Reads the catalog and starts O2 with the native in the system language (criteria 5, 8).
-    /// Only the first call does anything.
+    /// Reads the catalog and starts O2 with the native in the system language (criteria 5, 8), or
+    /// on the active pair in the review mode (criterion 48). Only the first call does anything.
     func load() async {
         guard catalog == nil, !isLoading else { return }
         isLoading = true
         let catalog = await loadCatalog()
         self.catalog = catalog
-        let system = Locale.preferredLanguages.first.map(Locale.Language.init(identifier:)) ?? Locale.current.language
-        flow = OnboardingFlow(nativeTag: catalog.entry(matching: system)?.tag)
+        if mode == .review, let active = languages.active {
+            flow = OnboardingFlow(nativeTag: active.nativeLanguage, studyTag: active.studyLanguage)
+        } else {
+            let system = Locale.preferredLanguages.first.map(Locale.Language.init(identifier:)) ?? Locale.current.language
+            flow = OnboardingFlow(nativeTag: catalog.entry(matching: system)?.tag)
+        }
         refreshStudyOptions()
     }
 
@@ -97,6 +119,26 @@ final class OnboardingModel {
         }
     }
 
+    // MARK: O3
+
+    /// Reads (again) what works in the active pair (criteria 14, 15).
+    func refreshFeatures() async {
+        guard let pair = languages.activePair else {
+            features = nil
+            return
+        }
+        let read = await PairFeatures.read(pair: pair, capabilities: capabilities, sources: featureSources)
+        guard languages.activePair == pair else { return }
+        features = read
+    }
+
+    // MARK: O4
+
+    /// A shortcut was pressed while O4 is on screen (criteria 20, 21).
+    func shortcutTried(_ action: ShortcutAction) {
+        triedShortcut = action
+    }
+
     // MARK: Footer
 
     /// "Continuar" (or "Concluir" on O5). On O2 it saves the pair first (criterion 10).
@@ -106,6 +148,7 @@ final class OnboardingModel {
             languages.choose(native: native, study: study)
         }
         if flow.isLastStep {
+            loginItems.onboardingEnded(concluded: true, switchOn: opensAtLogin)
             onFinish(.completed)
         } else {
             flow.advance()
@@ -116,6 +159,7 @@ final class OnboardingModel {
     /// without touching the login item (criterion 25).
     func skip() {
         if flow.isLastStep {
+            loginItems.onboardingEnded(concluded: false, switchOn: opensAtLogin)
             onFinish(.skipped)
         } else {
             flow.advance()

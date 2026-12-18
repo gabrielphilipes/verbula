@@ -61,7 +61,8 @@ final class AppShell {
         panel.onSourceChanged = { recorder.source = $0 }
         panel.onWillLeaveCapture = { recorder.recordCurrent() }
         panel.onCaptureAgain = { triggers.captureScreen() }
-        let settings = SettingsWindowController(gate: gate, system: SystemPermissions())
+        let loginItems = LoginItemRule(service: SystemLoginItemService())
+        let settings = SettingsWindowController(gate: gate, system: SystemPermissions(), loginItems: loginItems)
         let mainWindow = MainWindowController(
             store: history,
             storeFolder: historyURL.deletingLastPathComponent(),
@@ -83,7 +84,12 @@ final class AppShell {
         self.triggers = triggers
         self.studyLanguages = studyLanguages
         self.progress = OnboardingProgress(defaults: .standard)
-        let onboarding = OnboardingWindowController(languages: studyLanguages, capabilities: controller.capabilities)
+        let onboarding = OnboardingWindowController(
+            languages: studyLanguages,
+            capabilities: controller.capabilities,
+            featureSources: .app,
+            loginItems: loginItems
+        )
         self.onboarding = onboarding
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
@@ -95,21 +101,39 @@ final class AppShell {
         )
         let statusItem = self.statusItem
         triggers.captureAvailability.onChange = { statusItem.setCaptureAvailable($0) }
-        // Criterion 22: while the first-run onboarding is open, every shortcut and Services only
-        // bring it forward. (S2 lets O4 try the shortcuts through `OnboardingShortcutRule`.)
-        triggers.intercept = { _ in
-            guard onboarding.isFirstRunOpen else { return false }
-            onboarding.bringForward()
+        // AD-051, criteria 20-22, 49: while the onboarding is open, `OnboardingShortcutRule` decides
+        // what a shortcut or Services does, before anything reads the selection or the screen.
+        triggers.intercept = { action in
+            switch OnboardingShortcutRule.decide(action, onboarding: onboarding.shortcutState) {
+            case .passThrough:
+                return false
+            case .bringForward:
+                onboarding.bringForward()
+            case .openPanelAndConfirm:
+                triggers.openPanel()
+                onboarding.shortcutTried(.openPanel)
+            case .confirm:
+                if let action { onboarding.shortcutTried(action) }
+            }
             return true
         }
+        // Criterion 48: A1 "Abrir…" opens the onboarding in the review mode (closing only closes, 49).
+        settings.general.onReviewOnboarding = { onboarding.show(mode: .review) }
         onboarding.onFinish = { [weak self] mode, end in self?.onboardingFinished(mode: mode, end: end) }
         onboarding.loadCatalog = { [weak self] in
             await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
         }
         // One path for every change of the active pair (O2, and in S3 P0, the main window and A2).
         studyLanguages.onActivePairChange = { [weak self] pair in
-            guard let self, let pair, !self.onboarding.isFirstRunOpen else { return }
-            self.use(pair)
+            guard let self, let pair else { return }
+            if self.onboarding.isFirstRunOpen {
+                // AD-076: the first-run O4 opens P1 and tries ⌃⌥C with the chosen pair; P0 stays
+                // "Continuar a configuração…" until O5 ends.
+                self.controller.setPair(pair)
+                self.triggers.updateCapture(for: pair)
+            } else {
+                self.use(pair)
+            }
         }
     }
 
@@ -121,7 +145,7 @@ final class AppShell {
         study: Locale.current.language
     )
 
-    /// P0 "Ajustes…" and ⌘, (criterion 29).
+    /// P0 "Ajustes…" and ⌘, : on Geral (1c criterion 50).
     func showSettings() {
         settings.show()
     }
@@ -160,7 +184,7 @@ final class AppShell {
     }
 
     /// O5 ended (criterion 25): the onboarding is completed and the app starts as in 1b with the
-    /// active pair. S2 applies the login item on `.completed`.
+    /// active pair. The login item was applied by the model ("Concluir" only, criterion 27).
     private func onboardingFinished(mode: OnboardingMode, end: OnboardingEnd) {
         progress.markCompleted()
         if let pair = studyLanguages.activePair { use(pair) }

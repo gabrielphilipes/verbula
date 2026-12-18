@@ -16,10 +16,11 @@ struct GestureOnlyTests {
         return result
     }
 
-    static func references(in source: String) -> [String] {
+    static func references(in source: String, to names: [String] = guarded) -> [String] {
         let code = code(source)
-        return guarded.filter { name in
-            code.contains(try! Regex("\\b\(name)\\b"))
+        return names.filter { name in
+            // Simple word boundaries: the default (Unicode) ones do not break at "Name.member".
+            code.contains(try! Regex("\\b\(name)\\b").wordBoundaryKind(.simple))
         }
     }
 
@@ -52,6 +53,39 @@ struct GestureOnlyTests {
             }
         }
         #expect(scanned > 10)
+        #expect(offenders.isEmpty, "\(offenders)")
+    }
+
+    /// Criterion 26, Must never "Permissão no onboarding": nothing in `Verbula/Onboarding/` prompts
+    /// for a permission or reads the selection or the screen.
+    static let onboardingGuarded = [
+        "PermissionGate", "PermissionPromptController", "SelectionReader", "CaptureFlow",
+        "UNUserNotificationCenter", "requestAuthorization",
+    ]
+
+    @Test func onboardingPatternFindsEachName() {
+        #expect(Self.references(in: "gate.decide(.x); let g: PermissionGate", to: Self.onboardingGuarded) == ["PermissionGate"])
+        #expect(Self.references(in: "UNUserNotificationCenter.current().requestAuthorization(options: [])", to: Self.onboardingGuarded)
+            == ["UNUserNotificationCenter", "requestAuthorization"])
+        #expect(Self.references(in: "// PermissionPromptController is not used here", to: Self.onboardingGuarded).isEmpty)
+    }
+
+    @Test func onboardingNeverPromptsNorReads() throws {
+        let folder = URL(filePath: #filePath)
+            .deletingLastPathComponent() // VerbulaKitTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // VerbulaKit
+            .deletingLastPathComponent() // repository root
+            .appending(path: "Verbula/Onboarding")
+        let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+            .compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" }
+        var offenders: [String] = []
+        for file in files {
+            let found = Self.references(in: try String(contentsOf: file, encoding: .utf8), to: Self.onboardingGuarded)
+            if !found.isEmpty { offenders.append("\(file.lastPathComponent): \(found.joined(separator: ", "))") }
+        }
+        #expect(files.count >= 5)
         #expect(offenders.isEmpty, "\(offenders)")
     }
 }

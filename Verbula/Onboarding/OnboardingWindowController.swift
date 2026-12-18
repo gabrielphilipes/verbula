@@ -1,5 +1,6 @@
 import AppKit
 import Capabilities
+import Capture
 import SwiftUI
 import Translate
 
@@ -9,6 +10,8 @@ import Translate
 final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let languages: StudyLanguages
     private let capabilities: LanguageCapabilities
+    private let featureSources: PairFeatures.Sources
+    private let loginItems: LoginItemRule
     /// The language catalog for O2 (read once by `AppShell`).
     var loadCatalog: @MainActor () async -> LanguageCatalog = {
         LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -21,9 +24,16 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     /// Set when O5 ended, so closing the window does not quit the app.
     private var finished = false
 
-    init(languages: StudyLanguages, capabilities: LanguageCapabilities) {
+    init(
+        languages: StudyLanguages,
+        capabilities: LanguageCapabilities,
+        featureSources: PairFeatures.Sources,
+        loginItems: LoginItemRule
+    ) {
         self.languages = languages
         self.capabilities = capabilities
+        self.featureSources = featureSources
+        self.loginItems = loginItems
     }
 
     /// The first-run onboarding is on screen: shortcuts, Services and P0 only bring it forward
@@ -32,9 +42,20 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         window?.isVisible == true && model?.mode == .firstRun
     }
 
-    /// The step on screen, `nil` when closed (S2: the O4 shortcut rule).
+    /// The step on screen, `nil` when closed.
     var currentStep: OnboardingStep? {
         window?.isVisible == true ? model?.step : nil
+    }
+
+    /// The onboarding as `OnboardingShortcutRule` sees it (criteria 20-22, 49).
+    var shortcutState: OnboardingShortcutRule.Onboarding {
+        guard let step = currentStep, let model else { return .closed }
+        return .open(firstRun: model.mode == .firstRun, onShortcuts: step == .shortcuts)
+    }
+
+    /// O4 "Experimente agora": `action` was pressed (criteria 20, 21).
+    func shortcutTried(_ action: ShortcutAction) {
+        model?.shortcutTried(action)
     }
 
     /// Opens the onboarding on O1, or brings the open one forward.
@@ -48,6 +69,8 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
             mode: mode,
             languages: languages,
             capabilities: capabilities,
+            featureSources: featureSources,
+            loginItems: loginItems,
             loadCatalog: { [weak self] in
                 await self?.loadCatalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
             },

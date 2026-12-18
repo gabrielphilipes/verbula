@@ -2,8 +2,8 @@ import AppKit
 import Capture
 import SwiftUI
 
-/// The tabs of the settings toolbar (frames `a3-a` and `a5-a`). Only Atalhos and Privacidade exist
-/// in phase 1b; the others are shown disabled, without action (AD-013).
+/// The tabs of the settings toolbar (frames `a1-a`, `a3-a` and `a5-a`). Geral, Atalhos and
+/// Privacidade exist; the others are shown disabled, without action (AD-013).
 enum SettingsTab: String, CaseIterable {
     case general, languages, shortcuts, review, privacy, data, about
 
@@ -31,20 +31,23 @@ enum SettingsTab: String, CaseIterable {
         }
     }
 
-    var isEnabled: Bool { self == .shortcuts || self == .privacy }
+    var isEnabled: Bool { self == .general || self == .shortcuts || self == .privacy }
 
     var identifier: NSToolbarItem.Identifier { .init("settings.\(rawValue)") }
 }
 
-/// The settings window (criterion 29): toolbar tabs, the title follows the tab, and it opens on
-/// Atalhos (the first enabled tab). Verbula is an accessory app, so showing the window activates it.
+/// The settings window: toolbar tabs, the title follows the tab, and it opens on the tab asked for
+/// (Geral by default, 1c criterion 50). Verbula is an accessory app, so showing the window activates it.
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate {
     private let privacy: PrivacySettingsModel
+    /// A1 (criteria 46-48).
+    let general: GeneralSettingsModel
     private var window: NSWindow?
-    private var tab: SettingsTab = .shortcuts
+    private var tab: SettingsTab = .general
 
-    init(gate: PermissionGate, system: SystemPermissions) {
+    init(gate: PermissionGate, system: SystemPermissions, loginItems: LoginItemRule) {
+        general = GeneralSettingsModel(loginItems: loginItems)
         privacy = PrivacySettingsModel(gate: gate) { permission in
             // As in P5: puts Verbula in the permission's list, then opens its pane (criterion 33).
             system.request(permission)
@@ -52,11 +55,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         }
     }
 
-    /// P0 "Ajustes…" and ⌘, : always on Atalhos (criterion 29).
-    func show() {
+    /// P0 "Ajustes…" and ⌘, open on Geral (1c criterion 50, D7); "Gerenciar idiomas…" on Idiomas.
+    func show(tab: SettingsTab = .general) {
         let window = self.window ?? makeWindow()
         self.window = window
-        select(.shortcuts)
+        select(tab)
         NSApp.activate()
         if !window.isVisible { window.center() }
         window.makeKeyAndOrderFront(nil)
@@ -70,6 +73,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         window.toolbar?.selectedItemIdentifier = tab.identifier
         window.title = tab.title
         let content: AnyView = switch tab {
+        case .general: AnyView(GeneralSettingsView(model: general))
         case .privacy: AnyView(PrivacySettingsView(model: privacy))
         default: AnyView(ShortcutsSettingsView())
         }
@@ -86,6 +90,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
             animate: window.isVisible
         )
         if tab == .privacy { privacy.refresh() }
+        if tab == .general { general.refresh() }
     }
 
     @objc private func selectTab(_ sender: NSToolbarItem) {
@@ -96,9 +101,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
     // MARK: NSWindowDelegate
 
     /// Criterion 33: the permission state is read again whenever the window becomes key again,
-    /// e.g. coming back from System Settings.
+    /// e.g. coming back from System Settings; 1c criterion 47: the login item status too.
     func windowDidBecomeKey(_ notification: Notification) {
         privacy.refresh()
+        general.refresh()
     }
 
     // MARK: NSToolbarDelegate
