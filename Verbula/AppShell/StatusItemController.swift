@@ -1,6 +1,6 @@
 import AppKit
-import Capabilities
 import KeyboardShortcuts
+import Translate
 
 /// P0: the "V" in the menu bar, without a counter (criterion 23), and the menu of `StatusMenu`.
 @MainActor
@@ -9,8 +9,8 @@ final class StatusItemController: NSObject {
     enum Mode: Equatable {
         /// Criterion 22: the first-run onboarding is not completed.
         case settingUp
-        /// Daily use with the active pair (AD-056).
-        case ready(LanguagePair)
+        /// Daily use: the study languages and the active one (AD-056, criterion 30).
+        case ready(StudyMenu)
     }
 
     private let onTranslate: () -> Void
@@ -19,6 +19,8 @@ final class StatusItemController: NSObject {
     private let onCapture: () -> Void
     private let onSettings: () -> Void
     private let onContinueSetup: () -> Void
+    private let onChooseLanguage: (StudyLanguageEntry.ID) -> Void
+    private let onManageLanguages: () -> Void
     private var item: NSStatusItem?
     private var captureItem: NSMenuItem?
     private var mode: Mode = .settingUp
@@ -30,7 +32,9 @@ final class StatusItemController: NSObject {
         onHistory: @escaping () -> Void,
         onCapture: @escaping () -> Void,
         onSettings: @escaping () -> Void,
-        onContinueSetup: @escaping () -> Void
+        onContinueSetup: @escaping () -> Void,
+        onChooseLanguage: @escaping (StudyLanguageEntry.ID) -> Void,
+        onManageLanguages: @escaping () -> Void
     ) {
         self.onTranslate = onTranslate
         self.onTranslateSelection = onTranslateSelection
@@ -38,6 +42,8 @@ final class StatusItemController: NSObject {
         self.onCapture = onCapture
         self.onSettings = onSettings
         self.onContinueSetup = onContinueSetup
+        self.onChooseLanguage = onChooseLanguage
+        self.onManageLanguages = onManageLanguages
     }
 
     /// Criterion 27 (F3.5): "Capturar da tela" disappears when the OCR reads no language of the pair.
@@ -46,7 +52,7 @@ final class StatusItemController: NSObject {
         captureItem?.isHidden = !available
     }
 
-    /// Rebuilds the menu for `mode` (onboarding completed, active pair changed).
+    /// Rebuilds the menu for `mode` (onboarding completed, active language or list changed).
     func setMode(_ mode: Mode) {
         guard mode != self.mode else { return }
         self.mode = mode
@@ -65,18 +71,20 @@ final class StatusItemController: NSObject {
     }
 
     private func makeMenu() -> NSMenu {
-        guard case .ready(let pair) = mode else {
+        guard case .ready(let study) = mode else {
             captureItem = nil
             return StatusMenu.makeSettingUp(target: self, continueSetup: #selector(continueSetup(_:)))
         }
         let menu = StatusMenu.make(
-            pair: pair,
+            study: study,
             target: self,
             translate: #selector(translate(_:)),
             translateSelection: #selector(translateSelection(_:)),
             history: #selector(showHistory(_:)),
             capture: #selector(capture(_:)),
-            settings: #selector(showSettings(_:))
+            settings: #selector(showSettings(_:)),
+            chooseLanguage: #selector(chooseLanguage(_:)),
+            manageLanguages: #selector(manageLanguages(_:))
         )
         // `StatusMenu` already shows the current shortcut (criterion 27); kept to hide it (F3.5).
         captureItem = menu.items.first { $0.action == #selector(capture(_:)) }
@@ -86,6 +94,15 @@ final class StatusItemController: NSObject {
 
     @objc private func continueSetup(_ sender: Any?) {
         onContinueSetup()
+    }
+
+    @objc private func chooseLanguage(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? StudyLanguageEntry.ID else { return }
+        onChooseLanguage(id)
+    }
+
+    @objc private func manageLanguages(_ sender: Any?) {
+        onManageLanguages()
     }
 
     @objc private func capture(_ sender: Any?) {

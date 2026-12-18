@@ -133,6 +133,54 @@ public final class StudyLanguages {
         setActive(entry)
     }
 
+    /// Criterion 40 (A2 "+"): finds or creates the (native, study) row and clears `archivedAt`,
+    /// without making it active (Q5). An archived language comes back as the same row.
+    @discardableResult
+    public func add(native: String, study: String) -> StudyLanguageEntry {
+        let row = findOrCreate(native: native, study: study)
+        row.archivedAt = nil
+        save()
+        reload()
+        return entries.first { $0.id == row.id } ?? StudyLanguageEntry(row)
+    }
+
+    /// Criterion 39: the study language that is the only one in the active native's list. The A2
+    /// native picker disables it, so changing the native never leaves the list empty.
+    public var soleStudyLanguage: String? {
+        guard let active else { return nil }
+        let list = languages(native: active.nativeLanguage)
+        return list.count == 1 ? list[0].studyLanguage : nil
+    }
+
+    /// Criterion 38 (Q1, AD-049): for each not archived study language of the current native, finds
+    /// or creates (and unarchives) the pair (`native`, study), skipping the study equal to `native`
+    /// and the pairs `pairSupported` refuses. The active language becomes the new native's pair of
+    /// the same study, or the first of its list. The rows of the previous native stay unchanged.
+    /// Changes nothing and returns `false` when the new list would be empty.
+    @discardableResult
+    public func changeNative(
+        to native: String,
+        pairSupported: (_ native: String, _ study: String) async -> Bool
+    ) async -> Bool {
+        guard let current = active, current.nativeLanguage != native else { return false }
+        var studies: [String] = []
+        for entry in languages(native: current.nativeLanguage) where entry.studyLanguage != native {
+            if await pairSupported(native, entry.studyLanguage) { studies.append(entry.studyLanguage) }
+        }
+        guard !studies.isEmpty || !languages(native: native).isEmpty else { return false }
+        for study in studies {
+            findOrCreate(native: native, study: study).archivedAt = nil
+        }
+        save()
+        reload()
+        let list = languages(native: native)
+        guard let target = list.first(where: { $0.studyLanguage == current.studyLanguage }) ?? list.first else {
+            return false
+        }
+        setActive(target)
+        return true
+    }
+
     // MARK: Storage
 
     private func setActive(_ entry: StudyLanguageEntry) {
@@ -146,6 +194,7 @@ public final class StudyLanguages {
         onActivePairChange?(activePair)
     }
 
+    @discardableResult
     private func findOrCreate(native: String, study: String) -> StudyLanguage {
         // Always fetch first: `#Unique` would turn a second insert into an upsert of the same row.
         var descriptor = FetchDescriptor<StudyLanguage>(

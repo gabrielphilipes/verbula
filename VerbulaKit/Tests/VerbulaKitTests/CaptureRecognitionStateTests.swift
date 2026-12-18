@@ -1,3 +1,4 @@
+import Capabilities
 import CoreGraphics
 import Foundation
 import Testing
@@ -107,5 +108,25 @@ struct CaptureRecognitionStateTests {
         await model.recognize(second)
         #expect(model.phase == .noText)
         #expect(model.image === second)
+    }
+
+    // 1c criterion 35: the OCR recognizes with the pair active when the capture is recognized.
+    @Test func recognizesWithThePairActiveAtRecognitionTime() async {
+        let spanish = Locale.Language(identifier: "es-ES")
+        let engine = FakeOCREngine(
+            supported: [Locale.Language(identifier: "en-US"), Locale.Language(identifier: "pt-BR"), spanish],
+            answer: .lines([])
+        )
+        var active = capturePair
+        let model = CaptureRecognition(recognizer: TextRecognizer(engine: engine), pair: { active }, clock: clock)
+
+        await model.recognize(image)
+        active = LanguagePair(native: capturePortuguese, study: Locale.Language(identifier: "es"))
+        await model.recognize(image)
+
+        #expect(engine.calls.count == 2)
+        #expect(engine.calls[0].languages.map(\.minimalIdentifier).contains("en"))
+        #expect(!engine.calls[1].languages.map(\.minimalIdentifier).contains("en"))
+        #expect(engine.calls[1].languages.contains(spanish))
     }
 }
