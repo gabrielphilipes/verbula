@@ -32,23 +32,21 @@ private struct ShortcutRow: View {
             SettingsRowLabel(title: action.title, description: action.detail)
                 .accessibilityHidden(true)
             KeyboardShortcuts.Recorder(for: action.name)
-                .shortcutValidation { shortcut in
-                    Self.validate(shortcut, for: action)
-                }
+                .shortcutValidation { action.validate($0) }
                 .frame(width: 136)
                 .accessibilityLabel(action.title)
                 .accessibilityHint(action.detail)
         }
         .settingsRowPadding()
     }
+}
 
-    /// Q22: "Este atalho já é usado pelo Verbula em “<nome da ação>”. Escolha outro."
-    private static func validate(
-        _ shortcut: KeyboardShortcuts.Shortcut,
-        for action: ShortcutAction
-    ) -> KeyboardShortcuts.ValidationResult {
+extension ShortcutAction {
+    /// Q22: "Este atalho já é usado pelo Verbula em “<nome da ação>”. Escolha outro." Shared by A3
+    /// and O4 (criterion 19).
+    @MainActor func validate(_ shortcut: KeyboardShortcuts.Shortcut) -> KeyboardShortcuts.ValidationResult {
         let candidate = ShortcutKeys(carbonKeyCode: shortcut.carbonKeyCode, carbonModifiers: shortcut.carbonModifiers)
-        let owner = ShortcutConflicts.otherAction(using: candidate, recordingFor: action) { other in
+        let owner = ShortcutConflicts.otherAction(using: candidate, recordingFor: self) { other in
             KeyboardShortcuts.getShortcut(for: other.name).map {
                 ShortcutKeys(carbonKeyCode: $0.carbonKeyCode, carbonModifiers: $0.carbonModifiers)
             }
