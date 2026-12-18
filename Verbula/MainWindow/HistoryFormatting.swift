@@ -21,20 +21,22 @@ enum HistoryFormatting {
         }
     }
 
-    /// "Digitado · Hoje, 09:15", "Seleção em Safari · Hoje, 10:42".
+    /// "Digitado · Hoje, 09:15", "Seleção em Safari · Hoje, 10:42", "Captura · Hoje, 10:42"
+    /// (1b criterion 26; the rule is `OriginLabel`).
     static func originAndDate(_ entry: HistoryEntry, now: Date, calendar: Calendar) -> String {
         let day = title(HistoryList.day(of: entry.createdAt, now: now, calendar: calendar), calendar: calendar)
         let when = "\(day), \(HistoryList.time(entry.createdAt, calendar: calendar))"
-        switch entry.origin {
+        switch OriginLabel(origin: entry.origin, appName: entry.sourceAppName) {
         case .typed:
             return String(localized: "Digitado · \(when)")
-        case .selection:
-            if let app = entry.sourceAppName, !app.isEmpty {
-                return String(localized: "Seleção em \(app) · \(when)")
-            }
+        case .selection(let app?):
+            return String(localized: "Seleção em \(app) · \(when)")
+        case .selection(nil):
             return String(localized: "Seleção · \(when)")
-        case .capture:
-            return String(localized: "Captura da tela · \(when)")
+        case .capture(let app?):
+            return String(localized: "Captura em \(app) · \(when)")
+        case .capture(nil):
+            return String(localized: "Captura · \(when)")
         }
     }
 

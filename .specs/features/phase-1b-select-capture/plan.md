@@ -1,9 +1,9 @@
 # Phase 1b - Traduzir a seleção e a tela
 
 **Approved**: 2026-12-17 - user: "Estados do P4 aprovados, plano aprovado, pode commitar"
-**Settled mid-build:** none
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Settled mid-build:** 2026-12-17 - user: "aceito tudo" (Q21-Q24 and defaults D1-D7 in `## Answers`; they refine criteria 5, 7, 8, 9, 13, 14, 28, 31, 37, 40 and the build follows them)
+**Review:** sent at 7b03a77
+**Fix pass:** done - OCR reads side-by-side columns one after the other (a piece holding one row is not a column; going back up starts a paragraph), test from the review probe; P5 window sized without the title-bar safe area and footer padding 14 pt (heights 277/252/313/267 vs 280.5/250.5/315/265); P4 and P1 model banner opaque cream #FFF3E6 (both captures draw it); A5 button padded to the canvas `.btn` width so the Acessibilidade text wraps in 3 lines; P5 Acessibilidade mock draws the canvas `#i-access` figure (no SF Symbol matches). Finding 5 (A3 recorder look) left for the user's decision
 **Break the plan:** round 1 - critical: 2, high: 6 - (C1) cópia do ⌘C depois de 300 ms perdia a área de transferência: criterion 5 observa mais 2 s e restaura; (C2) dois ⌃⌥S sobrepostos salvavam a seleção no lugar da área de transferência: criterion 38 ignora o segundo gatilho, e Debug e Release juntos viram pergunta; (H1) ⌃ segurado manda a captura para a área de transferência: criterion 36 espera soltar os modificadores e usa a imagem da memória; (H2) a restauração quebrava a limpeza automática de senhas: criterion 37 (sem ⌘C com `ConcealedType`, escrita com `TransientType`); (H3) assinatura ad-hoc revoga as permissões a cada rebuild: vira pergunta; (H4) o Serviços abrindo o app não tem app de origem: criteria 12 e 13 (`NSApp.hide`, origem vazia); (H5) o `Recorder` do pacote força alerta modal: vira pergunta, criterion 31 diz "sem opção de forçar"; (H6) AX num app travado congela o Verbula: criterion 39 (timeout de 0,25 s fora da main thread)
 
 ## Problem
@@ -51,12 +51,12 @@ Reaproveita o P1, o `TranslationController`, o `DirectionDetector`, o `LanguageC
 3. `SelectionReader` (new) em `Capture` - lê `kAXSelectedTextAttribute` do elemento em foco do pid guardado; sem texto, envia ⌘C só para esse pid, espera até 300 ms pela mudança do `changeCount`, lê o texto e restaura a área de transferência anterior (todos os itens e tipos)
 4. Serviços -> o provedor recebe o texto do pasteboard do serviço; o app de origem é o último app ativo antes do Verbula, acompanhado por notificações de ativação do `NSWorkspace` enquanto o app roda (vazio quando o Serviços abre o app)
 5. texto -> P1 (exists - fase 1a) - abre como texto colado: traduz na hora, com origem `selection` e o nome do app de origem; ao fechar, devolve a ativação ao app de origem
-6. ⌃⌥C -> `PermissionGate` - sem Gravação de Tela, mostra o P5 (variante Gravação de Tela); com ela, `CaptureFlow` (new) em `Capture` esconde o painel e roda `screencapture -i -x` no arquivo temporário
+6. ⌃⌥C -> `PermissionGate` - sem Gravação de Tela, mostra o P5 (variante Gravação de Tela); com ela, `Triggers` esconde o painel (gravando a tradução concluída) e `CaptureFlow` (new) em `Capture` roda `screencapture -i -x` no arquivo temporário
 7. `CaptureFlow` - arquivo ausente com saída 0 = Esc (nada acontece); senão, lê a imagem, apaga o arquivo e passa a imagem ao `TextRecognizer` (new) em `Capture`, que roda `RecognizeTextRequest` com os dois idiomas do par e devolve linhas e caixas por palavra
-8. P4 (mesmo painel, layout de captura) mostra a imagem na hora; texto reconhecido -> `TranslationController` (exists - fase 1a) com origem `capture`
+8. `PanelController.showCapture(_:source:)` abre o P4 (mesmo painel, layout de captura, AD-023), que mostra a imagem na hora; `CaptureRecognition` roda o OCR; texto reconhecido -> `TranslationController` (exists - fase 1a) como texto colado, com origem `capture`; captura com erro -> P4 sem imagem no estado "Nenhum texto"
 9. fechar, copiar ou ⌘↩ -> `HistoryStore` (exists - fase 1a) grava o `TranslationRecord` com a origem e o app de origem; J4 mostra o ícone e o rótulo da origem
 10. Ajustes… -> `SettingsWindow` (new): A3 lê e grava os atalhos pelo `KeyboardShortcuts` e mostra conflitos de `ShortcutConflicts` (new, `Capture`); A5 lê o estado das permissões pelo `PermissionGate`
-11. abrir o app -> `TextRecognizer.warmUp()` em segundo plano, com prioridade baixa; `CaptureFlow.sweep()` apaga o que sobrou da pasta temporária
+11. abrir o app -> `Triggers.prepareCapture()`: `CaptureFlow.sweep()` apaga o que sobrou da pasta temporária e `TextRecognizer.supportsCapture` decide em segundo plano se o ⌃⌥C é registrado e se "Capturar da tela" aparece no P0 e no J4 (`CaptureAvailability`, AD-023); com suporte, `TextRecognizer.warmUp()` em segundo plano, com prioridade baixa
 
 ```mermaid
 flowchart LR
@@ -83,7 +83,7 @@ flowchart LR
 | domain | `origin` do `TranslationRecord` passa a receber `selection` e `capture` além de `typed` (os três valores já estão no schema da 1a); `sourceAppName` deixa de ficar sempre vazio |
 | stored data | nada a migrar - `SchemaV1` não muda (Q6: só texto). Atalhos passam a viver no `UserDefaults` pelas chaves do `KeyboardShortcuts` (door 1); a 1a não guardava atalho |
 | readers | J4 lista e detalhe (ícone e rótulo da origem, criterion 26); P0 (itens habilitados e atalhos atuais, criterion 27); J4 vazio (criterion 28) |
-| shared code | registro Carbon `HotKey` do `AppShell` da 1a (door 1 da 1a, AD-007) sai e vira `KeyboardShortcuts` - chamadores: o handler do ⌃⌥T e o item "Traduzir…" do P0 (criteria 1, 27); a abertura do P1 ganha "abrir com texto e origem", e o P1 por ⌃⌥T continua igual (criterion 13); `HistoryStore.record` passa a receber origem e app - chamador da 1a: fechar/copiar do P1 (criterion 25). O código da 1a ainda está em construção: o build confere esses nomes no `VerbulaKit` antes da S1 |
+| shared code | registro Carbon `HotKey` do `AppShell` da 1a (door 1 da 1a, AD-007) sai e vira `KeyboardShortcuts` - chamadores: o handler do ⌃⌥T e o item "Traduzir…" do P0 (criteria 1, 27); a abertura do P1 ganha "abrir com texto e origem", e o P1 por ⌃⌥T continua igual (criterion 13); o `HistoryRecorder` passa a gravar a origem e o app de `HistoryRecorder.source` (`RecordSource`, AD-021) em vez de `.typed`/vazio fixos - chamadores da 1a: fechar/copiar do P1 e colar por cima de uma tradução (criterion 25). O código da 1a ainda está em construção: o build confere esses nomes no `VerbulaKit` antes da S1 |
 
 ```mermaid
 erDiagram
@@ -122,7 +122,7 @@ None - nothing consumed outside: a entrada no menu Serviços não devolve nada a
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Dependência `KeyboardShortcuts` e nomes dos atalhos (AD-015) | Pacote `https://github.com/sindresorhus/KeyboardShortcuts` com regra `.exact("3.1.0")` no alvo do app; `extension KeyboardShortcuts.Name { static let openPanel = Self("openPanel", initial: .init(.t, modifiers: [.control, .option])); static let translateSelection = Self("translateSelection", initial: .init(.s, modifiers: [.control, .option])); static let captureScreen = Self("captureScreen", initial: .init(.c, modifiers: [.control, .option])) }` | Ficar no Carbon: o gravador de atalho e a persistência seriam escritos à mão (Q10). Renomear uma chave depois apaga o atalho que o autor escolheu |
-| 2. Entrada no menu Serviços | `Info.plist` do alvo `Verbula`: `NSServices = [{ NSMenuItem = { default = "Traduzir com Verbula" }; NSMessage = "translateSelection"; NSPortName = "Verbula"; NSSendTypes = ["public.utf8-plain-text"]; NSRequiredContext = {} }]` | Título ou mensagem que mudem depois: o atalho que o usuário der ao serviço em Ajustes do Sistema › Teclado se perde |
+| 2. Entrada no menu Serviços | `Config/Info.plist` do alvo `Verbula` (AD-030, mesclado ao Info.plist gerado; D1: "Verbula Dev" no Debug, "Verbula" no Release): `NSServices = [{ NSMenuItem = { default = "Traduzir com Verbula" }; NSMessage = "translateSelection"; NSPortName = "$(PRODUCT_NAME)"; NSSendTypes = ["public.utf8-plain-text"]; NSRequiredContext = {} }]` | Título ou mensagem que mudem depois: o atalho que o usuário der ao serviço em Ajustes do Sistema › Teclado se perde |
 
 - Nothing else in this change is hard to reverse
 
@@ -274,6 +274,17 @@ O que a 1b mudou em relação aos canvases fica desenhado neles.
 - Q18 cinco padrões: "Aceito os cinco — Viram regras do plano." - criteria 6, 9, 18, 26, 15, 29; Assumptions
 - Q19 issue da fase: "Sim, abrir (Recomendado) — Busco duplicadas antes, crio com o label enhancement e ponho o número no plano." - Assumptions (Issue no GitHub); Sources
 - Q20 estados do P4 e plano: "Estados do P4 aprovados, plano aprovado, pode commitar" - Assumptions (Estados do P4); criteria 20, 22, 25; frames marcados como aprovados
+- Q21 "Traduzir a seleção" no J4 vazio (criterion 28): "aceito tudo" - recomendação aceita: o botão reativa o último app ativo antes do Verbula e lê a seleção dele; sem app anterior, abre o P1 vazio. Os botões do J4 vazio entram na lista de gestos de `Triggers` (Must never "Ler sem o seu gesto", criterion 8) - AD-020
+- Q22 texto do alerta de atalho repetido (criterion 31): "aceito tudo" - "Este atalho já é usado pelo Verbula em “<nome da ação>”. Escolha outro." (via `.disallow(reason:)` do pacote)
+- Q23 VS Code e Slack ausentes neste Mac (criterion 7): "aceito tudo" - verificar no Orca (Electron, onde a AX falhou nos testes) e registrar VS Code e Slack como não verificados em `docs/phase-1b-selection.md`
+- Q24 verificações que dependem do autor (permissões, reboot): "aceito tudo" - o build roda S1-S5, review e fix pass sem parar e entrega um roteiro único de testes manuais no fim; a #2 fica aberta até a medição depois do reboot - criteria 7, 10, 19, 21, 40
+- D1 `NSPortName = "$(PRODUCT_NAME)"` em vez de `"Verbula"` (o Debug se chama "Verbula Dev"); no Release o valor continua "Verbula" (door 2 sem mudança no Release) - "aceito tudo" - criteria 12, 14; Landing 2
+- D2 assinatura (criterion 40): remover `CODE_SIGN_IDENTITY = "-"` e `DEVELOPMENT_TEAM = ""` do alvo, mover para xcconfig versionado com `#include? "Local.xcconfig"`; o `Local.xcconfig` do autor fica fora do Git; Release continua ad-hoc - "aceito tudo" - criterion 40; AD-019
+- D3 janela de 2 s do criterion 5: a observação para quando o Verbula escreve na área de transferência (Copiar/⌘↩), quando o P1 fecha ou quando o app da frente muda - "aceito tudo" - criterion 5
+- D4 `TransientType` (criterion 37): só a escrita de restauração recebe o tipo; a cópia feita pelo outro app não é controlável - "aceito tudo" - criterion 37
+- D5 painel já aberto: ⌃⌥S, Serviços ou ⌃⌥T sobre o P4 (ou ⌃⌥S/Serviços sobre o P1) gravam a tradução concluída e trocam o conteúdo - "aceito tudo" - criteria 2, 12, 15
+- D6 ⌃ segurado na captura (criterion 36): usa a imagem e restaura a área de transferência anterior - "aceito tudo" - criterion 36
+- D7 P5 "Permissão negada" só depois de o autor ter clicado "Abrir Ajustes do Sistema" ao menos uma vez (persistido em `UserDefaults`); antes disso, o estado "Primeiro uso"/"Primeira captura" - "aceito tudo" - criteria 9, 18
 
 ## Differences from the source
 

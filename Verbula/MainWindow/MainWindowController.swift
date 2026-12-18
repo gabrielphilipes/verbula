@@ -9,13 +9,13 @@ import Translate
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let store: HistoryStore
     private let pair: LanguagePair
-    private let onTranslate: () -> Void
+    private let emptyActions: HistoryEmptyActions
     private var window: NSWindow?
 
-    init(store: HistoryStore, pair: LanguagePair, onTranslate: @escaping () -> Void) {
+    init(store: HistoryStore, pair: LanguagePair, emptyActions: HistoryEmptyActions) {
         self.store = store
         self.pair = pair
-        self.onTranslate = onTranslate
+        self.emptyActions = emptyActions
     }
 
     /// P0 "Histórico" (⌘Y).
@@ -34,7 +34,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     private func makeWindow() -> NSWindow {
         let hosting = NSHostingController(
-            rootView: MainWindowView(store: store, pair: pair, onTranslate: onTranslate)
+            rootView: MainWindowView(store: store, pair: pair, emptyActions: emptyActions)
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]
         let window = NSWindow(

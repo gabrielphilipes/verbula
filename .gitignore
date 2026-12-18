@@ -3,3 +3,6 @@ DerivedData/
 /build/
 .build/
 xcuserdata/
+
+# Author-only signing settings (AD-019)
+Config/Local.xcconfig

@@ -1,4 +1,5 @@
 import AppKit
+import Capture
 import SwiftUI
 import Translate
 
@@ -19,10 +20,35 @@ final class PanelController {
     private let outsideClicks = OutsideClickMonitor()
     /// The app that was active when P1 opened; gets the focus back if Verbula became active (criterion 13).
     private var previousApp: NSRunningApplication?
+    /// Services filled P1 and activated Verbula: closing hides the app (1b criterion 13).
+    private var openedByService = false
     /// Called when P1 is about to close, while it still shows its translation (criterion 21).
     var onWillClose: (() -> Void)?
     /// Called after a successful copy, so the copied translation is recorded (criterion 21).
     var onDidCopy: (() -> Void)?
+    /// Called right before the source field writes to the pasteboard (⌘C, ⌘X in the field).
+    var onFieldWritesPasteboard: (() -> Void)?
+    /// Called when the origin of the text in P1 changes: `.typed` when P1 opens empty or the author
+    /// pastes over the text, `.selection` when it opens with the selection (1b criterion 11).
+    var onSourceChanged: ((RecordSource) -> Void)?
+
+    // MARK: P4 (1b S3)
+
+    /// What the panel shows: P1 or P4, the capture result (same panel, criterion 17).
+    private enum Content {
+        case translation
+        case capture
+    }
+
+    private var content: Content = .translation
+    /// The capture and its OCR state while P4 is open; dropped when it closes (Q6).
+    private lazy var recognition = CaptureRecognition(recognizer: TextRecognizer(), pair: controller.pair)
+    private var recognitionTask: Task<Void, Never>?
+    /// "Capturar de novo" in P4: start another capture through `Triggers` (criterion 22, AD-020).
+    var onCaptureAgain: (() -> Void)?
+    /// P4 is about to be replaced by P1 (⌃⌥T, ⌃⌥S or Services over P4, D5), while it still shows
+    /// its translation: record it.
+    var onWillLeaveCapture: (() -> Void)?
 
     init(controller: TranslationController, provider: AppleTranslationProvider) {
         self.controller = controller
@@ -33,17 +59,60 @@ final class PanelController {
 
     /// ⌃⌥T or "Traduzir…". While open, keeps the same panel and text and refocuses the field.
     func show() {
+        // D5: over P4, the completed translation is recorded and P4 becomes an empty P1.
+        if panel.isVisible, content == .capture {
+            leaveCapture()
+            onSourceChanged?(.typed)
+            return
+        }
         if panel.isVisible {
             panel.orderFrontRegardless()
             panel.makeKey()
             sourceField.focus()
             return
         }
+        open()
+        onSourceChanged?(.typed)
+    }
 
+    /// Opens P1 with `text` as if it had been pasted: it translates at once (1b criterion 2).
+    /// If P1 is already open, its completed translation is recorded and the text replaced (D5).
+    func show(text: String, source: RecordSource) {
+        // D5: over P4, the completed translation is recorded and P1 takes its place.
+        if panel.isVisible, content == .capture { leaveCapture() }
+        if panel.isVisible {
+            panel.orderFrontRegardless()
+            panel.makeKey()
+        } else {
+            open()
+        }
+        sourceField.setText(text)
+        sourceField.focus()
+        // The paste rule records a completed translation being replaced, with its own source...
+        controller.textChanged(text, pasted: true)
+        // ...and only then the new text takes its source.
+        onSourceChanged?(source)
+    }
+
+    /// Services › "Traduzir com Verbula" (1b criteria 12, 13). Services already made Verbula the
+    /// active app, so closing P1 hands the activation back with `NSApp.hide(nil)`.
+    func showFromService(text: String, source: RecordSource) {
+        openedByService = true
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            show()
+        } else {
+            show(text: text, source: source)
+        }
+    }
+
+    private func open() {
+        // A Services close hid the app; the panel of a hidden app would not appear.
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         let frontmost = NSWorkspace.shared.frontmostApplication
         previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
 
         let field = SourceFieldHandle()
+        field.onWritePasteboard = { [weak self] in self?.onFieldWritesPasteboard?() }
         sourceField = field
         panel.contentView = makeContent(field: field)
         panel.setFrame(Self.centeredFrame(size: TranslationPanel.contentSize), display: false)
@@ -59,15 +128,27 @@ final class PanelController {
         outsideClicks.stop()
         speech.stop()
         setPinned(false)
+        endCapture()
         controller.reset()
         provider.cancelPending()
         panel.orderOut(nil)
         panel.contentView = NSView()
-        // A system prompt (model download) may have activated Verbula; hand the focus back.
-        if NSApp.isActive, let previousApp, !previousApp.isTerminated {
-            previousApp.activate(from: .current, options: [])
+        // Services activated Verbula (1b criterion 13), or a system prompt (model download) did;
+        // hand the focus back.
+        let previous = previousApp.flatMap { $0.isTerminated ? nil : $0 }
+        let focus = PanelCloseFocus.decide(
+            openedByService: openedByService,
+            appIsActive: NSApp.isActive,
+            otherWindowVisible: NSApp.windows.contains { $0 !== panel && $0.isVisible && $0.canBecomeMain },
+            hasPreviousApp: previous != nil
+        )
+        switch focus {
+        case .hideApp: NSApp.hide(nil)
+        case .activatePrevious: previous?.activate(from: .current, options: [])
+        case .keep: break
         }
         previousApp = nil
+        openedByService = false
     }
 
     /// "Copiar tradução" and the copy icon: copy and keep P1 open (criterion 12).
@@ -95,13 +176,8 @@ final class PanelController {
     }
 
     private func makeContent(field: SourceFieldHandle) -> NSView {
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.blendingMode = .behindWindow
-        background.state = .active
-
-        let hosting = NSHostingView(
-            rootView: TranslationPanelView(
+        wrap(
+            TranslationPanelView(
                 controller: controller,
                 provider: provider,
                 sourceField: field,
@@ -109,6 +185,7 @@ final class PanelController {
                 speech: speech,
                 actions: PanelActions(
                     copy: { [weak self] in self?.copy() },
+                    textPasted: { [weak self] in self?.onSourceChanged?(.typed) },
                     togglePin: { [weak self] in
                         guard let self else { return }
                         self.setPinned(!self.state.isPinned)
@@ -116,6 +193,16 @@ final class PanelController {
                 )
             )
         )
+    }
+
+    /// The panel material behind a SwiftUI root (P1 or P4).
+    private func wrap(_ root: some View) -> NSView {
+        let background = NSVisualEffectView()
+        background.material = .popover
+        background.blendingMode = .behindWindow
+        background.state = .active
+
+        let hosting = NSHostingView(rootView: root)
         // The panel has a fixed size; the SwiftUI content must not resize the window.
         hosting.sizingOptions = []
         hosting.translatesAutoresizingMaskIntoConstraints = false
@@ -127,6 +214,81 @@ final class PanelController {
             hosting.bottomAnchor.constraint(equalTo: background.bottomAnchor),
         ])
         return background
+    }
+
+    // MARK: P4
+
+    /// Shows P4 with `image` at once and recognizes its text, then translates it as pasted text with
+    /// `source` (origin `capture`, criteria 17, 20, 25). `nil` = the capture failed: P4 shows
+    /// "Nenhum texto encontrado" (criterion 22). The panel must be closed before the capture starts.
+    func showCapture(_ image: CGImage?, source: RecordSource) {
+        if panel.isVisible { close() }
+        content = .capture
+        onSourceChanged?(source)
+        openCapture(height: CapturePanelView.initialHeight(for: image))
+        recognitionTask?.cancel()
+        guard let image else {
+            recognition.showNoText()
+            return
+        }
+        let recognition = recognition
+        recognitionTask = Task { [weak self] in
+            await recognition.recognize(image)
+            guard let self, !Task.isCancelled, self.content == .capture,
+                  case .text(let result) = recognition.phase
+            else { return }
+            self.controller.textChanged(result.text, pasted: true)
+        }
+    }
+
+    private func openCapture(height: CGFloat) {
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
+
+        panel.contentView = wrap(
+            CapturePanelView(
+                controller: controller,
+                provider: provider,
+                recognition: recognition,
+                speech: speech,
+                actions: CapturePanelActions(
+                    copy: { [weak self] in self?.copy() },
+                    captureAgain: { [weak self] in self?.onCaptureAgain?() },
+                    heightChanged: { [weak self] in self?.resizeCapture(to: $0) }
+                )
+            )
+        )
+        panel.setFrame(Self.centeredFrame(size: NSSize(width: CapturePanelView.width, height: height)), display: false)
+        panel.makeKeyAndOrderFront(nil)
+        outsideClicks.start(for: panel) { [weak self] in self?.outsideClick() }
+    }
+
+    /// P4 grows or shrinks with its content and keeps its top edge.
+    private func resizeCapture(to height: CGFloat) {
+        guard content == .capture, panel.isVisible else { return }
+        var frame = panel.frame
+        guard abs(frame.height - height) > 0.5 else { return }
+        frame.origin.y += frame.height - height
+        frame.size.height = height
+        panel.setFrame(frame, display: true)
+    }
+
+    /// D5: P4 becomes P1 in the same panel, after its translation is recorded.
+    private func leaveCapture() {
+        onWillLeaveCapture?()
+        speech.stop()
+        endCapture()
+        controller.reset()
+        provider.cancelPending()
+        open()
+    }
+
+    /// Drops the capture image and any OCR result still on its way (Q6).
+    private func endCapture() {
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        if content == .capture { recognition.reset() }
+        content = .translation
     }
 
     /// Centered on the visible area of the screen that contains the mouse pointer (criterion 2).

@@ -9,10 +9,13 @@
 /* Begin PBXBuildFile section */
 		A1000000000000000000B001 /* Capabilities in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D001 /* Capabilities */; };
 		A1000000000000000000B002 /* Translate in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D002 /* Translate */; };
+		A1000000000000000000B003 /* Capture in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D003 /* Capture */; };
+		A1000000000000000000B004 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D011 /* KeyboardShortcuts */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A1000000000000000000F001 /* Verbula.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Verbula.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000F002 /* Verbula.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Verbula.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -30,6 +33,8 @@
 			files = (
 				A1000000000000000000B001 /* Capabilities in Frameworks */,
 				A1000000000000000000B002 /* Translate in Frameworks */,
+				A1000000000000000000B003 /* Capture in Frameworks */,
+				A1000000000000000000B004 /* KeyboardShortcuts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -40,8 +45,17 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000C001 /* Verbula */,
+				A1000000000000000000C003 /* Config */,
 				A1000000000000000000C002 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		A1000000000000000000C003 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000F002 /* Verbula.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		A1000000000000000000C002 /* Products */ = {
@@ -74,6 +88,8 @@
 			packageProductDependencies = (
 				A1000000000000000000D001 /* Capabilities */,
 				A1000000000000000000D002 /* Translate */,
+				A1000000000000000000D003 /* Capture */,
+				A1000000000000000000D011 /* KeyboardShortcuts */,
 			);
 			productName = Verbula;
 			productReference = A1000000000000000000F001 /* Verbula.app */;
@@ -105,6 +121,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */,
+				A1000000000000000000D010 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000000000000000000C002 /* Products */;
@@ -259,12 +276,10 @@
 		};
 		A10000000000000000008003 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1000000000000000000F002 /* Verbula.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -288,12 +303,10 @@
 		};
 		A10000000000000000008004 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1000000000000000000F002 /* Verbula.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -345,6 +358,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A1000000000000000000D010 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
+			requirement = {
+				kind = exactVersion;
+				version = 3.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A1000000000000000000D001 /* Capabilities */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -355,6 +379,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */;
 			productName = Translate;
+		};
+		A1000000000000000000D003 /* Capture */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */;
+			productName = Capture;
+		};
+		A1000000000000000000D011 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000D010 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

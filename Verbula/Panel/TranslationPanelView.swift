@@ -6,6 +6,8 @@ import Translation
 /// What the panel's buttons ask `PanelController` to do.
 struct PanelActions {
     let copy: @MainActor () -> Void
+    /// The author pasted into the field: the text is now typed/pasted, whatever opened P1.
+    let textPasted: @MainActor () -> Void
     let togglePin: @MainActor () -> Void
 }
 
@@ -132,7 +134,10 @@ struct TranslationPanelView: View {
             SourceTextField(
                 handle: sourceField,
                 accessibilityLabel: String(localized: "Texto em \(LanguageNames.lowercased(controller.direction.source))"),
-                onChange: { text, pasted in controller.textChanged(text, pasted: pasted) }
+                onChange: { text, pasted in
+                    controller.textChanged(text, pasted: pasted)
+                    if pasted { actions.textPasted() }
+                }
             )
         }
         .padding(EdgeInsets(top: 16, leading: 18, bottom: 12, trailing: 18))
@@ -218,7 +223,7 @@ struct TranslationPanelView: View {
             }
             .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .background(Color.orangeTint, in: RoundedRectangle(cornerRadius: 8))
 
             Text("O download é feito pelo fluxo do sistema; o texto colado continua no painel.")
                 .font(.system(size: 11.5))
