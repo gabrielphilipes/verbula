@@ -1,0 +1,121 @@
+import AppKit
+import Capabilities
+import Lexicon
+import Observation
+import Study
+import SwiftUI
+import Translate
+
+/// Opens and closes P2 (criteria 3, 10, 11, 26): one card at a time, in an `NSPopover` anchored on
+/// the clicked word. Panels call `open(_:anchor:rect:of:)` from a word click and `close()` when they
+/// close, change content or change the pair; `active` tells their text views which word to highlight.
+///
+/// Extension points: P4 and the J4 detail (S5) open cards with their own `anchor` names and the
+/// same `WordLookup`; S2's dictionary and explanation live in `WordCardModel` and `WordCardView`.
+@MainActor @Observable
+final class WordCardController {
+    /// The word of the open card, in the text view named `anchor` (criterion 3).
+    struct ActiveWord: Equatable {
+        let anchor: String
+        let ranges: [NSRange]
+    }
+
+    private(set) var active: ActiveWord?
+
+    @ObservationIgnored private let vocabulary: Vocabulary
+    @ObservationIgnored private let speech: SpeechController
+    @ObservationIgnored private let capabilities: LanguageCapabilities
+    /// The card's own translator; its session lives only in the card view (AD-009).
+    @ObservationIgnored private let provider = AppleTranslationProvider()
+    @ObservationIgnored private var popover: NSPopover?
+    @ObservationIgnored private var model: WordCardModel?
+    @ObservationIgnored private let outsideClicks = OutsideClickMonitor()
+    @ObservationIgnored private lazy var delegate = PopoverDelegate { [weak self] popover in
+        self?.didClose(popover)
+    }
+
+    init(vocabulary: Vocabulary, speech: SpeechController, capabilities: LanguageCapabilities) {
+        self.vocabulary = vocabulary
+        self.speech = speech
+        self.capabilities = capabilities
+    }
+
+    var isOpen: Bool { popover != nil }
+
+    /// The ranges to highlight in the text view named `anchor`.
+    func activeRanges(in anchor: String) -> [NSRange] {
+        active?.anchor == anchor ? active?.ranges ?? [] : []
+    }
+
+    /// Criterion 3: the card of `lookup`, anchored on `rect` of `view`. A card already open closes first.
+    func open(_ lookup: WordLookup, anchor: String, rect: NSRect, of view: NSView) {
+        close()
+        let model = WordCardModel(
+            lookup: lookup,
+            vocabulary: vocabulary,
+            voiceLanguage: capabilities.voiceLanguage(for: lookup.pair.study)
+        )
+        let popover = NSPopover()
+        popover.behavior = .applicationDefined
+        popover.animates = true
+        popover.delegate = delegate
+        let hosting = NSHostingController(rootView: WordCardView(
+            model: model,
+            provider: provider,
+            speech: speech,
+            close: { [weak self] in self?.close() }
+        ))
+        hosting.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hosting
+        self.popover = popover
+        self.model = model
+        active = ActiveWord(anchor: anchor, ranges: lookup.target.ranges)
+        popover.show(relativeTo: rect, of: view, preferredEdge: .maxY)
+        model.start(translator: provider)
+        // Criterion 10: a click anywhere outside the card closes only the card.
+        if let window = popover.contentViewController?.view.window {
+            outsideClicks.start(for: window) { [weak self] in self?.close() }
+        }
+    }
+
+    /// Esc, a click outside, the panel closing or changing (criteria 10, 11, 26): nothing unsaved is kept.
+    func close() {
+        guard let popover else { return }
+        tearDown()
+        popover.close()
+    }
+
+    /// Whether the pointer is over the card (P1 ignores its own outside click there).
+    func containsMouse() -> Bool {
+        guard let window = popover?.contentViewController?.view.window else { return false }
+        return window.frame.contains(NSEvent.mouseLocation)
+    }
+
+    private func didClose(_ closed: NSPopover) {
+        guard closed === popover else { return }
+        tearDown()
+    }
+
+    private func tearDown() {
+        outsideClicks.stop()
+        model?.cancel()
+        provider.cancelPending()
+        if speech.speaking == .cardListen || speech.speaking == .cardSlow { speech.stop() }
+        model = nil
+        popover = nil
+        active = nil
+    }
+
+    private final class PopoverDelegate: NSObject, NSPopoverDelegate {
+        let onClose: @MainActor (NSPopover) -> Void
+
+        init(onClose: @escaping @MainActor (NSPopover) -> Void) {
+            self.onClose = onClose
+        }
+
+        func popoverDidClose(_ notification: Notification) {
+            guard let popover = notification.object as? NSPopover else { return }
+            MainActor.assumeIsolated { onClose(popover) }
+        }
+    }
+}

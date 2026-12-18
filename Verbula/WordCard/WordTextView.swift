@@ -1,0 +1,177 @@
+import AppKit
+import Lexicon
+import SwiftUI
+
+/// What a text view draws over its words (p1-b, p2-a): the dotted underline of a clickable word,
+/// the solid brand underline of a saved one (criterion 28) and the highlight of the word whose card
+/// is open (criterion 3). Empty marks draw nothing and make nothing clickable (criterion 2).
+struct WordMarks: Equatable {
+    var targets: [WordTarget] = []
+    var saved: [NSRange] = []
+    var active: [NSRange] = []
+}
+
+/// `NSTextView` with P2's clickable words (criteria 1-3): it draws `marks` as temporary attributes
+/// (nothing changes the text or its layout) and a plain click on a target calls `onWordClick` with
+/// the word's rect in the view, where the card is anchored. P1's source field subclasses it; P1's
+/// translation column, and later P4 and the J4 detail, use `WordReadingText`.
+@MainActor
+class WordTextView: NSTextView {
+    var marks = WordMarks() {
+        didSet { if marks != oldValue { applyMarks() } }
+    }
+    var onWordClick: ((WordTarget, NSRect) -> Void)?
+
+    /// `--label-3`, `--brand`, `--accent-tint`, `--accent-strong` of `.doan/assets/macos.css`.
+    private static let dottedColor = NSColor.tertiaryLabelColor
+    private static let savedColor = NSColor(srgbRed: 0x5B / 255, green: 0x4B / 255, blue: 0xD6 / 255, alpha: 1)
+    private static let activeBackground = NSColor.controlAccentColor.withAlphaComponent(0.12)
+    private static let activeForeground = NSColor.controlAccentColor.blended(withFraction: 0.18, of: .black) ?? .controlAccentColor
+
+    private static let markKeys: [NSAttributedString.Key] = [.underlineStyle, .underlineColor, .backgroundColor, .foregroundColor]
+
+    func applyMarks() {
+        guard let layoutManager, let length = textStorage?.length else { return }
+        let whole = NSRange(location: 0, length: length)
+        for key in Self.markKeys {
+            layoutManager.removeTemporaryAttribute(key, forCharacterRange: whole)
+        }
+        func valid(_ range: NSRange) -> Bool { NSMaxRange(range) <= length }
+        let dotted = NSUnderlineStyle.single.union(.patternDot).rawValue
+        for range in marks.targets.flatMap(\.ranges) where valid(range) {
+            layoutManager.addTemporaryAttributes(
+                [.underlineStyle: dotted, .underlineColor: Self.dottedColor],
+                forCharacterRange: range
+            )
+        }
+        for range in marks.saved where valid(range) {
+            layoutManager.addTemporaryAttributes(
+                [.underlineStyle: NSUnderlineStyle.thick.rawValue, .underlineColor: Self.savedColor],
+                forCharacterRange: range
+            )
+        }
+        for range in marks.active where valid(range) {
+            layoutManager.addTemporaryAttributes(
+                [
+                    .backgroundColor: Self.activeBackground,
+                    .foregroundColor: Self.activeForeground,
+                    .underlineColor: NSColor.controlAccentColor,
+                ],
+                forCharacterRange: range
+            )
+        }
+        window?.invalidateCursorRects(for: self)
+    }
+
+    /// The target under `point` (view coordinates), if the point is on its glyphs.
+    func target(at point: NSPoint) -> WordTarget? {
+        guard !marks.targets.isEmpty, let layoutManager, let textContainer else { return nil }
+        let origin = textContainerOrigin
+        let inContainer = NSPoint(x: point.x - origin.x, y: point.y - origin.y)
+        var fraction: CGFloat = 0
+        let glyph = layoutManager.glyphIndex(for: inContainer, in: textContainer, fractionOfDistanceThroughGlyph: &fraction)
+        let glyphRect = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
+        guard glyphRect.contains(inContainer) else { return nil }
+        return WordTarget.at(layoutManager.characterIndexForGlyph(at: glyph), in: marks.targets)
+    }
+
+    /// The rect of `range` in view coordinates.
+    func rect(for range: NSRange) -> NSRect {
+        guard let layoutManager, let textContainer else { return .zero }
+        let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        let rect = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
+        return rect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+    }
+
+    /// A plain single click on a word opens its card; anything else (drag, double click, modifier
+    /// keys, a click between words) is the text view's own.
+    override func mouseDown(with event: NSEvent) {
+        let modifiers = event.modifierFlags.intersection([.shift, .command, .option, .control])
+        if modifiers.isEmpty, event.clickCount == 1, let onWordClick,
+           let target = target(at: convert(event.locationInWindow, from: nil)),
+           let first = target.ranges.first {
+            onWordClick(target, rect(for: first))
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    /// Criterion 1: the pointing hand over a clickable word.
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        for range in marks.targets.flatMap(\.ranges) {
+            let rect = rect(for: range).intersection(visibleRect)
+            if !rect.isEmpty { addCursorRect(rect, cursor: .pointingHand) }
+        }
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        if target(at: convert(event.locationInWindow, from: nil)) != nil {
+            NSCursor.pointingHand.set()
+        } else {
+            super.mouseMoved(with: event)
+        }
+    }
+}
+
+/// Read-only text with P2's clickable words, in P1's 16 pt reading style (the source field's font and
+/// line pitch). The text can be selected and copied as before.
+struct WordReadingText: NSViewRepresentable {
+    let text: String
+    let marks: WordMarks
+    let accessibilityLabel: String
+    /// The clicked word and its rect in `view`.
+    let onWordClick: (WordTarget, NSRect, NSView) -> Void
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.autohidesScrollers = true
+
+        // TextKit 1: the marks are layout manager temporary attributes.
+        let textView = WordTextView(usingTextLayoutManager: false)
+        textView.isRichText = false
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.drawsBackground = false
+        textView.font = SourceTextField.font
+        textView.textColor = .labelColor
+        textView.defaultParagraphStyle = SourceTextField.paragraphStyle
+        textView.textContainerInset = NSSize(width: 0, height: SourceTextField.firstLineInset)
+        textView.textContainer?.lineFragmentPadding = 0
+        textView.textContainer?.widthTracksTextView = true
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        scrollView.documentView = textView
+        update(textView)
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        guard let textView = scrollView.documentView as? WordTextView else { return }
+        update(textView)
+    }
+
+    private func update(_ textView: WordTextView) {
+        if textView.string != text {
+            textView.textStorage?.setAttributedString(NSAttributedString(string: text, attributes: [
+                .font: SourceTextField.font,
+                .foregroundColor: NSColor.labelColor,
+                .paragraphStyle: SourceTextField.paragraphStyle,
+            ]))
+            textView.applyMarks()
+        }
+        textView.marks = marks
+        textView.setAccessibilityLabel(accessibilityLabel)
+        textView.onWordClick = { [weak textView] target, rect in
+            guard let textView else { return }
+            onWordClick(target, rect, textView)
+        }
+    }
+}

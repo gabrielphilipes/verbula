@@ -10,11 +10,18 @@ let package = Package(
         .library(name: "Capabilities", targets: ["Capabilities"]),
         .library(name: "Translate", targets: ["Translate"]),
         .library(name: "Capture", targets: ["Capture"]),
+        .library(name: "Lexicon", targets: ["Lexicon"]),
+        .library(name: "Study", targets: ["Study"]),
     ],
     targets: [
         .target(name: "Capabilities"),
         .target(name: "Translate", dependencies: ["Capabilities"]),
         .target(name: "Capture", dependencies: ["Capabilities"]),
-        .testTarget(name: "VerbulaKitTests", dependencies: ["Capabilities", "Translate", "Capture"]),
+        .target(name: "Lexicon", dependencies: ["Capabilities", "Translate"]),
+        .target(name: "Study", dependencies: ["Capabilities", "Translate", "Lexicon"]),
+        .testTarget(
+            name: "VerbulaKitTests",
+            dependencies: ["Capabilities", "Translate", "Capture", "Lexicon", "Study"]
+        ),
     ]
 )

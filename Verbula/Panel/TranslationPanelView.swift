@@ -1,4 +1,6 @@
 import Capabilities
+import Lexicon
+import Study
 import SwiftUI
 import Translate
 import Translation
@@ -8,18 +10,25 @@ struct PanelActions {
     let copy: @MainActor () -> Void
     /// The author pasted into the field: the text is now typed/pasted, whatever opened P1.
     let textPasted: @MainActor () -> Void
+    /// The field's text changed (typed or pasted): an open card belongs to the old text.
+    let textChanged: @MainActor () -> Void
+    /// A word of the completed translation was clicked: its side, rect and text view (2a criterion 3).
+    let openWord: @MainActor (WordTarget, TextSide, NSRect, NSView) -> Void
     let togglePin: @MainActor () -> Void
 }
 
 /// P1 · Painel de tradução (canvas frames `p1-b`, `p1-modelo`, `p1-vazio`, `p1-carregando` and
-/// `p1-falha`, `.doan/canvases/2-panels.html`). Words are plain text, never clickable, and the
-/// vocabulary underline and legend are left out until phase 2 (AD-004, criterion 19).
+/// `p1-falha`, `.doan/canvases/2-panels.html`). Since phase 2a the words of the column in the study
+/// language are clickable once the translation is complete, saved words are underlined and the
+/// footer explains the underline (2a criteria 1-4, 28).
 struct TranslationPanelView: View {
     let controller: TranslationController
     let provider: AppleTranslationProvider
     let sourceField: SourceFieldHandle
     let state: PanelState
     let speech: SpeechController
+    let cards: WordCardController
+    let words: PanelWords
     let actions: PanelActions
 
     var body: some View {
@@ -135,9 +144,12 @@ struct TranslationPanelView: View {
                 handle: sourceField,
                 accessibilityLabel: String(localized: "Texto em \(LanguageNames.lowercased(controller.direction.source))"),
                 onChange: { text, pasted in
+                    actions.textChanged()
                     controller.textChanged(text, pasted: pasted)
                     if pasted { actions.textPasted() }
-                }
+                },
+                marks: marks(for: .source),
+                onWordClick: { target, rect, view in actions.openWord(target, .source, rect, view) }
             )
         }
         .padding(EdgeInsets(top: 16, leading: 18, bottom: 12, trailing: 18))
@@ -174,25 +186,45 @@ struct TranslationPanelView: View {
         if controller.modelMissing {
             modelMissingNotice
         } else if let translation = controller.translation {
-            ScrollView {
-                Text(translation)
-                    .font(.system(size: 16))
-                    .lineSpacing(Self.translationLineSpacing)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Self.translationTopInset)
-            }
-            .scrollIndicators(.automatic)
+            // The source field's font and line pitch, so both columns line up and the words of a
+            // translation into the study language can be clicked (2a criterion 1).
+            WordReadingText(
+                text: translation,
+                marks: marks(for: .target),
+                accessibilityLabel: String(localized: "Tradução em \(LanguageNames.lowercased(controller.direction.target))"),
+                onWordClick: { target, rect, view in actions.openWord(target, .target, rect, view) }
+            )
         } else if controller.showsIndicator {
             skeleton
         }
     }
 
-    /// Line pitch of the source field (canvas line height 1.6, 25.6 pt). SwiftUI's `Text` lays SF Pro
-    /// 16 out on a 19.2 pt line, taller than the 18 pt `NSTextView` line, so it needs less spacing.
-    private static let translationLineSpacing: CGFloat = 16 * 1.6 - 19.2
-    /// The CSS half-leading above the first line, so it lines up with the source column's.
-    private static let translationTopInset: CGFloat = 4
+    // MARK: Clickable words (phase 2a)
+
+    /// The column in the study language, its words and the saved ones, once the translation is
+    /// complete (criteria 1, 2, 4, 28); `nil` while translating, failed, edited or without a study language.
+    private var clickable: (side: TextSide, targets: [WordTarget], saved: [NSRange])? {
+        guard let completed = controller.completedTranslation,
+              let studyLanguageID = words.context().studyLanguageID,
+              let side = WordTarget.clickableSide(of: completed.direction, study: controller.pair.study)
+        else { return nil }
+        let text = side == .source ? controller.sourceText : completed.translatedText
+        let targets = words.targets(in: text, language: controller.pair.study)
+        let saved = SavedWordMarks.ranges(
+            of: targets,
+            savedKeys: words.vocabulary.savedKeys(studyLanguageID: studyLanguageID)
+        )
+        return (side, targets, saved)
+    }
+
+    private func marks(for side: TextSide) -> WordMarks {
+        guard let clickable, clickable.side == side else { return WordMarks() }
+        return WordMarks(
+            targets: clickable.targets,
+            saved: clickable.saved,
+            active: cards.activeRanges(in: side.panelAnchor)
+        )
+    }
 
     /// Frame `p1-modelo` (criterion 17): pending action with the cause and "Baixar".
     private var modelMissingNotice: some View {
@@ -305,6 +337,11 @@ struct TranslationPanelView: View {
 
             Spacer(minLength: 0)
 
+            // 2a criterion 28: the legend only when the text has a saved word.
+            if clickable?.saved.isEmpty == false {
+                savedLegend
+            }
+
             // Criterion 19: only the two shortcuts; "⌘↩ copiar e fechar" once a translation exists.
             if controller.translation != nil {
                 shortcutHint(key: "⌘↩", label: String(localized: "copiar e fechar"))
@@ -314,6 +351,23 @@ struct TranslationPanelView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 40)
+    }
+
+    /// `p1-b`: "sublinhado já está no vocabulário", the first word with the saved underline.
+    private var savedLegend: some View {
+        HStack(spacing: 4) {
+            Text("sublinhado")
+                .padding(.bottom, 1)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(Color.brand)
+                        .frame(height: 1.5)
+                }
+            Text("já está no vocabulário")
+        }
+        .font(.system(size: 11.5))
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 
     private func shortcutHint(key: String, label: String) -> some View {

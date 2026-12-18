@@ -3,6 +3,7 @@ import Capabilities
 import Capture
 import Observation
 import os
+import Study
 import SwiftData
 import Translate
 
@@ -45,8 +46,12 @@ final class AppShell {
             provider: provider,
             detector: DirectionDetector()
         )
-        let panel = PanelController(controller: controller, provider: provider)
+        let panel = PanelController(controller: controller, provider: provider, vocabulary: Vocabulary(container: container))
         let recorder = HistoryRecorder(controller: controller, store: history)
+        // Phase 2a: a card saves in the study language the panel translates with (Must never
+        // "Palavra no idioma errado") and closes before a pair change empties the panel (criterion 26).
+        panel.words.context = { (studyLanguages.active?.id, recorder.source) }
+        controller.onWillEmptyForNewPair = { panel.closeWordCard() }
         let gate = PermissionGate(checker: SystemPermissions(), memory: UserDefaultsPromptMemory())
         let prompts = PermissionPromptController(gate: gate, system: SystemPermissions())
         let triggers = Triggers(panel: panel, gate: gate, prompts: prompts)
