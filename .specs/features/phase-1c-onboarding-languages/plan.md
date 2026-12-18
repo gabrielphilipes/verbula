@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-18 - user: "plano aprovado, pode abrir a issue e commitar"
 **Settled mid-build:** user: "Ajuste o plano da 1c para aninhar StudyLanguage em SchemaV2" - door 1: `StudyLanguage` aninhado em `SchemaV2` (AD-049)
-**Review:** pending
+**Review:** sent at 6db2688
 **Fix pass:** pending
 **Break the plan:** round 1 - critical: 0, high: 3 - (H1) store do SwiftData falhando ou apagado deixava o onboarding concluído sem `StudyLanguage` e sem caminho de volta: criterion 58 volta ao O1 quando não há idioma ativo válido, e o Must never "Perder dados" cita o caso; (H2) a tag gravada dependia do formato de `supportedLanguages`, que muda entre versões do macOS (só verificado no 27.2.1), e o `bcp47Tag` descarta a escrita (zh simplificado e tradicional colidiriam): a door 2 passa a ser `LanguageTag.canonical`, uma regra fixa que não depende da lista do sistema e é usada também ao gravar e filtrar o histórico (criteria 6, 59); (H3) "Pular" no O5 aplicava o interruptor ligado e registrava o login: "Pular" conclui sem tocar no item de login (criteria 25, 27). Também entrou `HistoryStoreLocation` (usa `SchemaV1`) em shared code
 
