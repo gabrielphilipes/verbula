@@ -24,7 +24,8 @@ final class Triggers {
     /// open it only brings the onboarding forward; S2 adds the O4 rule). P0 items are not asked: the
     /// first-run P0 has no such items.
     var intercept: ((ShortcutAction?) -> Bool)?
-    /// Whether the ⌃⌥C handler was registered (once, at the first pair the OCR reads).
+    /// Whether the ⌃⌥C handler was registered (once, at the first pair the OCR reads); later pairs
+    /// enable or disable it (1c criterion 35).
     private var captureHandlerRegistered = false
     /// Whether the OCR reads a language of the pair; P0 and J4 hide "Capturar da tela" without it.
     let captureAvailability = CaptureAvailability()
@@ -75,8 +76,8 @@ final class Triggers {
 
     /// The active pair is known or changed: decides in the background whether the OCR reads a
     /// language of the pair (criterion 27), registers ⌃⌥C the first time it does and warms the OCR
-    /// up. A later pair change that the OCR does not read hides "Capturar da tela" and `captureScreen()`
-    /// ignores ⌃⌥C (1c criterion 35 finishes this in S3).
+    /// up. 1c criterion 35: a pair the OCR does not read hides "Capturar da tela" (P0, J4) and
+    /// unregisters ⌃⌥C, so the combination reaches the app in front; a pair it reads brings both back.
     func updateCapture(for pair: LanguagePair) {
         guard pair != self.pair else { return }
         self.pair = pair
@@ -85,7 +86,11 @@ final class Triggers {
             let supported = await Task.detached(priority: .utility) { recognizer.supportsCapture(for: pair) }.value
             guard let self, self.pair == pair else { return }
             self.captureAvailability.set(supported)
-            guard supported else { return }
+            guard supported else {
+                KeyboardShortcuts.disable(.captureScreen)
+                return
+            }
+            KeyboardShortcuts.enable(.captureScreen)
             if !self.captureHandlerRegistered {
                 self.captureHandlerRegistered = true
                 KeyboardShortcuts.onKeyDown(for: .captureScreen) { [weak self] in

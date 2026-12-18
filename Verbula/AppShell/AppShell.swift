@@ -1,6 +1,7 @@
 import AppKit
 import Capabilities
 import Capture
+import Observation
 import os
 import SwiftData
 import Translate
@@ -62,11 +63,22 @@ final class AppShell {
         panel.onWillLeaveCapture = { recorder.recordCurrent() }
         panel.onCaptureAgain = { triggers.captureScreen() }
         let loginItems = LoginItemRule(service: SystemLoginItemService())
-        let settings = SettingsWindowController(gate: gate, system: SystemPermissions(), loginItems: loginItems)
+        let languagesSettings = LanguagesSettingsModel(
+            languages: studyLanguages,
+            capabilities: controller.capabilities,
+            featureSources: .app
+        )
+        let settings = SettingsWindowController(
+            gate: gate,
+            system: SystemPermissions(),
+            loginItems: loginItems,
+            languages: languagesSettings
+        )
         let mainWindow = MainWindowController(
             store: history,
             storeFolder: historyURL.deletingLastPathComponent(),
             languages: studyLanguages,
+            manageLanguages: { settings.show(tab: .languages) },
             emptyActions: HistoryEmptyActions(
                 translate: { triggers.openPanel() },
                 translateSelection: { triggers.translateSelectionOfPreviousApp() },
@@ -97,7 +109,9 @@ final class AppShell {
             onHistory: { mainWindow.showHistory() },
             onCapture: { triggers.captureScreen() },
             onSettings: { settings.show() },
-            onContinueSetup: { onboarding.bringForward() }
+            onContinueSetup: { onboarding.bringForward() },
+            onChooseLanguage: { studyLanguages.activate($0) },
+            onManageLanguages: { settings.show(tab: .languages) }
         )
         let statusItem = self.statusItem
         triggers.captureAvailability.onChange = { statusItem.setCaptureAvailable($0) }
@@ -123,18 +137,24 @@ final class AppShell {
         onboarding.loadCatalog = { [weak self] in
             await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
         }
+        languagesSettings.loadCatalog = { [weak self] in
+            await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
+        }
         // One path for every change of the active pair (O2, and in S3 P0, the main window and A2).
         studyLanguages.onActivePairChange = { [weak self] pair in
             guard let self, let pair else { return }
             if self.onboarding.isFirstRunOpen {
                 // AD-076: the first-run O4 opens P1 and tries ⌃⌥C with the chosen pair; P0 stays
                 // "Continuar a configuração…" until O5 ends.
+                let changed = self.controller.pair != pair
                 self.controller.setPair(pair)
+                if changed { self.panel.activePairChanged() }
                 self.triggers.updateCapture(for: pair)
             } else {
                 self.use(pair)
             }
         }
+        observeStudyLanguages()
     }
 
     /// The pair the controller holds before the first-run onboarding chooses one. Nothing translates
@@ -176,11 +196,37 @@ final class AppShell {
         return await LanguageCatalog.system(locale: LanguageNames.interfaceLocale)
     }
 
-    /// The app works with `pair`: the panel, the capture item and ⌃⌥C, and P0 (1c criteria 11, 35).
+    /// The app works with `pair`: the panel, the capture item and ⌃⌥C, and P0 (1c criteria 11,
+    /// 31-35). The completed translation of the old pair is recorded by `setPair` first.
     private func use(_ pair: LanguagePair) {
+        let changed = controller.pair != pair
         controller.setPair(pair)
+        if changed { panel.activePairChanged() }
         triggers.updateCapture(for: pair)
-        statusItem.setMode(.ready(pair))
+        isReady = true
+        refreshStatusMenu()
+    }
+
+    /// Whether the app works with an active pair (P0 complete); false during the first-run onboarding.
+    private var isReady = false
+
+    /// P0 lists the study languages (criterion 30); A2 adds and archives languages without changing
+    /// the active pair, so the list is observed too.
+    private func refreshStatusMenu() {
+        guard isReady, let study = StudyMenu(studyLanguages) else { return }
+        statusItem.setMode(.ready(study))
+    }
+
+    private func observeStudyLanguages() {
+        withObservationTracking {
+            _ = studyLanguages.entries
+            _ = studyLanguages.active
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.refreshStatusMenu()
+                self?.observeStudyLanguages()
+            }
+        }
     }
 
     /// O5 ended (criterion 25): the onboarding is completed and the app starts as in 1b with the

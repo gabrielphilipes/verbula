@@ -25,15 +25,17 @@ public final class CaptureRecognition {
     public private(set) var image: CGImage?
 
     @ObservationIgnored private let recognizer: TextRecognizer
-    @ObservationIgnored private let pair: LanguagePair
+    /// Read at each recognition, so a capture after a pair change uses the new pair (1c criterion 35).
+    @ObservationIgnored private let pair: @MainActor () -> LanguagePair
     @ObservationIgnored private let clock: any Clock<Duration>
     @ObservationIgnored private let skeletonDelay: Duration
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var skeletonTask: Task<Void, Never>?
 
+    /// - Parameter pair: the active pair, read when each recognition starts.
     public init(
         recognizer: TextRecognizer,
-        pair: LanguagePair,
+        pair: @escaping @MainActor () -> LanguagePair,
         clock: any Clock<Duration> = ContinuousClock(),
         skeletonDelay: Duration = .milliseconds(300)
     ) {
@@ -41,6 +43,16 @@ public final class CaptureRecognition {
         self.pair = pair
         self.clock = clock
         self.skeletonDelay = skeletonDelay
+    }
+
+    /// A fixed pair.
+    public convenience init(
+        recognizer: TextRecognizer,
+        pair: LanguagePair,
+        clock: any Clock<Duration> = ContinuousClock(),
+        skeletonDelay: Duration = .milliseconds(300)
+    ) {
+        self.init(recognizer: recognizer, pair: { pair }, clock: clock, skeletonDelay: skeletonDelay)
     }
 
     /// Shows `image` and recognizes it. A newer call (or `reset`) makes this one's result stale.
@@ -51,7 +63,7 @@ public final class CaptureRecognition {
         phase = .recognizing(showsSkeleton: false)
         startSkeletonTimer(for: number)
 
-        let outcome = await recognizer.recognize(image, pair: pair)
+        let outcome = await recognizer.recognize(image, pair: pair())
         guard number == generation else { return }
         skeletonTask?.cancel()
         skeletonTask = nil

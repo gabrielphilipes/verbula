@@ -23,6 +23,11 @@ enum LanguageNames {
         name(language).uppercased(with: interfaceLocale)
     }
 
+    /// The catalog name of a stored (canonical) tag: "Inglês", "Português (Brasil)" (AD-054).
+    static func name(tag: String) -> String {
+        LanguageCatalog.name(of: tag, locale: interfaceLocale)
+    }
+
     /// "Inglês → Português".
     static func direction(_ direction: TranslationDirection) -> String {
         "\(capitalized(direction.source)) → \(capitalized(direction.target))"

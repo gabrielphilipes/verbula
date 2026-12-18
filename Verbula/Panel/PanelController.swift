@@ -41,8 +41,9 @@ final class PanelController {
     }
 
     private var content: Content = .translation
-    /// The capture and its OCR state while P4 is open; dropped when it closes (Q6).
-    private lazy var recognition = CaptureRecognition(recognizer: TextRecognizer(), pair: controller.pair)
+    /// The capture and its OCR state while P4 is open; dropped when it closes (Q6). It reads the
+    /// active pair from the controller at each recognition (1c criterion 35).
+    private lazy var recognition = CaptureRecognition(recognizer: TextRecognizer()) { [controller] in controller.pair }
     private var recognitionTask: Task<Void, Never>?
     /// "Capturar de novo" in P4: start another capture through `Triggers` (criterion 22, AD-020).
     var onCaptureAgain: (() -> Void)?
@@ -149,6 +150,22 @@ final class PanelController {
         }
         previousApp = nil
         openedByService = false
+    }
+
+    /// The active study language changed (1c criteria 33, 34), after `TranslationController.setPair`
+    /// recorded the completed translation and emptied its state: an open P1 empties its field, and
+    /// an open P4 drops the capture and its OCR result and becomes an empty P1.
+    func activePairChanged() {
+        guard panel.isVisible else { return }
+        speech.stop()
+        if content == .capture {
+            endCapture()
+            open()
+        } else {
+            sourceField.setText("")
+            sourceField.focus()
+        }
+        onSourceChanged?(.typed)
     }
 
     /// "Copiar tradução" and the copy icon: copy and keep P1 open (criterion 12).

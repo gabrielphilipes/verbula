@@ -99,7 +99,7 @@ public struct LanguageCatalog: Sendable {
     }
 
     /// "Inglês", "Português (Brasil)", "Chinês (simplificado)".
-    static func name(of tag: String, locale: Locale) -> String {
+    public static func name(of tag: String, locale: Locale) -> String {
         let language = Locale.Language(identifier: tag)
         let code = language.languageCode?.identifier ?? tag
         let base = locale.localizedString(forLanguageCode: code) ?? tag

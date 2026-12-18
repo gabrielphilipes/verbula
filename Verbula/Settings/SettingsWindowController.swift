@@ -2,8 +2,8 @@ import AppKit
 import Capture
 import SwiftUI
 
-/// The tabs of the settings toolbar (frames `a1-a`, `a3-a` and `a5-a`). Geral, Atalhos and
-/// Privacidade exist; the others are shown disabled, without action (AD-013).
+/// The tabs of the settings toolbar (frames `a1-a`, `a2-a`, `a3-a` and `a5-a`). Geral, Idiomas (1c),
+/// Atalhos and Privacidade exist; the others are shown disabled, without action (AD-013).
 enum SettingsTab: String, CaseIterable {
     case general, languages, shortcuts, review, privacy, data, about
 
@@ -31,7 +31,7 @@ enum SettingsTab: String, CaseIterable {
         }
     }
 
-    var isEnabled: Bool { self == .general || self == .shortcuts || self == .privacy }
+    var isEnabled: Bool { self == .general || self == .languages || self == .shortcuts || self == .privacy }
 
     var identifier: NSToolbarItem.Identifier { .init("settings.\(rawValue)") }
 }
@@ -43,11 +43,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
     private let privacy: PrivacySettingsModel
     /// A1 (criteria 46-48).
     let general: GeneralSettingsModel
+    private let languages: LanguagesSettingsModel
     private var window: NSWindow?
     private var tab: SettingsTab = .general
 
-    init(gate: PermissionGate, system: SystemPermissions, loginItems: LoginItemRule) {
+    init(gate: PermissionGate, system: SystemPermissions, loginItems: LoginItemRule, languages: LanguagesSettingsModel) {
         general = GeneralSettingsModel(loginItems: loginItems)
+        self.languages = languages
         privacy = PrivacySettingsModel(gate: gate) { permission in
             // As in P5: puts Verbula in the permission's list, then opens its pane (criterion 33).
             system.request(permission)
@@ -55,7 +57,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         }
     }
 
-    /// P0 "Ajustes…" and ⌘, open on Geral (1c criterion 50, D7); "Gerenciar idiomas…" on Idiomas.
+    /// P0 "Ajustes…" and ⌘, open on Geral (1c criterion 50, D7); "Gerenciar idiomas…" on Idiomas
+    /// (1c criterion 45).
     func show(tab: SettingsTab = .general) {
         let window = self.window ?? makeWindow()
         self.window = window
@@ -75,6 +78,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         let content: AnyView = switch tab {
         case .general: AnyView(GeneralSettingsView(model: general))
         case .privacy: AnyView(PrivacySettingsView(model: privacy))
+        case .languages: AnyView(LanguagesSettingsView(model: languages))
         default: AnyView(ShortcutsSettingsView())
         }
         let hosting = NSHostingView(rootView: content)
@@ -91,6 +95,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         )
         if tab == .privacy { privacy.refresh() }
         if tab == .general { general.refresh() }
+        if tab == .languages { languages.refresh() }
     }
 
     @objc private func selectTab(_ sender: NSToolbarItem) {
@@ -105,6 +110,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
     func windowDidBecomeKey(_ notification: Notification) {
         privacy.refresh()
         general.refresh()
+        // Models downloaded in System Settings › Idioma e Região (1c criterion 44).
+        if tab == .languages { languages.refresh() }
     }
 
     // MARK: NSToolbarDelegate
