@@ -2,9 +2,9 @@
 
 **Approved**: 2026-12-18 - user: "Aprovado, pode abrir a issue da fase 2b e commitar"
 **Issue:** #9
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-19 - user: "300 pt, como o critério — Mantém o código e atualiza os frames j2-b e j2-editar para 300 pt, com o contexto em duas linhas." (AD-108); "Texto com marcação (Recomendado) — O campo de edição mostra o Markdown cru, com asteriscos; o detalhe do J2 e o P2 mostram itálico. É simples e funciona no macOS 15. Atualizo o frame j2-editar e registro uma AD." (AD-109)
 **Review:** sent at 98c168e
-**Fix pass:** done - J2 capture thumbnails load in the detail and the edit (placeholder so the task runs); O6 concludes and enables "Concluir" when any word of the sentence is saved with it (`Vocabulary.hasSavedContext`); J2 list starts 36 pt under the chips; the Debug seed explanation has *how*, *why*, *what* in italics
+**Fix pass:** done - J2 capture thumbnails load in the detail and the edit (placeholder so the task runs); O6 concludes and enables "Concluir" when any word of the sentence is saved with it (`Vocabulary.hasSavedContext`); J2 list starts 36 pt under the chips; the Debug seed explanation has *how*, *why*, *what* in italics; the two canvas mismatches it raised (J2 list 290 pt vs 300 pt, raw Markdown in the edit field) were settled by AD-108 and AD-109 and the canvas synced
 **Break the plan:** round 1 - critical: 0, high: 2 - (H1) o "Salvar" da 2a no meio do streaming gravava a explicação parcial, e com a regra "`ExplanationJobs` só grava se `explanation == nil`" a explicação ficava cortada para sempre: `Vocabulary.save` passa a gravar `explanation` só com a geração concluída (senão `nil`), linha em shared code, criterion 24 com o exemplo, mecanismo no Must never "Editar perde dados"; (H2) o dicionário devolve o verbete inglês de cognatos ("hospital", "reporter", "idea") e o J2 mostraria a pronúncia inglesa para palavras em es/fr/pt: criterion 8 exige a mesma validação de idioma da definição da 2a (criterion 13 da 2a), exemplos e linha em External behavior, AD-071 atualizado
 
 ## Problem
@@ -291,6 +291,8 @@ O autor abre "Vocabulário", vê as palavras do idioma ativo, busca e abre o det
 | `a2-a`: "124 palavras · 18 para hoje" | "<n> palavras · 0 para hoje" até a fase 3 | y - AD-066 |
 | `a2-a`: nota "Apagar de vez fica no menu do idioma" sem o menu desenhado | Menu de contexto da linha com "Apagar de vez…" e o alerta de Q9 | y - AD-068 |
 | `o6-a`: só a frase em inglês | Uma frase por idioma (en, es, fr, de, it, pt); outros idiomas não têm O6 | y - AD-069 |
+| `j2-b`, `j2-editar`: coluna da lista com 290 pt | 300 pt (criterion 14); o terceiro contexto do `j2-editar`, com a miniatura, quebra em duas linhas (frames sincronizados) | y - AD-108 |
+| `j2-editar`: "*how*, *why*, *what*" em itálico no campo da explicação | O campo mostra o Markdown cru, com asteriscos; o detalhe do J2 e o P2 mostram itálico (frame sincronizado) | y - AD-109 |
 
 ## Sources
 
