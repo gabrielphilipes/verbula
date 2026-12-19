@@ -2,14 +2,18 @@ import AppKit
 import Capabilities
 import Foundation
 import Observation
+import Study
 import Translate
 
-/// State of the A2 Idiomas tab (1c criteria 37-44). Every change goes to `StudyLanguages`; the
-/// active pair reaches the rest of the app only through `StudyLanguages.onActivePairChange` (AD-074).
+/// State of the A2 Idiomas tab (1c criteria 37-44, 2b criteria 35-42). Every change goes to
+/// `StudyLanguages` (or, for "Apagar de vez", `Vocabulary.deleteStudyLanguage`); the active pair
+/// reaches the rest of the app only through `StudyLanguages.onActivePairChange` (AD-074).
 @MainActor @Observable
 final class LanguagesSettingsModel {
     @ObservationIgnored let languages: StudyLanguages
     @ObservationIgnored private let capabilities: LanguageCapabilities
+    /// Word counts and "Apagar de vez" (2b criteria 35, 39); its `revision` refreshes the counts.
+    @ObservationIgnored private let vocabulary: Vocabulary
     /// The same sources as O3, so O3 and A2 show the same state for a feature (plan Shape).
     @ObservationIgnored private let featureSources: PairFeatures.Sources
     /// The system's translation languages (door 2), read once by `AppShell`.
@@ -32,9 +36,19 @@ final class LanguagesSettingsModel {
     }
     /// Bumped by `refresh()` so the view reads the features again.
     private(set) var refreshCount = 0
+    /// The language "Apagar de vez…" asks about; set, it shows the confirmation (2b criterion 37).
+    var pendingDeletion: StudyLanguageEntry?
+    /// Shows "Não foi possível apagar. Tente de novo." (2b criterion 42).
+    var deletionFailed = false
 
-    init(languages: StudyLanguages, capabilities: LanguageCapabilities, featureSources: PairFeatures.Sources) {
+    init(
+        languages: StudyLanguages,
+        vocabulary: Vocabulary,
+        capabilities: LanguageCapabilities,
+        featureSources: PairFeatures.Sources
+    ) {
         self.languages = languages
+        self.vocabulary = vocabulary
         self.capabilities = capabilities
         self.featureSources = featureSources
     }
@@ -55,6 +69,16 @@ final class LanguagesSettingsModel {
 
     /// Criterion 42: "−" and "Arquivar" need a second language.
     var canArchive: Bool { list.count > 1 }
+
+    /// 2b criterion 35: the words saved in `language` (one pair of the current native).
+    func wordCount(_ language: StudyLanguageEntry) -> Int {
+        vocabulary.wordCount(studyLanguageID: language.id)
+    }
+
+    /// 2b criterion 36 (AD-068): "Apagar de vez…" is disabled for the only language of the list.
+    func canDelete(_ language: StudyLanguageEntry) -> Bool {
+        languages.canDelete(language.id)
+    }
 
     /// Native picker entries; until the catalog is read, just the current native.
     var nativeOptions: [(tag: String, name: String)] {
@@ -136,6 +160,36 @@ final class LanguagesSettingsModel {
         guard let selected, languages.archive(selected.id) else { return }
         selection = languages.active?.id
         features = nil
+    }
+
+    /// 2b criterion 37: "Apagar de vez…" only asks; nothing is deleted until the alert's
+    /// "Apagar de vez" (Must never "Apagar sem confirmar").
+    func askToDelete(_ language: StudyLanguageEntry) {
+        guard canDelete(language) else { return }
+        pendingDeletion = language
+    }
+
+    /// 2b criterion 38: "Cancelar" or Esc.
+    func cancelDeletion() {
+        pendingDeletion = nil
+    }
+
+    /// 2b criteria 39, 42: the alert's "Apagar de vez". When the deleted row was selected, the
+    /// selection goes to the active language (the first of the list when it was the active one).
+    func confirmDeletion() {
+        guard let language = pendingDeletion else { return }
+        pendingDeletion = nil
+        let wasSelected = selected?.id == language.id
+        do {
+            try vocabulary.deleteStudyLanguage(id: language.id, languages: languages)
+        } catch {
+            deletionFailed = true
+            return
+        }
+        if wasSelected {
+            selection = languages.active?.id
+            features = nil
+        }
     }
 
     /// Criterion 44: System Settings › Idioma e Região, where the translation languages live.

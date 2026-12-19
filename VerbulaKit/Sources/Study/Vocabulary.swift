@@ -86,15 +86,16 @@ public enum VocabularyError: Error, Equatable {
 @MainActor @Observable
 public final class Vocabulary {
     /// Bumped after every successful save; views that read `savedKeys` refresh with it.
-    public private(set) var revision = 0
+    public internal(set) var revision = 0
 
     /// Internal for the reads of `Vocabulary+List.swift`.
     @ObservationIgnored let context: ModelContext
-    @ObservationIgnored private let persist: (ModelContext) throws -> Void
+    /// Internal for the deletes of `Vocabulary+DeleteLanguage.swift`.
+    @ObservationIgnored let persist: (ModelContext) throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let persistent: Bool
     /// Keys per study language, read once and updated by `save`.
-    @ObservationIgnored private var keysCache: [UUID: Set<String>] = [:]
+    @ObservationIgnored var keysCache: [UUID: Set<String>] = [:]
     /// The J2 words per study language, valid while `revision` is the one they were read at.
     @ObservationIgnored var wordsCache: [UUID: (revision: Int, words: [VocabularyWord])] = [:]
     @ObservationIgnored private static let logger = Logger(

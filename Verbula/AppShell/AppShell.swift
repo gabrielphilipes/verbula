@@ -71,6 +71,7 @@ final class AppShell {
         let loginItems = LoginItemRule(service: SystemLoginItemService())
         let languagesSettings = LanguagesSettingsModel(
             languages: studyLanguages,
+            vocabulary: vocabulary,
             capabilities: controller.capabilities,
             featureSources: .app
         )
