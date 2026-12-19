@@ -43,7 +43,7 @@ struct VocabularyView: View {
                 VocabularyEmptyView(translate: translate)
             } else {
                 HStack(spacing: 0) {
-                    listColumn(results)
+                    listColumn(results, classes: VocabularyList.classes(in: all))
                         .frame(width: 300)
                     Divider()
                     Group {
@@ -106,13 +106,16 @@ struct VocabularyView: View {
 
     // MARK: List column
 
-    private func listColumn(_ results: [VocabularyWord]) -> some View {
+    private func listColumn(_ results: [VocabularyWord], classes: [VocabularyClass]) -> some View {
         VStack(spacing: 0) {
             searchField
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
                 .padding(.bottom, 8)
-            // S2: the filter chips and the filter menu go here (`j2-b-chips`), bound to `query`.
+            // S2: the filter chips and the filter menu (`j2b-chips`), bound to `query` (2b criteria 15-17).
+            VocabularyFilterBar(filters: $query.filters, classes: classes)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
             if results.isEmpty {
                 // 2b criterion 11: no match empties the list and the detail, as the J4 search.
                 ContentUnavailableView.search(text: query.text)
@@ -133,6 +136,9 @@ struct VocabularyView: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .textBackgroundColor))
+        // 2b criterion 18: a chip or a menu item filters at once and selects the first result (none
+        // when empty), even when the selected word is still in the list.
+        .onChange(of: query.filters) { _, _ in selection = results.first?.id }
     }
 
     /// Non-optional selection, as in J4: clicking empty space keeps the selected word; only another
