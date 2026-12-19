@@ -91,7 +91,7 @@ public final class Vocabulary {
 
     /// Internal for the reads of `Vocabulary+List.swift`.
     @ObservationIgnored let context: ModelContext
-    /// Internal for the writes of `Vocabulary+Edit.swift`.
+    /// Internal for the writes of `Vocabulary+Edit.swift` and `Vocabulary+DeleteLanguage.swift`.
     @ObservationIgnored let persist: (ModelContext) throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let persistent: Bool

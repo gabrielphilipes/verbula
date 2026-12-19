@@ -1,11 +1,13 @@
+import AppKit
 import Capabilities
 import SwiftUI
 import Translate
 
 /// A2 · Idiomas (canvas frame `a2-a`, `.doan/canvases/4-settings.html`; 1c criteria 37-44): the
 /// native language, the study languages of that native with "+", "−" and "Arquivar", the features
-/// of the selected pair and the translation models in System Settings. No "Apagar de vez" until
-/// phase 2 (AD-053); word counts are 0 until phases 2 and 3 (Q4).
+/// of the selected pair and the translation models in System Settings. Each row counts its words
+/// and has "Apagar de vez…" in its context menu (2b S5, AD-068); "para hoje" is 0 until phase 3
+/// (AD-066).
 struct LanguagesSettingsView: View {
     let model: LanguagesSettingsModel
 
@@ -40,6 +42,7 @@ struct LanguagesSettingsView: View {
         .task(id: FeaturesKey(selection: model.selected?.id, refresh: model.refreshCount)) {
             await model.loadFeatures()
         }
+        .modifier(DeleteLanguageAlerts(model: model))
     }
 
     private struct FeaturesKey: Equatable {
@@ -52,18 +55,19 @@ struct LanguagesSettingsView: View {
     private var studySection: some View {
         SettingsSection(
             String(localized: "Idiomas de estudo"),
-            // The canvas footer also says "Apagar de vez fica no menu do idioma…": phase 2 (AD-053).
-            footer: String(localized: "Remover arquiva o idioma: palavras e fila de revisão ficam guardadas.")
+            footer: String(localized: "Remover arquiva o idioma: palavras e fila de revisão ficam guardadas. Apagar de vez fica no menu do idioma e pede confirmação.")
         ) {
             VStack(spacing: 0) {
                 ForEach(Array(model.list.enumerated()), id: \.element.id) { index, language in
                     if index > 0 { SettingsRowDivider() }
                     StudyLanguageRow(
                         name: LanguageNames.name(tag: language.studyLanguage),
-                        isSelected: language.id == model.selected?.id
-                    ) {
-                        model.select(language.id)
-                    }
+                        words: model.wordCount(language),
+                        isSelected: language.id == model.selected?.id,
+                        canDelete: model.canDelete(language),
+                        select: { model.select(language.id) },
+                        delete: { model.askToDelete(language) }
+                    )
                 }
                 SettingsRowDivider()
                 listBar
@@ -180,19 +184,23 @@ private struct NativeRow: View {
     }
 }
 
-/// `.lang-row`: name and "<n> palavras · <n> para hoje"; the selected row is filled with the accent.
+/// `.lang-row`: name and "<n> palavras · 0 para hoje"; the selected row is filled with the accent.
+/// Its context menu holds "Apagar de vez…", the only way to delete a language (2b criteria 36, 41).
 private struct StudyLanguageRow: View {
     let name: String
+    let words: Int
     let isSelected: Bool
+    let canDelete: Bool
     let select: () -> Void
+    let delete: () -> Void
 
     var body: some View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.system(size: 13))
-                // Phases 2 and 3 count words and reviews (Q4).
-                Text(String(localized: "\(0) palavras · \(0) para hoje"))
+                // 2b criterion 35: real words; reviews are counted in phase 3 (AD-066).
+                Text(String(localized: "\(VocabularyFormatting.count(words)) · \(0) para hoje"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(isSelected ? AnyShapeStyle(Color.white.opacity(0.82)) : AnyShapeStyle(.tertiary))
             }
@@ -205,6 +213,67 @@ private struct StudyLanguageRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .contextMenu {
+            Button(String(localized: "Apagar de vez…"), action: delete)
+                .disabled(!canDelete)
+        }
+        .accessibilityActions {
+            if canDelete {
+                Button(String(localized: "Apagar de vez…"), action: delete)
+            }
+        }
+    }
+}
+
+/// 2b criteria 37, 38, 42, 57 (AD-070): the confirmation of "Apagar de vez…" and the failure
+/// alert. "Cancelar" is the default button (Return) and Esc cancels; "Apagar de vez" is red.
+private struct DeleteLanguageAlerts: ViewModifier {
+    @Bindable var model: LanguagesSettingsModel
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                model.pendingDeletion.map { LanguageDeletionCopy.title(name: name(of: $0)) } ?? "",
+                isPresented: Binding(
+                    get: { model.pendingDeletion != nil },
+                    set: { if !$0 { model.cancelDeletion() } }
+                ),
+                presenting: model.pendingDeletion
+            ) { _ in
+                Button(String(localized: "Apagar de vez"), role: .destructive, action: model.confirmDeletion)
+                Button(String(localized: "Cancelar"), role: .cancel, action: model.cancelDeletion)
+                    .keyboardShortcut(.defaultAction)
+            } message: { language in
+                Text(LanguageDeletionCopy.message(name: name(of: language), words: model.wordCount(language)))
+            }
+            .modifier(EscapeCancels(isActive: model.pendingDeletion != nil, cancel: model.cancelDeletion))
+            .alert(String(localized: "Não foi possível apagar. Tente de novo."), isPresented: $model.deletionFailed) {
+                Button(String(localized: "OK")) {}
+            }
+    }
+
+    private func name(of language: StudyLanguageEntry) -> String {
+        LanguageNames.name(tag: language.studyLanguage)
+    }
+}
+
+/// The texts of the "Apagar de vez" confirmation (AD-070, 2b criterion 37). No new String Catalog
+/// entries until phase 4 (AD-045), so the singular and the empty language are spelled out.
+enum LanguageDeletionCopy {
+    /// "Apagar Inglês de vez?"
+    static func title(name: String) -> String {
+        String(localized: "Apagar \(name) de vez?")
+    }
+
+    static func message(name: String, words: Int) -> String {
+        switch words {
+        case 0:
+            String(localized: "\(name) será removido deste Mac. O histórico de traduções fica. Não dá para desfazer.")
+        case 1:
+            String(localized: "A 1 palavra de \(name), com contextos e imagens, será removida deste Mac. O histórico de traduções fica. Não dá para desfazer.")
+        default:
+            String(localized: "As \(words) palavras de \(name), com contextos e imagens, serão removidas deste Mac. O histórico de traduções fica. Não dá para desfazer.")
+        }
     }
 }
 

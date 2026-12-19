@@ -305,38 +305,6 @@ struct VocabularyView: View {
     }
 }
 
-/// Esc while an alert whose default button is "Cancelar" is shown (criteria 30, 57): the alert gives
-/// Return to "Cancelar" and so no button answers Esc; a local key monitor, like the J4 card's
-/// (AD-092), cancels it.
-private struct EscapeCancels: ViewModifier {
-    let isActive: Bool
-    let cancel: () -> Void
-    @State private var monitor: Any?
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: isActive, initial: true) { _, active in
-                if active { start() } else { stop() }
-            }
-            .onDisappear(perform: stop)
-    }
-
-    private func start() {
-        guard monitor == nil else { return }
-        let cancel = cancel
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard event.keyCode == 53, event.window?.isSheet == true else { return event }
-            MainActor.assumeIsolated { cancel() }
-            return nil
-        }
-    }
-
-    private func stop() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
-    }
-}
-
 /// One row of the list (2b criterion 5): the lemma in bold and the translation under it, without the
 /// review state of the frame (AD-066).
 private struct VocabularyRow: View {
