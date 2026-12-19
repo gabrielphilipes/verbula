@@ -76,6 +76,10 @@
   .card-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--separator); }
   .card-foot .sp { flex: 1; }
   .saved-btn { background: var(--green-tint); color: #1d7a34; box-shadow: none; }
+  .in-sentence { margin-top: 3px; font-size: 12px; color: var(--label-2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .see-only { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent-strong); }
+  .save-msg { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--label-2); line-height: 1.35; }
+  .save-msg svg { width: 13px; height: 13px; flex: none; color: var(--orange); }
   .ctx { font-size: 12.5px; line-height: 1.45; padding: 8px 0; }
   .ctx + .ctx { border-top: 1px solid var(--separator-soft); }
 
@@ -242,7 +246,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura; sem fixar, ele fecha com Esc e ao clicar fora (decisão registrada no PRD). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor). <b>Fase 1a no código:</b> palavras sem sublinhado nem clique e sem a legenda “sublinhado já está no vocabulário” até a fase 2 (AD-004); “⌘↩ copiar e fechar” só aparece quando há tradução. <b>Ajuste depois do teste (no código):</b> o botão do rodapé é “Ouvir tradução” e fala sempre a tradução; o alto-falante da coluna de origem fala o texto de origem.</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1a)</span><b>Origem e tradução lado a lado</b>, para comparar frase a frase; o botão Fixar mantém o painel aberto ao lado da leitura; sem fixar, ele fecha com Esc e ao clicar fora (decisão registrada no PRD). Marca palavras já salvas — ideia nova, fora do PRD. Estado omitido: vazio (só a coluna da esquerda com o cursor). <b>Fase 2a no código:</b> as palavras do idioma de estudo têm o pontilhado e abrem o card (P2) com um clique; palavras já salvas têm o sublinhado roxo e a legenda “sublinhado já está no vocabulário” aparece. “⌘↩ copiar e fechar” só aparece quando há tradução. <b>Ajuste depois do teste (no código):</b> o botão do rodapé é “Ouvir tradução” e fala sempre a tradução; o alto-falante da coluna de origem fala o texto de origem.</p>
       </div>
       <div class="option">
         <div data-doan-frame="p1-modelo" data-doan-implements="Verbula/Panel/TranslationPanelView.swift" data-doan-title="Aprovada · Modelo de tradução não baixado">
@@ -401,7 +405,8 @@
               <span class="pop-arrow"></span>
               <div style="padding:16px 16px 12px; position:relative;">
                 <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">backlog</span><span class="pos">substantivo</span></div>
-                <div style="margin-top:6px; font-size:14px;">acúmulo de pendências <span class="muted" style="font-size:12px;">· nesta frase</span></div>
+                <div style="margin-top:6px; font-size:14px;" data-doan-id="p2a-translation">acúmulo de pendências</div>
+                <div class="in-sentence" data-doan-id="p2a-in-sentence">nesta frase: pendências que se acumulam <span class="ai-badge">gerado no dispositivo</span></div>
                 <div style="display:flex; gap:6px; margin-top:10px;">
                   <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
                   <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
@@ -424,14 +429,13 @@
                 </div>
               </div>
               <div class="card-foot">
-                <span class="muted" style="font-size:11.5px;">Exemplo ilustrativo de saída do modelo</span>
                 <span class="sp"></span>
                 <span class="btn primary" data-doan-id="p2a-save"><svg><use href="#i-plus"/></svg>Salvar</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Tudo visível numa rolagem</b>, na ordem do PRD; mostra a explicação chegando em streaming. Estado omitido: par sem dicionário (seção some). Palavra já salva: ao lado, aprovada.</p>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Tudo visível numa rolagem</b>, na ordem do PRD; mostra a explicação chegando em streaming. Estado omitido: par sem dicionário (seção some). Palavra já salva: ao lado, aprovada. <b>Fase 2a (AD-058):</b> a primeira linha é a tradução isolada do tradutor do sistema, sem marca; abaixo, menor e cinza, “nesta frase: &lt;sentido&gt;” gerado pelo modelo, com o selo; sem o modelo, essa linha e a Explicação somem. Os textos do modelo neste frame são exemplo ilustrativo de saída, não copy do produto (o rodapé “Exemplo ilustrativo de saída do modelo” saiu do card).</p>
       </div>
       <div class="option">
         <div data-doan-frame="p2-salva" data-doan-title="Aprovada · Palavra já salva">
@@ -441,7 +445,8 @@
               <span class="pop-arrow"></span>
               <div style="padding:16px 16px 12px; position:relative;">
                 <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">eventually</span><span class="pos">advérbio</span></div>
-                <div style="margin-top:6px; font-size:14px;">no fim, por fim <span class="muted" style="font-size:12px;">· nesta frase</span></div>
+                <div style="margin-top:6px; font-size:14px;" data-doan-id="p2s-translation">no fim, por fim</div>
+                <div class="in-sentence" data-doan-id="p2s-in-sentence">nesta frase: no fim das contas <span class="ai-badge">gerado no dispositivo</span></div>
                 <div style="display:flex; gap:6px; margin-top:10px;">
                   <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
                   <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
@@ -470,7 +475,92 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Palavra já salva</b> (F5.3): o botão Salvar vira “Salva · adicionar este contexto”, como no PRD, e acrescenta esta frase às ocorrências do mesmo card. A linha “No vocabulário desde… · 2 contextos” é ideia nova, fora do PRD. Datas e textos são ilustrativos.</p>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Palavra já salva</b> (F5.3): o botão Salvar vira “Salva · adicionar este contexto”, como no PRD, e acrescenta esta frase às ocorrências do mesmo card. A linha “No vocabulário desde… · 2 contextos” é ideia nova, fora do PRD. Datas e textos são ilustrativos. <b>Fase 2a:</b> tradução isolada e linha “nesta frase” como no P2 · A (AD-058); reabrir mostra tradução, definição e explicação gravadas, e só “nesta frase” é gerada para a frase atual. Quando a frase já é um contexto da palavra, o botão vira “Salva · este contexto já está guardado”, desabilitado (AD-062; variação descrita, não desenhada).</p>
+      </div>
+    </div>
+    <div class="pair">
+      <div class="option">
+        <div data-doan-frame="p2-phrasal" data-doan-title="Aprovada · Phrasal verb (Ver só)">
+          <div class="stage" style="width:560px; flex-direction:column; align-items:flex-start; padding:28px 40px 40px;">
+            <div class="panel" style="width:480px; padding:12px 16px; font-size:15px; line-height:1.5; opacity:.85;">Please <span class="w hl">look</span> it <span class="w hl">up</span> in the docs before the call.</div>
+            <div class="popover card-w" style="margin:14px 0 0 20px;" data-doan-id="p2v-card">
+              <span class="pop-arrow"></span>
+              <div style="padding:16px 16px 12px; position:relative;">
+                <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">look up</span></div>
+                <div style="margin-top:6px; font-size:14px;" data-doan-id="p2v-translation">procurar</div>
+                <div class="in-sentence" data-doan-id="p2v-in-sentence">nesta frase: pesquisar na documentação <span class="ai-badge">gerado no dispositivo</span></div>
+                <div style="display:flex; gap:6px; margin-top:10px;">
+                  <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                  <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
+                </div>
+                <span class="see-only" data-doan-id="p2v-see-only">Ver só “look”</span>
+              </div>
+              <div class="card-foot" data-doan-id="p2v-foot">
+                <span class="sp"></span>
+                <span class="btn primary" data-doan-id="p2v-save"><svg><use href="#i-plus"/></svg>Salvar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Card de um phrasal verb</b> (AD-059): em inglês, verbo + partícula (direto ou com um pronome no meio) é um alvo só; clicar em “look” ou em “up” abre o card de “look up”, com as duas partes destacadas. A linha “Ver só “look”” troca o card para o verbo sozinho. Dicionário e Explicação seguem o P2 · A e foram omitidos aqui. Textos do modelo são ilustrativos.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p2-nao-salvo" data-doan-title="Aprovada · Vocabulário não está sendo salvo">
+          <div class="stage" style="width:560px; flex-direction:column; align-items:flex-start; padding:28px 40px 40px;">
+            <div class="panel" style="width:480px; padding:12px 16px; font-size:15px; line-height:1.5; opacity:.85;">…because the <span class="w hl">backlog</span> kept growing faster…</div>
+            <div class="popover card-w" style="margin:14px 0 0 60px;" data-doan-id="p2m-card">
+              <span class="pop-arrow"></span>
+              <div style="padding:16px 16px 12px; position:relative;">
+                <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">backlog</span><span class="pos">substantivo</span></div>
+                <div style="margin-top:6px; font-size:14px;" data-doan-id="p2m-translation">acúmulo de pendências</div>
+                <div class="in-sentence" data-doan-id="p2m-in-sentence">nesta frase: pendências que se acumulam <span class="ai-badge">gerado no dispositivo</span></div>
+                <div style="display:flex; gap:6px; margin-top:10px;">
+                  <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                  <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
+                </div>
+              </div>
+              <div class="card-sec" data-doan-id="p2m-dict">
+                <h5>DICIONÁRIO</h5>
+                <div style="font-size:12.5px; line-height:1.45;">An accumulation of uncompleted work or matters needing to be dealt with.</div>
+              </div>
+              <div class="card-foot" data-doan-id="p2m-foot">
+                <span class="save-msg" data-doan-id="p2m-msg"><svg><use href="#i-warn"/></svg>O vocabulário não está sendo salvo neste Mac.</span>
+                <span class="sp"></span>
+                <span class="btn primary disabled" data-doan-id="p2m-save"><svg><use href="#i-plus"/></svg>Salvar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Store só na memória</b> (AD-065): quando o arquivo do histórico não abre, “Salvar” fica desabilitado e o rodapé diz “O vocabulário não está sendo salvo neste Mac.”; o resto do card funciona. Explicação omitida aqui, como no P2 · A.</p>
+      </div>
+      <div class="option">
+        <div data-doan-frame="p2-falha-salvar" data-doan-title="Aprovada · Não foi possível salvar">
+          <div class="stage" style="width:560px; flex-direction:column; align-items:flex-start; padding:28px 40px 40px;">
+            <div class="panel" style="width:480px; padding:12px 16px; font-size:15px; line-height:1.5; opacity:.85;">…because the <span class="w hl">backlog</span> kept growing faster…</div>
+            <div class="popover card-w" style="margin:14px 0 0 60px;" data-doan-id="p2f-card">
+              <span class="pop-arrow"></span>
+              <div style="padding:16px 16px 12px; position:relative;">
+                <div style="display:flex; align-items:baseline; gap:8px;"><span class="lemma">backlog</span><span class="pos">substantivo</span></div>
+                <div style="margin-top:6px; font-size:14px;" data-doan-id="p2f-translation">acúmulo de pendências</div>
+                <div class="in-sentence" data-doan-id="p2f-in-sentence">nesta frase: pendências que se acumulam <span class="ai-badge">gerado no dispositivo</span></div>
+                <div style="display:flex; gap:6px; margin-top:10px;">
+                  <span class="btn"><svg><use href="#i-speaker"/></svg>Ouvir</span>
+                  <span class="btn"><svg><use href="#i-turtle"/></svg>Lento</span>
+                </div>
+              </div>
+              <div class="card-sec" data-doan-id="p2f-dict">
+                <h5>DICIONÁRIO</h5>
+                <div style="font-size:12.5px; line-height:1.45;">An accumulation of uncompleted work or matters needing to be dealt with.</div>
+              </div>
+              <div class="card-foot" data-doan-id="p2f-foot">
+                <span class="save-msg" data-doan-id="p2f-msg"><svg><use href="#i-warn"/></svg>Não foi possível salvar. Tente de novo.</span>
+                <span class="sp"></span>
+                <span class="btn primary" data-doan-id="p2f-save"><svg><use href="#i-plus"/></svg>Salvar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>A gravação falhou</b> (AD-065): Salvar grava antes de mudar o card; se a gravação falha, o card continua com “Salvar”, sem sublinhado novo no P1, e o rodapé diz “Não foi possível salvar. Tente de novo.”. Só vira “Palavra já salva” depois de gravar. Explicação omitida aqui, como no P2 · A.</p>
       </div>
     </div>
   </section>
@@ -525,7 +615,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Duas colunas, como no PRD:</b> imagem à esquerda, texto e tradução à direita; a palavra destacada se acende nos dois lados. Estados omitidos: OCR sem texto reconhecido e captura muito larga (imagem encolhe). <b>Não está no código (fase 1b):</b> palavras sem sublinhado nem clique na imagem e no texto, sem o destaque de “caveats” nos dois lados e sem a linha “Clique numa palavra da imagem para abrir o card”, até a fase 2 (AD-013). Atalho ⌃⌥C (AD-014). Ouvir fala a tradução, como no P1 (AD-046).</p>
+        <p class="note"><span class="badge-approved">Aprovada · no código (fase 1b)</span><b>Duas colunas, como no PRD:</b> imagem à esquerda, texto e tradução à direita; a palavra destacada se acende nos dois lados. Estados omitidos: OCR sem texto reconhecido e captura muito larga (imagem encolhe). <b>Fase 2a no código:</b> palavras clicáveis na imagem e no texto, o destaque de “caveats” nos dois lados enquanto o card está aberto e a linha “Clique numa palavra da imagem para abrir o card”. Atalho ⌃⌥C (AD-014). Ouvir fala a tradução, como no P1 (AD-046).</p>
       </div>
     </div>
     <div class="pair" data-doan-id="p4-estados">
