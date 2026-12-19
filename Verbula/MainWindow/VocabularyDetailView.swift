@@ -238,6 +238,12 @@ struct ContextThumbnail: View {
                     .clipShape(RoundedRectangle(cornerRadius: 5))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color(nsColor: .separatorColor)))
                     .accessibilityHidden(true)
+            } else {
+                // Something on screen while there is no image, so `.task` runs and loads it (2b
+                // review F1): an empty `Group` is never shown and its task never starts.
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
             }
         }
         .task(id: contextID) {

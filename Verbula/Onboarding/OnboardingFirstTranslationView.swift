@@ -62,17 +62,10 @@ final class FirstTranslationModel {
         self.targets = WordTarget.all(in: first.sentence, language: pair.study)
     }
 
-    /// The highlighted word as a target of the sentence.
-    var highlighted: WordTarget? {
-        WordTarget.at(first.wordRange.location, in: targets)
-    }
-
-    /// Criterion 52: the highlighted word is saved with this sentence already. Read again after
-    /// every save (`Vocabulary.revision`).
+    /// Criteria 49, 52: some word of the sentence is saved with this sentence already. Read again
+    /// after every save (`Vocabulary.revision`).
     var contextSaved: Bool {
-        _ = vocabulary.revision
-        guard let highlighted else { return false }
-        return vocabulary.word(key: highlighted.key, studyLanguageID: studyLanguageID)?.hasContext(first.sentence) ?? false
+        vocabulary.hasSavedContext(first.sentence, targets: targets, studyLanguageID: studyLanguageID)
     }
 
     /// Criterion 47: the sentence to the native, by the system translator.

@@ -4,7 +4,7 @@
 **Issue:** #9
 **Settled mid-build:** none
 **Review:** sent at 98c168e
-**Fix pass:** pending
+**Fix pass:** done - J2 capture thumbnails load in the detail and the edit (placeholder so the task runs); O6 concludes and enables "Concluir" when any word of the sentence is saved with it (`Vocabulary.hasSavedContext`); J2 list starts 36 pt under the chips; the Debug seed explanation has *how*, *why*, *what* in italics
 **Break the plan:** round 1 - critical: 0, high: 2 - (H1) o "Salvar" da 2a no meio do streaming gravava a explicação parcial, e com a regra "`ExplanationJobs` só grava se `explanation == nil`" a explicação ficava cortada para sempre: `Vocabulary.save` passa a gravar `explanation` só com a geração concluída (senão `nil`), linha em shared code, criterion 24 com o exemplo, mecanismo no Must never "Editar perde dados"; (H2) o dicionário devolve o verbete inglês de cognatos ("hospital", "reporter", "idea") e o J2 mostraria a pronúncia inglesa para palavras em es/fr/pt: criterion 8 exige a mesma validação de idioma da definição da 2a (criterion 13 da 2a), exemplos e linha em External behavior, AD-071 atualizado
 
 ## Problem

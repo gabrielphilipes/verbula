@@ -137,6 +137,17 @@ public final class Vocabulary {
         return (try? fetchEntry(key: key, studyLanguageID: studyLanguageID)).flatMap { $0.map(SavedWord.init) }
     }
 
+    /// O6 (2b criteria 49, 52): some word of `sentence` (its `targets`) is saved with `sentence` as a
+    /// context, so "Salvar e concluir" from any word ends the onboarding and "Concluir" is enabled.
+    public func hasSavedContext(_ sentence: String, targets: [WordTarget], studyLanguageID: UUID) -> Bool {
+        _ = revision
+        let keys = savedKeys(studyLanguageID: studyLanguageID)
+        return targets.contains { target in
+            keys.contains(target.key)
+                && (word(key: target.key, studyLanguageID: studyLanguageID)?.hasContext(sentence) ?? false)
+        }
+    }
+
     /// Keys of every word saved in `studyLanguageID` (`SavedWordMarks`, criterion 28).
     public func savedKeys(studyLanguageID: UUID) -> Set<String> {
         _ = revision

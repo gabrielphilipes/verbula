@@ -236,9 +236,10 @@ struct VocabularyView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 8)
             // S2: the filter chips and the filter menu (`j2b-chips`), bound to `query` (2b criteria 15-17).
+            // No bottom padding: the inset list's own top inset gives the ~36 pt of `j2-b` from
+            // the chips to the first row's text.
             VocabularyFilterBar(filters: $query.filters, classes: classes)
                 .padding(.horizontal, 12)
-                .padding(.bottom, 10)
             if results.isEmpty {
                 // 2b criterion 11: no match empties the list and the detail, as the J4 search.
                 ContentUnavailableView.search(text: query.text)

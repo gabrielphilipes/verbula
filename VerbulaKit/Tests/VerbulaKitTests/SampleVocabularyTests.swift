@@ -52,6 +52,8 @@ struct SampleVocabularyTests {
         #expect(figureOut.translation == "descobrir, entender")
         #expect(figureOut.contextCount == 3)
         #expect(figureOut.sentences.first == "I couldn't figure it out from the error message alone.")
+        // j2-b draws "how", "why", "what" in italics (2b review): Markdown emphasis in the seed.
+        #expect(figureOut.explanation?.contains("Combina com *how*, *why*, *what*.") == true)
         let backlog = try #require(vocabulary.word(key: "backlog", studyLanguageID: language.id))
         #expect(backlog.definition == "An accumulation of uncompleted work or matters needing to be dealt with.")
         #expect(backlog.explanation?.hasPrefix("Usado no trabalho") == true)

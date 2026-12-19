@@ -159,7 +159,7 @@ public enum SampleVocabulary {
         Word(
             lemma: "figure out", partOfSpeech: .verb, translation: "descobrir, entender",
             definition: "to solve or understand something after thinking about it",
-            explanation: "Informal e muito comum no trabalho. Combina com how, why, what. Exemplo: “I'll figure out a way.”",
+            explanation: "Informal e muito comum no trabalho. Combina com *how*, *why*, *what*. Exemplo: “I'll figure out a way.”",
             contexts: [
                 Context(
                     sentence: "I couldn't figure it out from the error message alone.",
