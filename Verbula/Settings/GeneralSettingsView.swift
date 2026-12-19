@@ -1,5 +1,6 @@
 import Capture
 import SwiftUI
+import Translate
 
 /// What A1 shows and does: "Abrir ao iniciar a sessão" through `LoginItemRule` (criteria 47, 27,
 /// 28) and "Rever o onboarding" (criterion 48).
@@ -11,6 +12,8 @@ final class GeneralSettingsModel {
     @ObservationIgnored private let loginItems: LoginItemRule
     /// Opens the onboarding in the review mode (set by `AppShell`).
     @ObservationIgnored var onReviewOnboarding: () -> Void = {}
+    /// The active study language's tag (set by `AppShell`); read in the view so it follows a change.
+    @ObservationIgnored var activeStudyTag: () -> String? = { nil }
 
     init(loginItems: LoginItemRule) {
         self.loginItems = loginItems
@@ -29,6 +32,13 @@ final class GeneralSettingsModel {
 
     func reviewOnboarding() {
         onReviewOnboarding()
+    }
+
+    /// 2b criterion 53 (AD-052, Q14): "seis passos" when the active study language has O6.
+    var reviewOnboardingDescription: String {
+        FirstTranslation.isShown(studyTag: activeStudyTag())
+            ? String(localized: "Mostra de novo os seis passos da primeira abertura")
+            : String(localized: "Mostra de novo os cinco passos da primeira abertura")
     }
 }
 
@@ -92,10 +102,10 @@ struct GeneralSettingsView: View {
                 HStack(spacing: 12) {
                     SettingsRowLabel(
                         title: String(localized: "Rever o onboarding"),
-                        description: String(localized: "Mostra de novo os cinco passos da primeira abertura")
+                        description: model.reviewOnboardingDescription
                     )
                     Button(String(localized: "Abrir…")) { model.reviewOnboarding() }
-                        .accessibilityHint(String(localized: "Mostra de novo os cinco passos da primeira abertura"))
+                        .accessibilityHint(model.reviewOnboardingDescription)
                 }
                 .settingsRowPadding()
             }
