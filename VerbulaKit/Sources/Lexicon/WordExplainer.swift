@@ -51,7 +51,7 @@ public enum WordExplainer {
             let names = Names(pair)
             let session = LanguageModelSession(instructions: """
                 The study language is \(names.study). The native language is \(names.native). \
-                You explain a word of the study language to a learner whose native language is the \
+                You explain a word or expression of the study language to a learner whose native language is the \
                 native language. Write the explanation in the native language. Write the examples and \
                 the word combinations you quote in the study language. Be accurate; warn about a false \
                 cognate only when the word looks like a native word with a different meaning.

@@ -105,10 +105,12 @@ final class WordCardModel {
     private func startDictionaryAndModel() {
         let pair = lookup.pair
         let title = card.title
+        let target = lookup.target
         if saved == nil {
+            // Criteria 13, 31: a phrasal or an expression reads its first verb's "PHRASAL VERBS".
             tasks.append(Task { [weak self] in
                 let definition = await Task.detached(priority: .userInitiated) {
-                    DictionaryLookup.definition(of: title, language: pair.study)
+                    DictionaryLookup.definition(of: target, language: pair.study)
                 }.value
                 guard !Task.isCancelled else { return }
                 self?.card.definition = definition

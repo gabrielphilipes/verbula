@@ -10,13 +10,49 @@ public enum DictionaryLookup {
     /// The cleaned first sense of `term` in `language`, or `nil` (no entry, an entry for another
     /// word, or an entry in another language): the section disappears without a message (F4.7).
     public static func definition(of term: String, language: Locale.Language) -> String? {
-        let length = (term as NSString).length
-        guard length > 0,
-              let raw = DCSCopyTextDefinition(nil, term as CFString, CFRange(location: 0, length: length))?
-                .takeRetainedValue() as String?,
-              isWritten(raw, in: language)
-        else { return nil }
+        guard let raw = systemEntry(of: term), isWritten(raw, in: language) else { return nil }
         return firstSense(of: raw, term: term)
+    }
+
+    /// The card's "DICIONÁRIO" for `target` (criteria 13, 31): a word's own entry; a phrasal's or an
+    /// expression's entry in the "PHRASAL VERBS" section of its first verb (`dictionaryVerb`), whose
+    /// entry must be written in `language` too. `nil` hides the section. `entry` reads the system
+    /// dictionary; tests pass fixed entries.
+    public static func definition(
+        of target: WordTarget,
+        language: Locale.Language,
+        entry: (String) -> String? = systemEntry(of:)
+    ) -> String? {
+        switch target.kind {
+        case .word:
+            guard let raw = entry(target.title), isWritten(raw, in: language) else { return nil }
+            return firstSense(of: raw, term: target.title)
+        case .phrasal, .expression:
+            guard let verb = target.dictionaryVerb, let raw = entry(verb) else { return nil }
+            return phrasalSense(of: target.title, verb: verb, in: raw, language: language)
+        }
+    }
+
+    /// Criterion 31: the first sense of `expression` ("give up") in the "PHRASAL VERBS" section of
+    /// `raw`, the entry of `verb` ("give"), cleaned as a word's (criterion 13); `nil` when the entry
+    /// is in another language or its section does not have the expression.
+    public static func phrasalSense(of expression: String, verb: String, in raw: String, language: Locale.Language) -> String? {
+        guard isWritten(raw, in: language) else { return nil }
+        let text = raw.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        guard let body = PhrasalDictionary.entry(for: expression, verb: verb, in: text) else { return nil }
+        // Before the sense: the pronunciation ("| ˈlo͝ok into͞o |") and the first sense number.
+        let sense = body
+            .replacingOccurrences(of: #"^\s*\|[^|]*\|"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"^\s*1(?:\.1)?(?=\s)"#, with: "", options: .regularExpression)
+        return trimmed(sense)
+    }
+
+    /// The raw entry `DCSCopyTextDefinition` returns for `term`, if any.
+    public static func systemEntry(of term: String) -> String? {
+        let length = (term as NSString).length
+        guard length > 0 else { return nil }
+        return DCSCopyTextDefinition(nil, term as CFString, CFRange(location: 0, length: length))?
+            .takeRetainedValue() as String?
     }
 
     /// Whether `NLLanguageRecognizer` reads the dictionary text as `language` (criterion 13).
@@ -51,7 +87,13 @@ public enum DictionaryLookup {
         let header = String(beforeExample).replacingOccurrences(of: #"\|[^|]*\|"#, with: "", options: .regularExpression)
         rest = header + rest.dropFirst(beforeExample.count)
         guard let start = senseStart(in: header) else { return nil }
-        var sense = String(rest[rest.index(rest.startIndex, offsetBy: start)...])
+        return trimmed(String(rest[rest.index(rest.startIndex, offsetBy: start)...]))
+    }
+
+    /// A sense from its start: without the labels before it, the example and what follows it, and
+    /// the `[…]`, `<…>` and `|` marks (criterion 13).
+    private static func trimmed(_ start: String) -> String? {
+        var sense = start
         // Labels before the sense: "(relies, relying)", "[no object]", "int.", "t. d.", "m.q.".
         sense = sense.replacingOccurrences(
             of: #"^(?:\s|\([^)]*\)|\[[^\]]*\]|[\p{L}.]{1,4}\.(?=\s))+"#, with: "", options: .regularExpression
