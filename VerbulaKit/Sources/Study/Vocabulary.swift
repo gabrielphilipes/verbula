@@ -83,7 +83,10 @@ public enum VocabularyError: Error, Equatable {
 
 /// The vocabulary (F5.1–F5.3, Shape 5): finds a saved word by its key and saves words with their
 /// contexts. Must never "Perder vocabulário": it always fetches before inserting (`#Unique` would
-/// upsert over the saved word), saves before reporting success and never deletes.
+/// upsert over the saved word) and saves before reporting success. It deletes only on the author's
+/// confirmed request, through three paths: `deleteWord(id:)` and `deleteStudyLanguage(id:)` (each
+/// behind its confirmation alert) and `apply(_:)`, which removes only the contexts the edit marked
+/// (2b "Apagar sem confirmar").
 @MainActor @Observable
 public final class Vocabulary {
     /// Bumped after every successful save; views that read `savedKeys` refresh with it.
