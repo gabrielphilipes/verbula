@@ -3,7 +3,7 @@
 **Approved**: 2026-12-18 - user: "Aprovado, pode abrir a issue da fase 2a"
 **Issue:** #8
 **Settled mid-build:** user: "Aprovado, pode abrir a issue da fase 2b e commitar" (plano da 2b, break round H1) - criterion 8: a explicação só é gravada no "Salvar" com a geração concluída, senão `nil` (AD-067)
-**Review:** pending
+**Review:** sent at badfcdb
 **Fix pass:** pending
 **Break the plan:** round 1 - critical: 1 - (C1) a mesma classe `StudyLanguage` com `words` nas duas versões deixa V2 e V3 com o mesmo checksum e o app fecha com `NSException` ao abrir o store da 1c: door 1 congela `SchemaV2.StudyLanguage` e define `SchemaV3.StudyLanguage`, row em External behavior, criterion 19 grava o store com os tipos congelados; (H1) limite do Foundation Models em segundo plano: sonda de 25 pedidos num app accessory com painel não ativador, sem limite, row em External behavior, uma sessão por pedido (criteria 12, 14) e regenerar explicação ausente (Q18, criterion 20); (H2) "Salvar" confirmava sem gravar: Q17, criteria 43, 44 e mecanismo no Must never
 
