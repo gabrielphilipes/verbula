@@ -104,7 +104,6 @@ final class WordCardModel {
     /// generated and the line and the section never appear (criterion 15).
     private func startDictionaryAndModel() {
         let pair = lookup.pair
-        let title = card.title
         let target = lookup.target
         if saved == nil {
             // Criteria 13, 31: a phrasal or an expression reads its first verb's "PHRASAL VERBS".
@@ -136,12 +135,12 @@ final class WordCardModel {
             if let running = jobs.job(key: saved.key, studyLanguageID: saved.studyLanguageID) {
                 explanationJob = running
             } else {
-                let job = ExplanationJob(stream: WordExplainer.explanation(word: title, sentence: sentence, pair: pair))
+                let job = ExplanationJob(stream: WordExplainer.explanation(of: target, sentence: sentence, pair: pair))
                 jobs.keep(job, key: saved.key, studyLanguageID: saved.studyLanguageID)
                 explanationJob = job
             }
         } else {
-            explanationJob = ExplanationJob(stream: WordExplainer.explanation(word: title, sentence: sentence, pair: pair))
+            explanationJob = ExplanationJob(stream: WordExplainer.explanation(of: target, sentence: sentence, pair: pair))
         }
     }
 

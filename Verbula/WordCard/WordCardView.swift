@@ -206,7 +206,7 @@ struct WordCardView: View {
             }
             .padding(.vertical, Self.buttonPadding)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(PrimaryButtonStyle())
         .disabled(!model.canSave)
     }
 
@@ -223,6 +223,30 @@ struct WordCardView: View {
         }
         .buttonStyle(SavedButtonStyle())
         .disabled(!model.canSave)
+    }
+}
+
+/// `.btn.primary` of the canvas: white label on the accent colour, 24 pt tall. Drawn by hand so it
+/// stays blue in the popover of the non-activating panel, where `.borderedProminent` turns white
+/// while the window is not key (review N2).
+private struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .frame(height: 24)
+            .background(Color(nsColor: .controlAccentColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.15))
+                }
+            }
+            .shadow(color: .black.opacity(0.3), radius: 0.5, y: 0.5)
+            .opacity(isEnabled ? 1 : 0.45)
+            .contentShape(Rectangle())
     }
 }
 
@@ -311,7 +335,10 @@ private struct ExplanationBody: View {
                         .foregroundStyle(.primary)
                 case .example(let text):
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        // `<li>` of the canvas: a black disc, larger than the text's "•".
                         Text("•")
+                            .font(.system(size: 17))
+                            .foregroundStyle(.primary)
                             .accessibilityHidden(true)
                         line(Text(text).italic().foregroundStyle(.secondary), caret: last)
                     }

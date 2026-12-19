@@ -130,7 +130,18 @@ public struct VisionTextEngine: TextRecognitionEngine {
             var words: [OCRWord] = []
             string.enumerateSubstrings(in: string.startIndex..<string.endIndex, options: .byWords) { word, range, _, _ in
                 guard let word else { return }
-                words.append(OCRWord(text: word, box: candidate.boundingBox(for: range)?.boundingBox.cgRect))
+                var box = candidate.boundingBox(for: range)?.boundingBox.cgRect
+                // Vision boxes the whole token ("path,"): keep only the word's part of it.
+                let token = OCRWordBox.token(around: range, in: string)
+                if let wordBox = box, token != range,
+                   let tokenBox = candidate.boundingBox(for: token)?.boundingBox.cgRect,
+                   wordBox.width >= tokenBox.width * 0.98 {
+                    let tokenText = String(string[token])
+                    let start = tokenText.index(tokenText.startIndex, offsetBy: string.distance(from: token.lowerBound, to: range.lowerBound))
+                    let end = tokenText.index(start, offsetBy: string.distance(from: range.lowerBound, to: range.upperBound))
+                    box = OCRWordBox.narrowed(tokenBox, token: tokenText, wordRange: start..<end)
+                }
+                words.append(OCRWord(text: word, box: box))
             }
             return OCRLine(text: string, box: observation.boundingBox.cgRect, words: words)
         }

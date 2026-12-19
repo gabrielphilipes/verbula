@@ -170,6 +170,29 @@ struct CaptureAndHistorySaveTests {
         #expect(fromJ4.createdAt == recordDate)
     }
 
+    // Review N8: a failed save from P4 leaves no image behind; the next save of another word
+    // stores only its own context, without the failed one's capture.
+    @Test func failedSaveFromP4LeavesNoImage() throws {
+        var fail = true
+        let vocabulary = Vocabulary(container: container, isPersistent: true, save: { context in
+            if fail { throw CocoaError(.fileWriteOutOfSpace) }
+            try context.save()
+        })
+        let image = try #require(testImage(width: 900, height: 300))
+        #expect(throws: CocoaError.self) {
+            try vocabulary.save(VocabularySave(
+                lookup: try lookup("caveats", in: "But caveats apply.", source: RecordSource(origin: .capture), image: image),
+                translation: "ressalva", sentenceTranslation: "x"
+            ))
+        }
+        fail = false
+        try vocabulary.save(VocabularySave(lookup: try lookup("backlog", in: "The backlog grew.", source: .typed), translation: "a", sentenceTranslation: "y"))
+        let fresh = ModelContext(container)
+        let saved = try fresh.fetch(FetchDescriptor<Occurrence>())
+        #expect(saved.map(\.form) == ["backlog"])
+        #expect(saved.allSatisfy { $0.imageData == nil })
+    }
+
     // Criterion 35: opening cards on a capture without saving writes nothing.
     @Test func openingWithoutSavingLeavesNothingOfTheCapture() throws {
         let vocabulary = vocabulary()

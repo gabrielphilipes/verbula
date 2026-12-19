@@ -157,6 +157,71 @@ struct VocabularyTests {
         #expect(try counts() == (1, 1))
     }
 
+    // Review F2: a failed save undoes only what it inserted. The shared main context keeps the
+    // changes StudyLanguages left there after its own failed save (a new language, an archive mark),
+    // and the next save in that new language works.
+    @Test func failedSaveKeepsTheContextsOtherPendingChanges() throws {
+        let context = container.mainContext
+        let french = StudyLanguage(nativeLanguage: "pt-BR", studyLanguage: "fr", createdAt: .now)
+        context.insert(french)
+        english.archivedAt = .now
+        var fail = true
+        let vocabulary = vocabulary(save: { context in
+            if fail { fail = false; throw CocoaError(.fileWriteOutOfSpace) }
+            try context.save()
+        })
+        let request = VocabularySave(
+            lookup: try lookup("backlog", in: "The backlog grew.", language: french.id),
+            translation: "acúmulo", sentenceTranslation: "x"
+        )
+        #expect(throws: CocoaError.self) { try vocabulary.save(request) }
+        #expect(try counts() == (0, 0))
+        let languages = try context.fetch(FetchDescriptor<StudyLanguage>())
+        #expect(Set(languages.map(\.studyLanguage)) == ["en", "es", "fr"])
+        #expect(english.archivedAt != nil)
+        #expect(french.words.isEmpty)
+
+        #expect(try vocabulary.save(request).contextCount == 1)
+        #expect(try counts() == (1, 1))
+        // The kept changes reach the disk with that save, as StudyLanguages expects.
+        let fresh = ModelContext(container)
+        #expect(try fresh.fetchCount(FetchDescriptor<StudyLanguage>()) == 3)
+        #expect(try fresh.fetch(FetchDescriptor<StudyLanguage>()).first { $0.studyLanguage == "en" }?.archivedAt != nil)
+    }
+
+    // Review F2: a failed save of another context of a saved word removes only that context.
+    @Test func failedNewContextKeepsTheSavedWord() throws {
+        var fail = false
+        let vocabulary = vocabulary(save: { context in
+            if fail { throw CocoaError(.fileWriteUnknown) }
+            try context.save()
+        })
+        try vocabulary.save(VocabularySave(lookup: try lookup("backlog", in: "The backlog grew."), translation: "acúmulo", sentenceTranslation: "x"))
+        fail = true
+        #expect(throws: CocoaError.self) {
+            try vocabulary.save(VocabularySave(lookup: try lookup("backlogs", in: "Two backlogs piled up."), translation: "a", sentenceTranslation: "y"))
+        }
+        #expect(try counts() == (1, 1))
+        #expect(vocabulary.word(key: "backlog", studyLanguageID: english.id)?.sentences == ["The backlog grew."])
+    }
+
+    // Review F2: a failed explanation write restores only that field.
+    @Test func failedExplanationKeepsOtherPendingChanges() throws {
+        var fail = false
+        let vocabulary = vocabulary(save: { context in
+            if fail { throw CocoaError(.fileWriteUnknown) }
+            try context.save()
+        })
+        try vocabulary.save(VocabularySave(lookup: try lookup("backlog", in: "The backlog grew."), translation: "acúmulo", sentenceTranslation: "x"))
+        spanish.archivedAt = .now
+        fail = true
+        #expect(throws: CocoaError.self) { try vocabulary.saveExplanation("Texto.", key: "backlog", studyLanguageID: english.id) }
+        #expect(vocabulary.word(key: "backlog", studyLanguageID: english.id)?.explanation == nil)
+        #expect(spanish.archivedAt != nil)
+        fail = false
+        #expect(try vocabulary.saveExplanation("Texto.", key: "backlog", studyLanguageID: english.id))
+    }
+
     @Test func inMemoryStoreNeverSaves() throws {
         let vocabulary = Vocabulary(container: container)
         #expect(!vocabulary.isPersistent)
