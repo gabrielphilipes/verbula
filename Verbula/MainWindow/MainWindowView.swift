@@ -8,12 +8,21 @@ import Translate
 struct MainWindowView: View {
     let store: HistoryStore
     let storeFolder: URL
-    let pair: LanguagePair
+    /// The active pair comes from here (AD-056); the window opens only once there is one.
+    let languages: StudyLanguages
+    /// "Gerenciar idiomas…" of the language menu (criterion 45).
+    let manageLanguages: () -> Void
     let emptyActions: HistoryEmptyActions
 
     var body: some View {
+        if let pair = languages.activePair {
+            content(pair: pair)
+        }
+    }
+
+    private func content(pair: LanguagePair) -> some View {
         NavigationSplitView {
-            MainSidebar(pair: pair)
+            MainSidebar(pair: pair, languages: languages, manageLanguages: manageLanguages)
                 // The canvas title bar has only the traffic lights.
                 .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
@@ -30,6 +39,8 @@ private struct MainSidebar: View {
     enum Section: Hashable { case review, vocabulary, writing, history, statistics }
 
     let pair: LanguagePair
+    let languages: StudyLanguages
+    let manageLanguages: () -> Void
 
     var body: some View {
         List(selection: .constant(Section.history)) {
@@ -59,8 +70,30 @@ private struct MainSidebar: View {
             .disabled(true)
     }
 
-    /// "EN · Inglês · do português" with no list to choose from (AD-010).
+    /// "EN · Inglês · do português". A click opens the same items as the P0 submenu: the study
+    /// languages with ✓ on the active one, a separator and "Gerenciar idiomas…" (criteria 31, 32, 45).
     private var languageBlock: some View {
+        Menu {
+            if let study = StudyMenu(languages) {
+                ForEach(study.languages) { language in
+                    Toggle(language.name, isOn: Binding(
+                        get: { language.id == study.activeID },
+                        set: { _ in languages.activate(language.id) }
+                    ))
+                }
+            }
+            Divider()
+            Button(String(localized: "Gerenciar idiomas…"), action: manageLanguages)
+        } label: {
+            languageBlockLabel
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .accessibilityLabel(String(localized: "Idioma de estudo: \(LanguageNames.capitalized(pair.study)), do \(LanguageNames.lowercased(pair.native))"))
+    }
+
+    private var languageBlockLabel: some View {
         let code = (pair.study.languageCode?.identifier ?? pair.study.minimalIdentifier).uppercased()
         return HStack(spacing: 10) {
             Text(verbatim: code)
@@ -83,8 +116,8 @@ private struct MainSidebar: View {
         .padding(8)
         .background(.background, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+        .contentShape(RoundedRectangle(cornerRadius: 8))
         .padding(.bottom, 6)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Idioma de estudo: \(LanguageNames.capitalized(pair.study)), do \(LanguageNames.lowercased(pair.native))"))
     }
 }

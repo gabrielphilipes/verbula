@@ -17,7 +17,16 @@ final class Triggers {
     private let selection: SelectionReader
     private let capture: CaptureFlow
     private let recognizer = TextRecognizer()
-    private let pair: LanguagePair = .phase1a
+    /// The active pair (AD-056); `nil` until the onboarding chooses one. Set by `updateCapture(for:)`.
+    private var pair: LanguagePair?
+    /// Asked first by every global shortcut and by Services, with the shortcut (`nil` for Services).
+    /// Returns `true` when the gesture was taken (criterion 22: while the first-run onboarding is
+    /// open it only brings the onboarding forward; S2 adds the O4 rule). P0 items are not asked: the
+    /// first-run P0 has no such items.
+    var intercept: ((ShortcutAction?) -> Bool)?
+    /// Whether the ⌃⌥C handler was registered (once, at the first pair the OCR reads); later pairs
+    /// enable or disable it (1c criterion 35).
+    private var captureHandlerRegistered = false
     /// Whether the OCR reads a language of the pair; P0 and J4 hide "Capturar da tela" without it.
     let captureAvailability = CaptureAvailability()
     /// The last app active before Verbula, for the J4-empty "Traduzir a seleção" (Q21).
@@ -44,29 +53,52 @@ final class Triggers {
     /// Criterion 1: the three global shortcuts through `KeyboardShortcuts` (door 1).
     func registerShortcuts() {
         KeyboardShortcuts.onKeyDown(for: .openPanel) { [weak self] in
-            MainActor.assumeIsolated { self?.openPanel() }
+            MainActor.assumeIsolated {
+                guard let self, self.intercept?(.openPanel) != true else { return }
+                self.openPanel()
+            }
         }
         KeyboardShortcuts.onKeyDown(for: .translateSelection) { [weak self] in
-            MainActor.assumeIsolated { self?.translateSelection() }
+            MainActor.assumeIsolated {
+                guard let self, self.intercept?(.translateSelection) != true else { return }
+                self.translateSelection()
+            }
         }
-        // ⌃⌥C only once the OCR is known to read the pair (criterion 27, F3.5): see `prepareCapture()`.
+        // ⌃⌥C only once the OCR is known to read the pair (criterion 27, F3.5): see `updateCapture(for:)`.
     }
 
-    /// App start (criteria 21, 24): deletes leftover capture files and warms the OCR up, both in the
-    /// background, then registers ⌃⌥C if the OCR reads a language of the pair (criterion 27). Never
-    /// delays the launch or the first ⌃⌥T.
+    /// App start (criteria 21, 24): deletes leftover capture files in the background. Never delays
+    /// the launch or the first ⌃⌥T.
     func prepareCapture() {
         let capture = capture
         Task.detached(priority: .utility) { capture.sweep() }
+    }
+
+    /// The active pair is known or changed: decides in the background whether the OCR reads a
+    /// language of the pair (criterion 27), registers ⌃⌥C the first time it does and warms the OCR
+    /// up. 1c criterion 35: a pair the OCR does not read hides "Capturar da tela" (P0, J4) and
+    /// unregisters ⌃⌥C, so the combination reaches the app in front; a pair it reads brings both back.
+    func updateCapture(for pair: LanguagePair) {
+        guard pair != self.pair else { return }
+        self.pair = pair
         let recognizer = recognizer
-        let pair = pair
         Task { [weak self] in
             let supported = await Task.detached(priority: .utility) { recognizer.supportsCapture(for: pair) }.value
-            guard let self else { return }
+            guard let self, self.pair == pair else { return }
             self.captureAvailability.set(supported)
-            guard supported else { return }
-            KeyboardShortcuts.onKeyDown(for: .captureScreen) { [weak self] in
-                MainActor.assumeIsolated { self?.captureScreen() }
+            guard supported else {
+                KeyboardShortcuts.disable(.captureScreen)
+                return
+            }
+            KeyboardShortcuts.enable(.captureScreen)
+            if !self.captureHandlerRegistered {
+                self.captureHandlerRegistered = true
+                KeyboardShortcuts.onKeyDown(for: .captureScreen) { [weak self] in
+                    MainActor.assumeIsolated {
+                        guard let self, self.intercept?(.captureScreen) != true else { return }
+                        self.captureScreen()
+                    }
+                }
             }
             recognizer.warmUp(pair: pair)
         }
@@ -75,7 +107,10 @@ final class Triggers {
     /// Services › "Traduzir com Verbula" (door 2, criteria 12-14): the provider of the `NSServices`
     /// entry in `Config/Info.plist`, and the activations that tell which app the text came from.
     func registerServices() {
-        let provider = ServicesProvider { [weak self] text in self?.translateFromService(text) }
+        let provider = ServicesProvider { [weak self] text in
+            guard let self, self.intercept?(nil) != true else { return }
+            self.translateFromService(text)
+        }
         servicesProvider = provider
         NSApp.servicesProvider = provider
         NSUpdateDynamicServices()

@@ -45,7 +45,7 @@ struct HistoryRecordingTests {
     private func entry(_ text: String, _ direction: TranslationDirection) -> HistoryEntry {
         HistoryEntry(
             sourceText: text, translatedText: "x",
-            sourceLanguage: direction.source.bcp47Tag, targetLanguage: direction.target.bcp47Tag,
+            sourceLanguage: LanguageTag.canonical(direction.source), targetLanguage: LanguageTag.canonical(direction.target),
             origin: .typed, createdAt: .now
         )
     }

@@ -16,8 +16,8 @@ public enum HistoryRule {
         guard let candidate, !normalized(candidate.sourceText).isEmpty else { return false }
         guard let last else { return true }
         let sameText = normalized(last.sourceText) == normalized(candidate.sourceText)
-        let sameDirection = last.sourceLanguage == candidate.direction.source.bcp47Tag
-            && last.targetLanguage == candidate.direction.target.bcp47Tag
+        let sameDirection = LanguageTag.canonical(last.sourceLanguage) == LanguageTag.canonical(candidate.direction.source)
+            && LanguageTag.canonical(last.targetLanguage) == LanguageTag.canonical(candidate.direction.target)
         return !(sameText && sameDirection)
     }
 

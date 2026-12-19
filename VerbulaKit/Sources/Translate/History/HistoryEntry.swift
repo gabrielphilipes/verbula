@@ -29,9 +29,9 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
     public let id: UUID
     public let sourceText: String
     public let translatedText: String
-    /// BCP-47.
+    /// Canonical tag (`LanguageTag`) since 1c; BCP-47 (`en`, `pt-BR`) before.
     public let sourceLanguage: String
-    /// BCP-47.
+    /// Canonical tag (`LanguageTag`) since 1c; BCP-47 (`en`, `pt-BR`) before.
     public let targetLanguage: String
     /// Raw origin as stored; see `origin`.
     public let originRawValue: String
@@ -77,14 +77,5 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
             source: Locale.Language(identifier: sourceLanguage),
             target: Locale.Language(identifier: targetLanguage)
         )
-    }
-}
-
-extension Locale.Language {
-    /// BCP-47 tag kept in the store: language code plus region when present ("pt-BR", "en").
-    public var bcp47Tag: String {
-        let code = languageCode?.identifier ?? minimalIdentifier
-        guard let region = region?.identifier else { return code }
-        return "\(code)-\(region)"
     }
 }

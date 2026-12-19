@@ -4,7 +4,7 @@ import Foundation
 /// Language names in the app's interface language ("inglês", "Inglês", "INGLÊS").
 enum LanguageNames {
     /// The localization the app is running in (only pt-BR in phase 1a).
-    private static let interfaceLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pt-BR")
+    static let interfaceLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pt-BR")
 
     /// Lowercase, as in "detectado: inglês".
     static func lowercased(_ language: Locale.Language) -> String {
@@ -21,6 +21,11 @@ enum LanguageNames {
     /// Column header, as in "INGLÊS".
     static func uppercased(_ language: Locale.Language) -> String {
         name(language).uppercased(with: interfaceLocale)
+    }
+
+    /// The catalog name of a stored (canonical) tag: "Inglês", "Português (Brasil)" (AD-054).
+    static func name(tag: String) -> String {
+        LanguageCatalog.name(of: tag, locale: interfaceLocale)
     }
 
     /// "Inglês → Português".

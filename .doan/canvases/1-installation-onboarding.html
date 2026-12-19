@@ -79,6 +79,7 @@
 /* O2 */
 .o2a-form { display: flex; flex-direction: column; gap: 12px; padding: 18px 22px; border-radius: 10px; background: var(--bg-content); width: 340px; }
 .o2a-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.o2a-row .popup { width: 160px; box-sizing: border-box; justify-content: space-between; } /* native NSPopUpButton: as wide as the longest item (AD-093) */
 .o2a-pair { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--green); padding-top: 8px; border-top: 1px solid var(--separator-soft); }
 .o2a-pair svg { color: var(--label-3); }
 .form-foot.center { margin-top: 14px; max-width: 400px; }
@@ -151,7 +152,7 @@
     <h1>Instalação e onboarding</h1>
     <p>Telas I1–I2 e O1–O6 do PRD, com a proposta aprovada de cada uma, para macOS em SwiftUI e no visual padrão do sistema (a cor da marca aparece só no ícone).</p>
     <p><b>Proposta A · Assistente centralizado (aprovada):</b> janela fixa e pontos de progresso, como o Assistente de Configuração.</p>
-    <p><span class="badge-approved">Aprovadas — nada disto está no código</span>Textos novos e números são ilustrativos; os atalhos são os padrões (AD-005, AD-014).</p>
+    <p><span class="badge-approved">Aprovadas · O1–O5 no código (fase 1c); I1, I2 e O6 ainda não</span>Textos novos e números são ilustrativos; os atalhos são os padrões (AD-005, AD-014).</p>
   </header>
   <section class="group" data-doan-frame="i1" data-doan-title="I1 · Janela do DMG">
   <div class="group-head"><h2>I1 · Janela do DMG</h2><p>Janela do Finder ao abrir o DMG baixado do GitHub Releases. Ícone do Verbula, seta e atalho para Aplicativos. Fase 4.</p></div>
@@ -182,7 +183,7 @@
 </section><section class="group" data-doan-frame="o1" data-doan-title="O1 · Boas-vindas">
   <div class="group-head"><h2>O1 · Boas-vindas</h2><p>Nome, ícone e o ciclo do app em três linhas (traduza, guarde, revise) e uma linha de privacidade. Fase 1.</p></div>
   <div class="pair"><div class="option">
-  <div class="stage plain" data-doan-frame="o1-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o1a-win">
+  <div class="stage plain" data-doan-frame="o1-a" data-doan-implements="Verbula/Onboarding/OnboardingWelcomeView.swift" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o1a-win">
   <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
   
   <div class="ob-a-body"><div class="app-icon l">v</div>
@@ -196,16 +197,16 @@
   <p class="privacy"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg> Tudo roda no seu Mac, sem conta.</p></div>
   <div class="ob-a-foot">
     <span class="btn disabled" data-doan-id="o1a-back">Voltar</span>
-    <div class="dots" data-doan-id="o1a-dots" aria-label="Passo 1 de 6"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="dots" data-doan-id="o1a-dots" aria-label="Passo 1 de 5"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
     <div class="ob-a-right"><span class="btn primary " data-doan-id="o1a-next">Continuar</span></div>
   </div>
 </div></div>
-  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Janela fixa de 620×460</b> com conteúdo centralizado e pontos de progresso no rodapé, como o Assistente de Configuração do macOS. Voltar fica desabilitado no primeiro passo.</p>
+  <p class="note"><span class="badge-approved">Aprovada · no código (fase 1c)</span><b>Janela fixa de 620×460</b> com conteúdo centralizado e pontos de progresso no rodapé, como o Assistente de Configuração do macOS. Voltar fica desabilitado no primeiro passo.</p>
 </div></div>
 </section><section class="group" data-doan-frame="o2" data-doan-title="O2 · Idiomas">
   <div class="group-head"><h2>O2 · Idiomas</h2><p>Idioma nativo (padrão: o do sistema) e idioma de estudo. O seletor lista só os pares suportados (F1.1). Único passo obrigatório. Fase 1.</p></div>
   <div class="pair"><div class="option">
-  <div class="stage plain" data-doan-frame="o2-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o2a-win">
+  <div class="stage plain" data-doan-frame="o2-a" data-doan-implements="Verbula/Onboarding/OnboardingLanguagesView.swift" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o2a-win">
   <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
   
   <div class="ob-a-body"><span class="ob-glyph"><svg viewBox="0 0 20 20" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.2 2.2 12.8 0 15M10 2.5c-2.2 2.2-2.2 12.8 0 15"/></svg></span>
@@ -219,16 +220,16 @@
   <p class="form-foot center">O idioma nativo começa com o idioma do sistema. A lista de estudo mostra só os pares que a tradução do macOS suporta.</p></div>
   <div class="ob-a-foot">
     <span class="btn " data-doan-id="o2a-back">Voltar</span>
-    <div class="dots" data-doan-id="o2a-dots" aria-label="Passo 2 de 6"><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="dots" data-doan-id="o2a-dots" aria-label="Passo 2 de 5"><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
     <div class="ob-a-right"><span class="btn primary " data-doan-id="o2a-next">Continuar</span></div>
   </div>
 </div></div>
-  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Dois menus pop-up</b> e uma linha que confirma o par escolhido. Sem Pular, porque o passo é obrigatório. Não desenhado: Continuar desabilitado enquanto falta o idioma de estudo.</p>
+  <p class="note"><span class="badge-approved">Aprovada · no código (fase 1c)</span><b>Dois menus pop-up</b> e uma linha que confirma o par escolhido. Sem Pular, porque o passo é obrigatório. Não desenhado: Continuar desabilitado enquanto falta o idioma de estudo.</p>
 </div></div>
 </section><section class="group" data-doan-frame="o3" data-doan-title="O3 · Recursos do par">
   <div class="group-head"><h2>O3 · Recursos do par</h2><p>O que funciona no par escolhido: tradução, OCR, lematização, explicações com IA e voz, cada um disponível, precisa baixar ou indisponível (F1.2). Baixar abre o fluxo do sistema (F1.3); Baixar depois também vale. Fase 1.</p></div>
   <div class="pair"><div class="option">
-  <div class="stage plain" data-doan-frame="o3-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o3a-win">
+  <div class="stage plain" data-doan-frame="o3-a" data-doan-implements="Verbula/Onboarding/OnboardingFeaturesView.swift" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o3a-win">
   <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
   
   <div class="ob-a-body"><h1 class="ob-h" style="margin-top:4px">O que funciona em Português → Inglês</h1>
@@ -237,16 +238,16 @@
   <p class="form-foot center" data-doan-id="o3a-ai">Este Mac não tem Apple Intelligence: as explicações geradas e o modo Escrever ficam de fora. Tradução, captura, dicionário e revisão funcionam.</p></div>
   <div class="ob-a-foot">
     <span class="btn " data-doan-id="o3a-back">Voltar</span>
-    <div class="dots" data-doan-id="o3a-dots" aria-label="Passo 3 de 6"><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="dots" data-doan-id="o3a-dots" aria-label="Passo 3 de 5"><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i></div>
     <div class="ob-a-right"><span class="btn plain" data-doan-id="o3a-skip">Pular</span><span class="btn primary " data-doan-id="o3a-next">Continuar</span></div>
   </div>
 </div></div>
-  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Uma lista com o estado de cada recurso</b> e o download como ação principal do passo. Os estados mostrados são ilustrativos. Não desenhado: download em andamento (é o fluxo do sistema).</p>
+  <p class="note"><span class="badge-approved">Aprovada · no código (fase 1c)</span><b>Uma lista com o estado de cada recurso</b> e o download como ação principal do passo. Os estados mostrados são ilustrativos. Não desenhado: download em andamento (é o fluxo do sistema).</p>
 </div></div>
 </section><section class="group" data-doan-frame="o4" data-doan-title="O4 · Atalhos">
   <div class="group-head"><h2>O4 · Atalhos</h2><p>Três atalhos globais com valores padrão editáveis: abrir o painel, traduzir a seleção e capturar da tela. Cada um com um campo “experimente agora” que confirma quando funciona. Fase 1.</p></div>
   <div class="pair"><div class="option">
-  <div class="stage plain" data-doan-frame="o4-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o4a-win">
+  <div class="stage plain" data-doan-frame="o4-a" data-doan-implements="Verbula/Onboarding/OnboardingShortcutsView.swift" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o4a-win">
   <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
   
   <div class="ob-a-body"><span class="ob-glyph"><svg viewBox="0 0 20 20" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M8.5 8h1M11.5 8h1M14 8h.5M6 12h8"/></svg></span>
@@ -260,16 +261,16 @@
   <div class="tryit" data-doan-id="o4a-try"><span class="muted">Experimente agora: pressione um atalho</span><span class="ok-line"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.2l2.2 2.2 4.2-4.4"/></svg> ⌃⌥ T funcionou: o painel abriu</span></div></div>
   <div class="ob-a-foot">
     <span class="btn " data-doan-id="o4a-back">Voltar</span>
-    <div class="dots" data-doan-id="o4a-dots" aria-label="Passo 4 de 6"><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i></div>
+    <div class="dots" data-doan-id="o4a-dots" aria-label="Passo 4 de 5"><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i></div>
     <div class="ob-a-right"><span class="btn plain" data-doan-id="o4a-skip">Pular</span><span class="btn primary " data-doan-id="o4a-next">Continuar</span></div>
   </div>
 </div></div>
-  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Lista de atalhos e uma única área de teste</b> que reconhece qualquer um dos três. <b>Atalhos padrão</b> (AD-005, AD-014): abrir o painel ⌃⌥T, traduzir a seleção ⌃⌥S, capturar da tela ⌃⌥C. Não desenhado: conflito, que usa o alerta do pacote <code>KeyboardShortcuts</code>, como no A3 (AD-017).</p>
+  <p class="note"><span class="badge-approved">Aprovada · no código (fase 1c)</span><b>Lista de atalhos e uma única área de teste</b> que reconhece qualquer um dos três. <b>Atalhos padrão</b> (AD-005, AD-014): abrir o painel ⌃⌥T, traduzir a seleção ⌃⌥S, capturar da tela ⌃⌥C. Não desenhado: conflito, que usa o alerta do pacote <code>KeyboardShortcuts</code>, como no A3 (AD-017). <b>Experimente agora</b> (AD-051): ⌃⌥T abre o P1 de verdade; ⌃⌥S e ⌃⌥C só confirmam, sem ler a tela nem pedir permissão, com os textos “⌃⌥ S funcionou: traduz o texto selecionado” e “⌃⌥ C funcionou: captura uma área da tela”. Esses dois textos não estão desenhados.</p>
 </div></div>
 </section><section class="group" data-doan-frame="o5" data-doan-title="O5 · Barra de menus">
   <div class="group-head"><h2>O5 · Barra de menus</h2><p>Onde o ícone fica e o que o contador significa. Opções: abrir ao iniciar a sessão (ligada) e lembrete diário de revisão (desligado; ligar pede permissão de notificações). Fase 1.</p></div>
   <div class="pair"><div class="option">
-  <div class="stage plain" data-doan-frame="o5-a" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o5a-win">
+  <div class="stage plain" data-doan-frame="o5-a" data-doan-implements="Verbula/Onboarding/OnboardingMenuBarView.swift" data-doan-title="Proposta A · Assistente centralizado"><div class="win ob-a" data-doan-id="o5a-win">
   <div class="titlebar compact clear"><div class="lights"><i></i><i></i><i></i></div></div>
   
   <div class="ob-a-body"><h1 class="ob-h" style="margin-top:2px">O Verbula fica na barra de menus</h1>
@@ -277,15 +278,15 @@
   <p class="ob-sub" style="max-width:420px">O número ao lado do ícone mostra quantas palavras vencem para revisão hoje. Clique no ícone para traduzir, capturar, revisar e trocar o idioma de estudo.</p>
   <div class="form-box sc-box" data-doan-id="o5a-opts">
     <div class="form-row"><span class="lbl">Abrir ao iniciar a sessão</span><span class="toggle on"></span></div>
-    <div class="form-row"><span class="lbl">Lembrete diário de revisão<span class="sub">Ao ligar, o macOS pede permissão para notificações.</span></span><span class="toggle"></span></div>
+    <div class="form-row"><span class="lbl">Lembrete diário de revisão <span class="badge-pending" data-doan-id="o5a-remind-nic">não está no código (fase 3)</span><span class="sub">Ao ligar, o macOS pede permissão para notificações.</span></span><span class="toggle"></span></div>
   </div></div>
   <div class="ob-a-foot">
     <span class="btn " data-doan-id="o5a-back">Voltar</span>
-    <div class="dots" data-doan-id="o5a-dots" aria-label="Passo 5 de 6"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i></div>
-    <div class="ob-a-right"><span class="btn plain" data-doan-id="o5a-skip">Pular</span><span class="btn primary " data-doan-id="o5a-next">Continuar</span></div>
+    <div class="dots" data-doan-id="o5a-dots" aria-label="Passo 5 de 5"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="on"></i></div>
+    <div class="ob-a-right"><span class="btn plain" data-doan-id="o5a-skip">Pular</span><span class="btn primary " data-doan-id="o5a-next">Concluir</span></div>
   </div>
 </div></div>
-  <p class="note"><span class="badge-approved">Aprovada · não está no código</span><b>Recorte da barra de menus</b> com o ícone e o contador, uma explicação curta e os dois interruptores. O número 12 é ilustrativo. Não desenhado: pedido de permissão de notificações.</p>
+  <p class="note"><span class="badge-approved">Aprovada · no código (fase 1c)</span><b>Recorte da barra de menus</b> com o ícone e o contador, uma explicação curta e os dois interruptores. O número 12 é ilustrativo. Não desenhado: pedido de permissão de notificações. <b>Até a fase 2</b> (AD-012): o onboarding tem 5 passos e o O5 termina com Concluir; a fase 2 acrescenta o O6 e volta a 6. O lembrete diário entra na fase 3 (AD-013). <b>Não está no código (fase 3):</b> o contador “12” ao lado do ícone; o ícone mostra só o V (AD-013).</p>
 </div></div>
 </section><section class="group" data-doan-frame="o6" data-doan-title="O6 · Primeira tradução">
   <div class="group-head"><h2>O6 · Primeira tradução</h2><p>Frase de exemplo no idioma de estudo já traduzida, com uma palavra destacada. O clique abre o card (P2); Salvar conclui o onboarding com a primeira palavra no vocabulário. Fase 1.</p></div>

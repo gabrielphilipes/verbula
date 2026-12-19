@@ -1,3 +1,4 @@
+import Capabilities
 import Foundation
 
 /// Where the text in P1 came from, kept with each record (criteria 11, 25).
@@ -20,7 +21,8 @@ public struct RecordSource: Sendable, Hashable {
 ///
 /// Entry point for every trigger: `recordCurrent()`. The app calls it when P1 closes, when the
 /// translation is copied (the copy action must call it too) and when the app quits or the session
-/// ends. The paste trigger is wired here, through `TranslationController.onCompletedTranslationReplacedByPaste`.
+/// ends. The paste trigger and the pair change (1c criterion 33) are wired here, through
+/// `TranslationController.onCompletedTranslationReplacedByPaste` and `onWillChangePair`.
 @MainActor
 public final class HistoryRecorder {
     private let controller: TranslationController
@@ -38,6 +40,9 @@ public final class HistoryRecorder {
             guard let self else { return }
             self.record(completed, source: self.source)
         }
+        controller.onWillChangePair = { [weak self] in
+            self?.recordCurrent()
+        }
     }
 
     /// Records the translation P1 shows now, if it is complete and not the same as the last record.
@@ -53,8 +58,9 @@ public final class HistoryRecorder {
         store.add(HistoryEntry(
             sourceText: HistoryRule.normalized(completed.sourceText),
             translatedText: completed.translatedText,
-            sourceLanguage: completed.direction.source.bcp47Tag,
-            targetLanguage: completed.direction.target.bcp47Tag,
+            // Criterion 59 (door 2): the canonical tag, whatever variant the system list gave.
+            sourceLanguage: LanguageTag.canonical(completed.direction.source),
+            targetLanguage: LanguageTag.canonical(completed.direction.target),
             origin: source.origin,
             sourceAppName: source.appName,
             createdAt: now()

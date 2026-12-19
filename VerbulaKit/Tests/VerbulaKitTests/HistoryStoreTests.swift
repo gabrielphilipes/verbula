@@ -6,7 +6,7 @@ import Testing
 @MainActor
 @Suite("History store (criterion 31)")
 struct HistoryStoreTests {
-    /// Writes with SchemaV1, closes, reopens through VerbulaMigrationPlan at the same URL, reads all back.
+    /// Writes with the current schema, closes, reopens through VerbulaMigrationPlan at the same URL, reads all back.
     @Test func recordsSurviveReopeningThroughTheMigrationPlan() throws {
         let folder = FileManager.default.temporaryDirectory
             .appending(path: "VerbulaKitTests-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -29,7 +29,7 @@ struct HistoryStoreTests {
         #expect(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
 
         let container = try ModelContainer(
-            for: Schema(versionedSchema: SchemaV1.self),
+            for: Schema(versionedSchema: CurrentSchema.self),
             migrationPlan: VerbulaMigrationPlan.self,
             configurations: ModelConfiguration(url: url)
         )
@@ -98,6 +98,8 @@ struct HistoryStoreTests {
 
     @Test func schemaVersion() {
         #expect(SchemaV1.versionIdentifier == Schema.Version(1, 0, 0))
-        #expect(VerbulaMigrationPlan.schemas.count == 1)
+        #expect(SchemaV2.versionIdentifier == Schema.Version(2, 0, 0))
+        #expect(VerbulaMigrationPlan.schemas.map { $0.versionIdentifier } == [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0)])
+        #expect(VerbulaMigrationPlan.stages.count == 1)
     }
 }
