@@ -3,7 +3,7 @@
 **Approved**: 2026-12-18 - user: "Aprovado, pode abrir a issue da fase 2b e commitar"
 **Issue:** #9
 **Settled mid-build:** none
-**Review:** pending
+**Review:** sent at 98c168e
 **Fix pass:** pending
 **Break the plan:** round 1 - critical: 0, high: 2 - (H1) o "Salvar" da 2a no meio do streaming gravava a explicação parcial, e com a regra "`ExplanationJobs` só grava se `explanation == nil`" a explicação ficava cortada para sempre: `Vocabulary.save` passa a gravar `explanation` só com a geração concluída (senão `nil`), linha em shared code, criterion 24 com o exemplo, mecanismo no Must never "Editar perde dados"; (H2) o dicionário devolve o verbete inglês de cognatos ("hospital", "reporter", "idea") e o J2 mostraria a pronúncia inglesa para palavras em es/fr/pt: criterion 8 exige a mesma validação de idioma da definição da 2a (criterion 13 da 2a), exemplos e linha em External behavior, AD-071 atualizado
 
