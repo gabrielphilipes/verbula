@@ -148,13 +148,16 @@ public final class Vocabulary {
     /// "Salvar" and "Salva · adicionar este contexto" (criteria 8, 21): finds the word by the
     /// lookup's key in the lookup's study language, creates it if missing (lemma, class, translation,
     /// definition and explanation of this first save) and adds one `Occurrence`; an existing word
-    /// keeps every field. Writes to disk before returning; a failed write is rolled back and thrown,
+    /// keeps every field. Writes to disk before returning; a failed write undoes only what this save
+    /// inserted and is thrown,
     /// so the card never shows a word that is not saved (AD-065).
     @discardableResult
     public func save(_ request: VocabularySave) throws -> SavedWord {
         guard persistent else { throw VocabularyError.notPersistent }
         let lookup = request.lookup
         let entry: WordEntry
+        // Undoes what this save did, newest first (review F2).
+        var undo: [() -> Void] = []
         do {
             if let existing = try fetchEntry(key: lookup.key, studyLanguageID: lookup.studyLanguageID) {
                 entry = existing
@@ -174,6 +177,10 @@ public final class Vocabulary {
                 )
                 context.insert(entry)
                 entry.studyLanguage = language
+                undo.append { [context] in
+                    entry.studyLanguage = nil
+                    context.delete(entry)
+                }
             }
             let occurrence = Occurrence(
                 sentence: lookup.sentence,
@@ -187,10 +194,17 @@ public final class Vocabulary {
             )
             context.insert(occurrence)
             occurrence.word = entry
+            undo.append { [context] in
+                occurrence.word = nil
+                context.delete(occurrence)
+            }
             try persist(context)
         } catch {
             Self.logger.error("Saving a word failed: \(String(describing: error), privacy: .public)")
-            context.rollback()
+            // Review F2: the main context is shared with `HistoryStore` and `StudyLanguages`, which
+            // keep their own failed changes in it; only what this save inserted is undone (the
+            // occurrence first, with its image, then a new word), never `rollback()`.
+            undo.reversed().forEach { $0() }
             throw error
         }
         keysCache[lookup.studyLanguageID]?.insert(lookup.key)
@@ -212,7 +226,8 @@ public final class Vocabulary {
             try persist(context)
         } catch {
             Self.logger.error("Saving an explanation failed: \(String(describing: error), privacy: .public)")
-            context.rollback()
+            // Review F2: only this change is undone, not the shared context's other pending changes.
+            entry.explanation = nil
             throw error
         }
         revision += 1

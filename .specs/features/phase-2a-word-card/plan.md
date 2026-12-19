@@ -2,9 +2,9 @@
 
 **Approved**: 2026-12-18 - user: "Aprovado, pode abrir a issue da fase 2a"
 **Issue:** #8
-**Settled mid-build:** user: "Aprovado, pode abrir a issue da fase 2b e commitar" (plano da 2b, break round H1) - criterion 8: a explicação só é gravada no "Salvar" com a geração concluída, senão `nil` (AD-067)
+**Settled mid-build:** user: "Aprovado, pode abrir a issue da fase 2b e commitar" (plano da 2b, break round H1) - criterion 8: a explicação só é gravada no "Salvar" com a geração concluída, senão `nil` (AD-067); user (fix pass): "Igual ao P1 (Recomendado) — Mantém o código: todas as palavras do idioma de estudo ficam marcadas e clicáveis na imagem e no texto, coerente com P1 e J4. Registro uma AD e atualizo o frame p4-a para desenhar todas marcadas." - P4 marca todas as palavras do idioma de estudo (AD-097)
 **Review:** sent at badfcdb
-**Fix pass:** pending
+**Fix pass:** done - F1: `WordExplainer` asks for study-language examples with the word (instructions and `@Guide`) and keeps only those `ExampleCheck` (Lexicon, `NLLanguageRecognizer` limited to the pair + the word, a form or its lemma) accepts, retrying the examples once and otherwise ending without examples (real model, "backlog": 5 of 5 runs pass); F2/N8: a failed `Vocabulary.save` deletes only the word and context it inserted, and a failed `saveExplanation` restores only that field, instead of `context.rollback()`, so StudyLanguages and HistoryStore keep their pending changes and the failed context never reaches the store with its image; p1-b: `WordTextView` draws its own 1 pt dotted and 1.5 pt purple underlines below the descenders, unbroken and under the whole word; p2-a/p2-salva: black example bullets and "Salvar" drawn with the accent colour by a button style, independent of the key window; p4-a: image underlines narrowed to the word without its punctuation (`OCRWordBox`); p4-a function words underlined on the image and every word dotted in the recognized text kept by user decision (AD-097), frame `p4-a` updated to draw all words marked
 **Break the plan:** round 1 - critical: 1 - (C1) a mesma classe `StudyLanguage` com `words` nas duas versões deixa V2 e V3 com o mesmo checksum e o app fecha com `NSException` ao abrir o store da 1c: door 1 congela `SchemaV2.StudyLanguage` e define `SchemaV3.StudyLanguage`, row em External behavior, criterion 19 grava o store com os tipos congelados; (H1) limite do Foundation Models em segundo plano: sonda de 25 pedidos num app accessory com painel não ativador, sem limite, row em External behavior, uma sessão por pedido (criteria 12, 14) e regenerar explicação ausente (Q18, criterion 20); (H2) "Salvar" confirmava sem gravar: Q17, criteria 43, 44 e mecanismo no Must never
 
 ## Problem
@@ -279,6 +279,8 @@ O card completo de `p2-a`, com as seções que o par e o Mac oferecem.
 | `p2-salva`: só "Salva · adicionar este contexto" | Também "Salva · este contexto já está guardado", desabilitado, quando a frase já é um contexto | y - AD-062 |
 | `p2-a`: rodapé "Exemplo ilustrativo de saída do modelo" | Sem essa linha (é nota do canvas sobre os dados de exemplo) | y - AD-058 |
 | `j4-digitado`: texto puro no detalhe | Palavras clicáveis com o visual do P1 no bloco do idioma de estudo | y - AD-064 |
+| `p4-a`: na imagem, sublinhado só nas palavras de conteúdo (sem "the", "but", "when", "are") | Todas as palavras do idioma de estudo sublinhadas na imagem, como no P1 | y - AD-097 |
+| `p4-a`: no texto reconhecido, pontilhado só na palavra aberta | Todas as palavras do idioma de estudo pontilhadas, como no P1 (criterion 1) | y - AD-097 |
 | Nenhum frame desenha salvar que falha | "Salvar" desabilitado com "O vocabulário não está sendo salvo neste Mac."; depois de uma falha, "Não foi possível salvar. Tente de novo." | y - AD-065 |
 
 ## Sources

@@ -42,30 +42,61 @@ class WordTextView: NSTextView {
             layoutManager.removeTemporaryAttribute(key, forCharacterRange: whole)
         }
         func valid(_ range: NSRange) -> Bool { NSMaxRange(range) <= length }
-        let dotted = NSUnderlineStyle.single.union(.patternDot).rawValue
-        for range in marks.targets.flatMap(\.ranges) where valid(range) {
-            layoutManager.addTemporaryAttributes(
-                [.underlineStyle: dotted, .underlineColor: Self.dottedColor],
-                forCharacterRange: range
-            )
-        }
-        for range in marks.saved where valid(range) {
-            layoutManager.addTemporaryAttributes(
-                [.underlineStyle: NSUnderlineStyle.thick.rawValue, .underlineColor: Self.savedColor],
-                forCharacterRange: range
-            )
-        }
+        // The underlines are drawn by `draw(_:)`, below the descenders (`.w` of the canvas): an
+        // AppKit underline sits on the baseline and breaks around "p", "g" and "y".
         for range in marks.active where valid(range) {
             layoutManager.addTemporaryAttributes(
-                [
-                    .backgroundColor: Self.activeBackground,
-                    .foregroundColor: Self.activeForeground,
-                    .underlineColor: NSColor.controlAccentColor,
-                ],
+                [.backgroundColor: Self.activeBackground, .foregroundColor: Self.activeForeground],
                 forCharacterRange: range
             )
         }
+        needsDisplay = true
         window?.invalidateCursorRects(for: self)
+    }
+
+    /// `.w` (1 px dotted `--label-3`, `--accent` when open) and `.w.saved` (1.5 px solid `--brand`)
+    /// of `.doan/assets/macos.css`: one unbroken line under each word, below its descenders.
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard let length = textStorage?.length else { return }
+        func valid(_ range: NSRange) -> Bool { range.length > 0 && NSMaxRange(range) <= length }
+        let saved = marks.saved.filter(valid)
+        let active = marks.active.filter(valid)
+        for range in marks.targets.flatMap(\.ranges) where valid(range) {
+            guard !saved.contains(where: { NSIntersectionRange($0, range).length > 0 }) else { continue }
+            let isActive = active.contains { NSIntersectionRange($0, range).length > 0 }
+            strokeUnderline(range, color: isActive ? .controlAccentColor : Self.dottedColor, width: 1, dash: [1, 2])
+        }
+        for range in saved {
+            strokeUnderline(range, color: Self.savedColor, width: 1.5, dash: nil)
+        }
+    }
+
+    /// One line per line fragment of `range`, from its first to its last glyph, `width` thick with
+    /// its top just below the font's descender.
+    private func strokeUnderline(_ range: NSRange, color: NSColor, width: CGFloat, dash: [CGFloat]?) {
+        guard let layoutManager, let textContainer, let textStorage else { return }
+        let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        let origin = textContainerOrigin
+        layoutManager.enumerateLineFragments(forGlyphRange: glyphs) { lineRect, _, _, lineGlyphs, _ in
+            let part = NSIntersectionRange(glyphs, lineGlyphs)
+            guard part.length > 0 else { return }
+            let box = layoutManager.boundingRect(forGlyphRange: part, in: textContainer)
+            let baseline = lineRect.minY + layoutManager.location(forGlyphAt: part.location).y
+            let character = layoutManager.characterIndexForGlyph(at: part.location)
+            let font = textStorage.attribute(.font, at: character, effectiveRange: nil) as? NSFont ?? SourceTextField.font
+            let y = origin.y + baseline - font.descender + width / 2 + 0.5
+            let path = NSBezierPath()
+            path.move(to: NSPoint(x: origin.x + box.minX, y: y))
+            path.line(to: NSPoint(x: origin.x + box.maxX, y: y))
+            path.lineWidth = width
+            if let dash {
+                path.lineCapStyle = .butt
+                path.setLineDash(dash, count: dash.count, phase: 0)
+            }
+            color.setStroke()
+            path.stroke()
+        }
     }
 
     /// The target under `point` (view coordinates), if the point is on its glyphs.
