@@ -31,6 +31,7 @@ final class WordCardController {
     @ObservationIgnored private let provider = AppleTranslationProvider()
     @ObservationIgnored private var popover: NSPopover?
     @ObservationIgnored private var model: WordCardModel?
+    @ObservationIgnored private var hosting: NSHostingController<WordCardView>?
     @ObservationIgnored private let outsideClicks = OutsideClickMonitor()
     @ObservationIgnored private lazy var delegate = PopoverDelegate { [weak self] popover in
         self?.didClose(popover)
@@ -53,26 +54,16 @@ final class WordCardController {
     /// Criterion 3: the card of `lookup`, anchored on `rect` of `view`. A card already open closes first.
     func open(_ lookup: WordLookup, anchor: String, rect: NSRect, of view: NSView) {
         close()
-        let model = WordCardModel(
-            lookup: lookup,
-            vocabulary: vocabulary,
-            jobs: jobs,
-            voiceLanguage: capabilities.voiceLanguage(for: lookup.pair.study),
-            explains: WordExplainer.isAvailable(for: lookup.pair)
-        )
         let popover = NSPopover()
         popover.behavior = .applicationDefined
         popover.animates = true
         popover.delegate = delegate
-        let hosting = NSHostingController(rootView: WordCardView(
-            model: model,
-            provider: provider,
-            speech: speech,
-            close: { [weak self] in self?.close() }
-        ))
+        let model = makeModel(lookup)
+        let hosting = NSHostingController(rootView: makeView(model, anchor: anchor))
         hosting.sizingOptions = [.preferredContentSize]
         popover.contentViewController = hosting
         self.popover = popover
+        self.hosting = hosting
         self.model = model
         active = ActiveWord(anchor: anchor, ranges: lookup.target.ranges)
         popover.show(relativeTo: rect, of: view, preferredEdge: .maxY)
@@ -81,6 +72,44 @@ final class WordCardController {
         if let window = popover.contentViewController?.view.window {
             outsideClicks.start(for: window) { [weak self] in self?.close() }
         }
+    }
+
+    /// Criterion 30: "Ver só “<verbo>”" turns the open phrasal card into the card of its verb, in the
+    /// same popover; the verb alone is highlighted.
+    private func showVerb(of lookup: WordLookup, anchor: String) {
+        guard let verb = lookup.target.phrasalVerb, let hosting, popover != nil else { return }
+        let narrowed = lookup.narrowed(to: verb)
+        model?.cancel()
+        provider.cancelPending()
+        if speech.speaking == .cardListen || speech.speaking == .cardSlow { speech.stop() }
+        let model = makeModel(narrowed)
+        self.model = model
+        hosting.rootView = makeView(model, anchor: anchor)
+        active = ActiveWord(anchor: anchor, ranges: verb.ranges)
+        model.start(translator: provider)
+    }
+
+    private func makeModel(_ lookup: WordLookup) -> WordCardModel {
+        WordCardModel(
+            lookup: lookup,
+            vocabulary: vocabulary,
+            jobs: jobs,
+            voiceLanguage: capabilities.voiceLanguage(for: lookup.pair.study),
+            explains: WordExplainer.isAvailable(for: lookup.pair)
+        )
+    }
+
+    private func makeView(_ model: WordCardModel, anchor: String) -> WordCardView {
+        let lookup = model.lookup
+        return WordCardView(
+            model: model,
+            provider: provider,
+            speech: speech,
+            close: { [weak self] in self?.close() },
+            showVerb: lookup.target.phrasalVerb == nil ? nil : { [weak self] in
+                self?.showVerb(of: lookup, anchor: anchor)
+            }
+        )
     }
 
     /// Esc, a click outside, the panel closing or changing (criteria 10, 11, 26): nothing unsaved is kept.
@@ -107,6 +136,7 @@ final class WordCardController {
         provider.cancelPending()
         if speech.speaking == .cardListen || speech.speaking == .cardSlow { speech.stop() }
         model = nil
+        hosting = nil
         popover = nil
         active = nil
     }
