@@ -25,6 +25,10 @@ final class StatusItemController: NSObject {
     private var captureItem: NSMenuItem?
     private var mode: Mode = .settingUp
     private var captureAvailable = true
+    #if DEBUG
+    /// 2a S7 (criterion 38): "Semear vocabulário de exemplo", last block of P0 in the Dev build.
+    var onSeedSampleVocabulary: (() -> Void)?
+    #endif
 
     init(
         onTranslate: @escaping () -> Void,
@@ -89,8 +93,23 @@ final class StatusItemController: NSObject {
         // `StatusMenu` already shows the current shortcut (criterion 27); kept to hide it (F3.5).
         captureItem = menu.items.first { $0.action == #selector(capture(_:)) }
         captureItem?.isHidden = !captureAvailable
+        #if DEBUG
+        menu.addItem(.separator())
+        let seed = NSMenuItem(
+            title: "Semear vocabulário de exemplo", action: #selector(seedSampleVocabulary(_:)), keyEquivalent: ""
+        )
+        seed.target = self
+        seed.isEnabled = onSeedSampleVocabulary != nil
+        menu.addItem(seed)
+        #endif
         return menu
     }
+
+    #if DEBUG
+    @objc private func seedSampleVocabulary(_ sender: Any?) {
+        onSeedSampleVocabulary?()
+    }
+    #endif
 
     @objc private func continueSetup(_ sender: Any?) {
         onContinueSetup()
