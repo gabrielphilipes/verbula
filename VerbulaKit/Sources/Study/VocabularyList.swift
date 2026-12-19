@@ -164,27 +164,144 @@ public struct VocabularyWord: Sendable, Equatable, Identifiable {
     }
 }
 
-/// What the J2 list is narrowed by. S1 has the search; the filters of S2 (chips and the filter
-/// menu) are added here and applied in `VocabularyList.matches`.
-public struct VocabularyQuery: Sendable, Equatable {
-    /// The search field (2b criterion 11).
-    public var text: String
+/// A "Data" item of the filter menu (2b criterion 16): the word has a context from today or the
+/// days before it, in the system time zone.
+public enum VocabularyPeriod: Sendable, Hashable, CaseIterable {
+    /// "Últimos 7 dias": today and the 6 days before it.
+    case last7Days
+    /// "Últimos 30 dias": today and the 29 days before it.
+    case last30Days
 
-    public init(text: String = "") {
-        self.text = text
+    /// How many calendar days the period covers, today included.
+    public var days: Int {
+        switch self {
+        case .last7Days: 7
+        case .last30Days: 30
+        }
     }
 }
 
-/// Rules of the J2 list (2b criteria 4, 11): search, order and the words a query keeps.
-public enum VocabularyList {
-    /// The list as shown: the words `query` keeps, in the list's order.
-    public static func results(_ words: [VocabularyWord], matching query: VocabularyQuery) -> [VocabularyWord] {
-        sorted(words.filter { matches($0, query) })
+/// The filters of the J2 (2b criteria 15-17): the chips and the three groups of the filter menu are
+/// one state. An empty group does not narrow the list.
+public struct VocabularyFilters: Sendable, Equatable {
+    /// "Classe" of the menu; "Verbos" is "verbo" + "phrasal verb".
+    public var classes: Set<VocabularyClass>
+    /// "Origem" of the menu; "Da captura" is "Captura".
+    public var origins: Set<RecordOrigin>
+    /// "Data" of the menu.
+    public var periods: Set<VocabularyPeriod>
+
+    public init(classes: Set<VocabularyClass> = [], origins: Set<RecordOrigin> = [], periods: Set<VocabularyPeriod> = []) {
+        self.classes = classes
+        self.origins = origins
+        self.periods = periods
     }
 
-    /// Whether `word` stays in the list for `query`: the search, and (S2) the filters.
-    public static func matches(_ word: VocabularyWord, _ query: VocabularyQuery) -> Bool {
-        matches(word, search: query.text)
+    /// The classes the "Verbos" chip stands for.
+    public static let verbClasses: Set<VocabularyClass> = [.partOfSpeech(.verb), .phrasalVerb]
+
+    /// "Todas" is selected only when nothing is marked.
+    public var isEmpty: Bool { classes.isEmpty && origins.isEmpty && periods.isEmpty }
+
+    /// "Verbos" is on while both "verbo" and "phrasal verb" are marked in "Classe"; turning it on
+    /// marks both, turning it off unmarks both.
+    public var verbs: Bool {
+        get { Self.verbClasses.isSubset(of: classes) }
+        set {
+            if newValue { classes.formUnion(Self.verbClasses) } else { classes.subtract(Self.verbClasses) }
+        }
+    }
+
+    /// "Da captura" is "Captura" in "Origem".
+    public var fromCapture: Bool {
+        get { origins.contains(.capture) }
+        set { if newValue { origins.insert(.capture) } else { origins.remove(.capture) } }
+    }
+
+    /// Whether `wordClass` is marked in "Classe" (a menu item).
+    public func contains(_ wordClass: VocabularyClass) -> Bool { classes.contains(wordClass) }
+
+    /// Marks or unmarks one "Classe" item.
+    public mutating func set(_ wordClass: VocabularyClass, _ isOn: Bool) {
+        if isOn { classes.insert(wordClass) } else { classes.remove(wordClass) }
+    }
+
+    /// Marks or unmarks one "Origem" item.
+    public mutating func set(_ origin: RecordOrigin, _ isOn: Bool) {
+        if isOn { origins.insert(origin) } else { origins.remove(origin) }
+    }
+
+    /// Marks or unmarks one "Data" item.
+    public mutating func set(_ period: VocabularyPeriod, _ isOn: Bool) {
+        if isOn { periods.insert(period) } else { periods.remove(period) }
+    }
+}
+
+/// What the J2 list is narrowed by: the search (2b criterion 11) and the filters (criteria 15-17).
+public struct VocabularyQuery: Sendable, Equatable {
+    /// The search field (2b criterion 11).
+    public var text: String
+    /// The chips and the filter menu; "Todas" clears them and keeps `text` (2b criterion 17).
+    public var filters: VocabularyFilters
+
+    public init(text: String = "", filters: VocabularyFilters = VocabularyFilters()) {
+        self.text = text
+        self.filters = filters
+    }
+}
+
+/// Rules of the J2 list (2b criteria 4, 11, 17): search, filters, order and the words a query keeps.
+public enum VocabularyList {
+    /// The list as shown: the words `query` keeps, in the list's order. `now` and `calendar` decide
+    /// what "Últimos 7/30 dias" covers (the system's by default).
+    public static func results(
+        _ words: [VocabularyWord], matching query: VocabularyQuery, now: Date = .now, calendar: Calendar = .current
+    ) -> [VocabularyWord] {
+        sorted(words.filter { matches($0, query, now: now, calendar: calendar) })
+    }
+
+    /// Whether `word` stays in the list for `query`: the search and every filter group (AND).
+    public static func matches(
+        _ word: VocabularyWord, _ query: VocabularyQuery, now: Date = .now, calendar: Calendar = .current
+    ) -> Bool {
+        matches(word, search: query.text) && matches(word, query.filters, now: now, calendar: calendar)
+    }
+
+    /// 2b criterion 17: inside a group any marked item will do (OR); across groups all must hold
+    /// (AND); an empty group keeps every word. A word with no class never matches a marked "Classe".
+    public static func matches(
+        _ word: VocabularyWord, _ filters: VocabularyFilters, now: Date = .now, calendar: Calendar = .current
+    ) -> Bool {
+        if !filters.classes.isEmpty {
+            guard let wordClass = word.wordClass, filters.classes.contains(wordClass) else { return false }
+        }
+        if !filters.origins.isEmpty, !word.contexts.contains(where: { filters.origins.contains($0.origin) }) {
+            return false
+        }
+        if !filters.periods.isEmpty {
+            let inPeriod = filters.periods.contains { period in
+                word.contexts.contains { isDate($0.createdAt, in: period, now: now, calendar: calendar) }
+            }
+            if !inPeriod { return false }
+        }
+        return true
+    }
+
+    /// Whether `date` falls on today or one of the `period.days - 1` days before it, by the days of
+    /// `calendar` (its time zone) around `now`.
+    public static func isDate(_ date: Date, in period: VocabularyPeriod, now: Date, calendar: Calendar) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        guard let start = calendar.date(byAdding: .day, value: -(period.days - 1), to: today),
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)
+        else { return false }
+        return date >= start && date < tomorrow
+    }
+
+    /// The "Classe" items of the filter menu (2b criterion 16): only the classes `words` have, in the
+    /// order of the edit's field (`VocabularyClass.all`).
+    public static func classes(in words: [VocabularyWord]) -> [VocabularyClass] {
+        let present = Set(words.compactMap(\.wordClass))
+        return VocabularyClass.all.filter(present.contains)
     }
 
     /// 2b criterion 11: the lemma, a form found, the translation, a context's sentence or its
