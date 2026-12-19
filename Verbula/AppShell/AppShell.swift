@@ -115,6 +115,7 @@ final class AppShell {
         let onboarding = OnboardingWindowController(
             languages: studyLanguages,
             capabilities: controller.capabilities,
+            vocabulary: vocabulary,
             featureSources: .app,
             loginItems: loginItems
         )
@@ -163,6 +164,8 @@ final class AppShell {
         }
         // Criterion 48: A1 "Abrir…" opens the onboarding in the review mode (closing only closes, 49).
         settings.general.onReviewOnboarding = { onboarding.show(mode: .review) }
+        // 2b criterion 53: "seis"/"cinco passos" by the active study language.
+        settings.general.activeStudyTag = { studyLanguages.active?.studyLanguage }
         onboarding.onFinish = { [weak self] mode, end in self?.onboardingFinished(mode: mode, end: end) }
         onboarding.loadCatalog = { [weak self] in
             await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -259,7 +262,7 @@ final class AppShell {
         }
     }
 
-    /// O5 ended (criterion 25): the onboarding is completed and the app starts as in 1b with the
+    /// The onboarding ended (criteria 25, 51): it is completed (version 2) and the app starts as in 1b with the
     /// active pair. The login item was applied by the model ("Concluir" only, criterion 27).
     private func onboardingFinished(mode: OnboardingMode, end: OnboardingEnd) {
         progress.markCompleted()
