@@ -18,6 +18,18 @@ enum VocabularyFormatting {
         return String(localized: "Ocorrências · \(contexts)")
     }
 
+    /// Title of the delete alert (2b criterion 29, AD-070): "Apagar “figure out”?".
+    static func deleteTitle(_ lemma: String) -> String {
+        String(localized: "Apagar “\(lemma)”?")
+    }
+
+    /// Text of the delete alert (2b criterion 29, AD-070), with the singular of the criterion.
+    static func deleteMessage(contexts count: Int) -> String {
+        count == 1
+            ? String(localized: "A palavra e o 1 contexto dela será removido deste Mac. Não dá para desfazer.")
+            : String(localized: "A palavra e os \(count) contextos dela serão removidos deste Mac. Não dá para desfazer.")
+    }
+
     /// The tag of the detail (2b criterion 6): the 2a names, "phrasal verb" and "expressão".
     static func name(of wordClass: VocabularyClass) -> String {
         switch wordClass {
@@ -41,8 +53,8 @@ enum VocabularyFormatting {
     }
 
     /// The sentence with the form marked as `.mark` of the canvas (2b criterion 6): both parts of a
-    /// split form ("figure … out").
-    static func sentence(_ context: VocabularyContext) -> AttributedString {
+    /// split form ("figure … out"). `size` is the sentence's (13 in the edit, `j2-editar`).
+    static func sentence(_ context: VocabularyContext, size: CGFloat = 13.5) -> AttributedString {
         var text = AttributedString(context.sentence)
         for range in context.formRanges {
             guard let stringRange = Range(range, in: context.sentence),
@@ -51,7 +63,7 @@ enum VocabularyFormatting {
             else { continue }
             text[lower..<upper].backgroundColor = Color.accentColor.opacity(0.14)
             text[lower..<upper].foregroundColor = Color.accentColor
-            text[lower..<upper].font = .system(size: 13.5, weight: .semibold)
+            text[lower..<upper].font = .system(size: size, weight: .semibold)
         }
         return text
     }

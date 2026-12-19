@@ -187,8 +187,6 @@ struct VocabularyDetailView: View {
 private struct OccurrenceRow: View {
     let context: VocabularyContext
     let vocabulary: Vocabulary
-    /// `.thumb`: the capture reduced in memory (Must never "Imagem órfã": no copy is written).
-    @State private var thumbnail: NSImage?
 
     var body: some View {
         HStack(alignment: .top, spacing: 11) {
@@ -216,20 +214,34 @@ private struct OccurrenceRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                if let thumbnail {
-                    // No action: the frame draws none (criterion 10).
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 64, height: 42)
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color(nsColor: .separatorColor)))
-                        .accessibilityHidden(true)
-                }
+                ContextThumbnail(contextID: context.id, vocabulary: vocabulary)
             }
         }
-        .task(id: context.id) {
-            guard let data = vocabulary.imageData(occurrenceID: context.id) else {
+    }
+}
+
+/// `.thumb`: the capture of a context reduced in memory, or nothing when it has none (criteria 6,
+/// 10). Must never "Imagem órfã": no copy is written. Also used by the edit (`j2-editar`).
+struct ContextThumbnail: View {
+    let contextID: UUID
+    let vocabulary: Vocabulary
+    @State private var thumbnail: NSImage?
+
+    var body: some View {
+        Group {
+            if let thumbnail {
+                // No action: the frame draws none (criterion 10).
+                Image(nsImage: thumbnail)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 64, height: 42)
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color(nsColor: .separatorColor)))
+                    .accessibilityHidden(true)
+            }
+        }
+        .task(id: contextID) {
+            guard let data = vocabulary.imageData(occurrenceID: contextID) else {
                 thumbnail = nil
                 return
             }

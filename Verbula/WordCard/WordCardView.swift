@@ -306,8 +306,11 @@ extension GeneratedBadgeLabel where Content == EmptyView {
 
 /// `.ai-badge`: "gerado no dispositivo" in the brand colour on its tint. Also used by the J2 detail.
 struct GeneratedBadge: View {
+    /// "gerado no dispositivo · editável" in the J2 edit (2b criterion 19).
+    var editable = false
+
     var body: some View {
-        Text(String(localized: "gerado no dispositivo"))
+        Text(editable ? String(localized: "gerado no dispositivo · editável") : String(localized: "gerado no dispositivo"))
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(Color.brand)
             .lineLimit(1)

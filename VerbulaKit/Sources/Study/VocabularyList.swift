@@ -20,6 +20,7 @@ public enum VocabularyClass: Sendable, Hashable {
         switch stored {
         case Self.phrasalVerbValue: self = .phrasalVerb
         case Self.expressionValue: self = .expression
+        case Self.plainVerbValue: self = .partOfSpeech(.verb)
         default:
             guard let partOfSpeech = PartOfSpeech(rawValue: stored) else { return nil }
             self = partOfSpeech == .verb && key.contains(" ") ? .phrasalVerb : .partOfSpeech(partOfSpeech)
@@ -35,8 +36,27 @@ public enum VocabularyClass: Sendable, Hashable {
         }
     }
 
+    /// What the edit (S3) stores for this class on the word with `key` (AD-102): `storedValue`, except
+    /// "verbo" on a key of more than one word, which is `"plainVerb"`, because `"verb"` there reads
+    /// back as "phrasal verb".
+    public func storedValue(key: String) -> String {
+        if self == .partOfSpeech(.verb), key.contains(" ") { return Self.plainVerbValue }
+        return storedValue
+    }
+
+    /// The class P2 shows for this one (AD-102): P2 names only the 2a classes, so a phrasal verb is
+    /// "verbo" and an expression has no class, as a 2a save shows them (AD-089).
+    public var cardPartOfSpeech: PartOfSpeech? {
+        switch self {
+        case .partOfSpeech(let partOfSpeech): partOfSpeech
+        case .phrasalVerb: .verb
+        case .expression: nil
+        }
+    }
+
     static let phrasalVerbValue = "phrasalVerb"
     static let expressionValue = "expression"
+    static let plainVerbValue = "plainVerb"
 }
 
 /// One context of a word in the J2 (2b criterion 6): a value copy of an `Occurrence` without its
