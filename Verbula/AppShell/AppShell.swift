@@ -131,7 +131,7 @@ final class AppShell {
         )
         let statusItem = self.statusItem
         #if DEBUG
-        // 2a S7 (criteria 38, 39): Dev build only, through the panel's vocabulary so P1 marks refresh.
+        // 2a S7 (criteria 38, 39), 2b S7 (criterion 54): Dev build only, through the panel's vocabulary so P1 marks refresh.
         statusItem.onSeedSampleVocabulary = {
             guard let active = studyLanguages.active, let pair = studyLanguages.activePair else { return }
             let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula", category: "vocabulary")
