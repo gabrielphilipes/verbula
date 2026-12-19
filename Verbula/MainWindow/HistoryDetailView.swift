@@ -1,13 +1,19 @@
 import AppKit
+import Capabilities
+import Lexicon
+import Study
 import SwiftUI
 import Translate
 
-/// Detail of a record (criterion 28): direction tag, origin and date, "Original" (plain text,
-/// no clickable words, AD-004) and "Tradução". Each section header carries its own copy and
-/// listen buttons (listen hidden when no voice speaks that block's language).
+/// Detail of a record (criterion 28): direction tag, origin and date, "Original" and "Tradução".
+/// Each section header carries its own copy and listen buttons (listen hidden when no voice speaks
+/// that block's language). Since phase 2a the words of the block in the study language open P2, with
+/// P1's dotted and purple saved underlines in that block only (2a criterion 36, AD-064).
 struct HistoryDetailView: View {
     let entry: HistoryEntry
+    let pair: LanguagePair
     let speaker: HistorySpeaker
+    let words: HistoryWords
     /// Block whose "Copiar" shows "Copiado" for a moment after a click.
     @State private var copiedKey: String?
 
@@ -36,7 +42,7 @@ struct HistoryDetailView: View {
                     listenLabel: String(localized: "Ouvir original"),
                     key: "original"
                 )
-                SelectableText(entry.sourceText, size: 20, color: .labelColor)
+                block(.source, text: entry.sourceText, size: 20, color: .labelColor, language: direction.source)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 14)
                     .padding(.bottom, 20)
@@ -52,12 +58,43 @@ struct HistoryDetailView: View {
                     listenLabel: String(localized: "Ouvir tradução"),
                     key: "translation"
                 )
-                SelectableText(entry.translatedText, size: 18, color: .secondaryLabelColor)
+                block(.target, text: entry.translatedText, size: 18, color: .secondaryLabelColor, language: direction.target)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 14)
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 26)
+        }
+    }
+
+    // MARK: Clickable words (phase 2a)
+
+    /// The block in the study language has clickable words; the other stays plain text.
+    @ViewBuilder
+    private func block(_ side: TextSide, text: String, size: CGFloat, color: NSColor, language: Locale.Language) -> some View {
+        if WordTarget.clickableSide(of: entry.direction, study: pair.study) == side,
+           let studyLanguageID = words.activeStudyLanguageID {
+            let targets = words.targets(in: text, language: pair.study)
+            WordParagraph(
+                text: text,
+                font: .systemFont(ofSize: size),
+                color: color,
+                lineSpacing: SelectableText.lineSpacing,
+                marks: WordMarks(
+                    targets: targets,
+                    saved: SavedWordMarks.ranges(
+                        of: targets,
+                        savedKeys: words.vocabulary.savedKeys(studyLanguageID: studyLanguageID)
+                    ),
+                    active: words.cards.activeRanges(in: side.historyAnchor)
+                ),
+                accessibilityLabel: String(localized: "Texto em \(LanguageNames.lowercased(language))"),
+                onWordClick: { target, rect, view in
+                    words.open(target, side: side, of: entry, pair: pair, rect: rect, in: view)
+                }
+            )
+        } else {
+            SelectableText(text, size: size, color: color)
         }
     }
 
@@ -148,6 +185,9 @@ struct SelectableText: NSViewRepresentable {
     let size: CGFloat
     let color: NSColor
 
+    /// Shared with the clickable block (`WordParagraph`), so both blocks have the same pitch.
+    static let lineSpacing: CGFloat = 6
+
     init(_ text: String, size: CGFloat, color: NSColor) {
         self.text = text
         self.size = size
@@ -203,7 +243,7 @@ struct SelectableText: NSViewRepresentable {
 
     private var attributes: [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 6
+        paragraph.lineSpacing = Self.lineSpacing
         paragraph.lineBreakStrategy = []
         return [
             .font: NSFont.systemFont(ofSize: size),

@@ -12,6 +12,8 @@ struct HistoryView: View {
     let storeFolder: URL
     let pair: LanguagePair
     let emptyActions: HistoryEmptyActions
+    /// The detail's clickable words and their card (2a criterion 36).
+    let words: HistoryWords
 
     @State private var query = ""
     @State private var selection: HistoryEntry.ID?
@@ -32,8 +34,12 @@ struct HistoryView: View {
                     Divider()
                     Group {
                         if let selected {
-                            HistoryDetailView(entry: selected, speaker: speaker)
-                                .onChange(of: selected.id) { _, _ in speaker.stop() }
+                            HistoryDetailView(entry: selected, pair: pair, speaker: speaker, words: words)
+                                .onChange(of: selected.id) { _, _ in
+                                    speaker.stop()
+                                    // The card belongs to the record it was opened from.
+                                    words.close()
+                                }
                         } else {
                             Color.clear
                         }
@@ -64,6 +70,7 @@ struct HistoryView: View {
             }
         }
         .onAppear { selectFirstIfNeeded(in: results) }
+        .onChange(of: pair) { _, _ in words.close() }
         .onChange(of: results.map(\.id)) { _, _ in selectFirstIfNeeded(in: results) }
     }
 

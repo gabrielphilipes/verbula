@@ -1,4 +1,5 @@
 import Capabilities
+import CoreGraphics
 import Foundation
 import Translate
 
@@ -20,6 +21,9 @@ public struct WordLookup: Sendable, Hashable {
     public let source: RecordSource
     /// The date the context is saved with: the click (P1, P4) or the record's date (J4, Q16).
     public let date: Date
+    /// The capture shown in P4, in memory only; `nil` for P1 and J4. "Salvar" stores it reduced
+    /// (door 3, criteria 33, 34); nothing else writes it anywhere (Must never "Imagem fora do lugar").
+    public let image: CGImage?
 
     /// `nil` when the sentence of `target` is outside `text` (the text changed since it was read).
     public init?(
@@ -28,7 +32,8 @@ public struct WordLookup: Sendable, Hashable {
         pair: LanguagePair,
         studyLanguageID: UUID,
         source: RecordSource,
-        date: Date
+        date: Date,
+        image: CGImage? = nil
     ) {
         let utf16 = text as NSString
         guard NSMaxRange(target.sentenceRange) <= utf16.length else { return nil }
@@ -43,6 +48,7 @@ public struct WordLookup: Sendable, Hashable {
         self.studyLanguageID = studyLanguageID
         self.source = source
         self.date = date
+        self.image = image
     }
 
     /// The card's title (criterion 5).
