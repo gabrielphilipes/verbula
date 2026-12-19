@@ -11,11 +11,12 @@ struct OnboardingWelcomeView: View {
             OnboardingSubtitle(String(localized: "Cada tradução vira material de estudo."))
                 .padding(.bottom, 18)
             HStack(alignment: .top, spacing: 14) {
-                cycleStep(symbol: "translate", title: String(localized: "Traduza"),
+                cycleStep(OnboardingGlyph(symbol: .translate), title: String(localized: "Traduza"),
                           text: String(localized: "o que você está lendo"))
-                cycleStep(symbol: "bookmark", title: String(localized: "Guarde"),
-                          text: String(localized: "as palavras que quer aprender"))
-                cycleStep(symbol: "arrow.triangle.2.circlepath", title: String(localized: "Revise"),
+                // The line break is the canvas's: SwiftUI moves a lone last word down a line.
+                cycleStep(Image(systemName: "bookmark"), title: String(localized: "Guarde"),
+                          text: String(localized: "as palavras que quer\naprender"))
+                cycleStep(Image(systemName: "arrow.triangle.2.circlepath"), title: String(localized: "Revise"),
                           text: String(localized: "no momento certo"))
             }
             Label(String(localized: "Tudo roda no seu Mac, sem conta."), systemImage: "lock")
@@ -25,9 +26,9 @@ struct OnboardingWelcomeView: View {
     }
 
     /// `.cycle-a > div`: a 40 pt tinted tile, the verb and what it applies to, 140 pt wide.
-    private func cycleStep(symbol: String, title: String, text: String) -> some View {
+    private func cycleStep(_ icon: some View, title: String, text: String) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: symbol)
+            icon
                 .font(.system(size: 17))
                 .foregroundStyle(.tint)
                 .frame(width: 40, height: 40)

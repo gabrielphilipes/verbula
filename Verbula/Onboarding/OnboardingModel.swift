@@ -49,6 +49,8 @@ final class OnboardingModel {
     @ObservationIgnored private var isLoading = false
     /// Criterion 51: the review O2 is saving a native change; "Continuar" waits for it.
     @ObservationIgnored private var isSavingPair = false
+    /// What the first-run O2 chose so far, so a later pick replaces it (F2 of the review).
+    @ObservationIgnored private var picks = OnboardingPicks()
 
     init(
         mode: OnboardingMode,
@@ -161,7 +163,11 @@ final class OnboardingModel {
                 }
                 return
             }
-            languages.choose(native: native, study: study)
+            if mode == .firstRun {
+                languages.choose(native: native, study: study, picks: &picks)
+            } else {
+                languages.choose(native: native, study: study)
+            }
         }
         if flow.isLastStep {
             loginItems.onboardingEnded(concluded: true, switchOn: opensAtLogin)

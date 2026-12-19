@@ -190,7 +190,7 @@ private struct StudyLanguageRow: View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 13))
                 // Phases 2 and 3 count words and reviews (Q4).
                 Text(String(localized: "\(0) palavras · \(0) para hoje"))
                     .font(.system(size: 11.5))
@@ -232,6 +232,7 @@ private struct FeatureRow: View {
                     .controlSize(.mini)
             }
         }
+        .frame(minHeight: 22)
         .settingsRowPadding()
         .accessibilityElement(children: .combine)
     }

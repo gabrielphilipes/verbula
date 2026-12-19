@@ -35,3 +35,39 @@ public enum OnboardingShortcutRule {
         return firstRun ? .bringForward : .passThrough
     }
 }
+
+/// The onboarding window the app opened, from `show(mode:)` until that window closes (criterion 22,
+/// Must never "Permissão no onboarding"). It follows the window's lifetime, not its visibility: a
+/// minimized (or hidden) onboarding still counts as open, so shortcuts and Services only bring it
+/// forward, and a second "Abrir…" brings the same window forward instead of opening another one.
+public struct OnboardingWindowPresence<Window: AnyObject> {
+    public private(set) var window: Window?
+    public private(set) var firstRun = false
+
+    public init() {}
+
+    /// `show(mode:)` with no onboarding open; `false` means bring `window` forward instead.
+    public var canOpen: Bool { window == nil }
+
+    public mutating func opened(_ window: Window, firstRun: Bool) {
+        self.window = window
+        self.firstRun = firstRun
+    }
+
+    /// `window` closed. Returns `false`, changing nothing, when it is not the open onboarding.
+    @discardableResult
+    public mutating func closed(_ window: Window?) -> Bool {
+        guard let window, window === self.window else { return false }
+        self.window = nil
+        firstRun = false
+        return true
+    }
+
+    public var isFirstRunOpen: Bool { window != nil && firstRun }
+
+    /// The onboarding as `OnboardingShortcutRule` sees it.
+    /// - Parameter onShortcuts: O4 is the open window's step.
+    public func state(onShortcuts: Bool) -> OnboardingShortcutRule.Onboarding {
+        window == nil ? .closed : .open(firstRun: firstRun, onShortcuts: onShortcuts)
+    }
+}

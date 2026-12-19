@@ -37,7 +37,7 @@ struct OnboardingFeaturesView: View {
                         .multilineTextAlignment(.center)
                         .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 420)
+                        .frame(maxWidth: 400)
                         .padding(.top, 16)
                 }
             } else {
@@ -67,7 +67,7 @@ struct OnboardingFeaturesView: View {
         let study = LanguageNames.lowercased(pair.study)
         return SettingsBox {
             FeatureRow(
-                symbol: "translate",
+                glyph: .translate,
                 title: String(localized: "Tradução"),
                 caption: String(localized: "Modelos \(LanguageNames.capitalized(pair.native)) ↔ \(LanguageNames.capitalized(pair.study))"),
                 state: features.translation
@@ -162,18 +162,25 @@ struct OnboardingFeaturesView: View {
 
 /// `.feat-row`: the accent icon, title and caption, and the state tag.
 private struct FeatureRow: View {
-    let symbol: String
+    /// An SF Symbol, or the canvas glyph when no symbol matches (`OnboardingGlyph`).
+    var symbol: String?
+    var glyph: OnboardingGlyph.Symbol?
     let title: String
     let caption: String?
     let state: FeatureState
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 14))
-                .foregroundStyle(.tint)
-                .frame(width: 16, height: 16)
-                .accessibilityHidden(true)
+            Group {
+                if let glyph {
+                    OnboardingGlyph(symbol: glyph, size: 16)
+                } else if let symbol {
+                    Image(systemName: symbol).font(.system(size: 14))
+                }
+            }
+            .foregroundStyle(.tint)
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 13))
                 if let caption {

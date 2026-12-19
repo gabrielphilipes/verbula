@@ -110,6 +110,37 @@ public final class StudyLanguages {
         return entry
     }
 
+    /// First-run O2 "Continuar" (S1): chooses the pair as in criterion 10 and undoes the earlier
+    /// picks of the same onboarding, so "Voltar" and another study language leave only the last
+    /// one. A row this onboarding created and then replaced is archived (never deleted, "Perder
+    /// dados"); a row that existed before gets back its own `archivedAt`.
+    @discardableResult
+    public func choose(native: String, study: String, picks: inout OnboardingPicks) -> StudyLanguageEntry {
+        let existing = find(native: native, study: study)
+        if let existing, !picks.created.contains(existing.id), !picks.originalArchivedAt.keys.contains(existing.id) {
+            picks.originalArchivedAt[existing.id] = existing.archivedAt
+        }
+        let entry = choose(native: native, study: study)
+        if existing == nil { picks.created.insert(entry.id) }
+        var undid = false
+        for id in picks.created where id != entry.id {
+            if let row = fetch(id), row.archivedAt == nil {
+                row.archivedAt = now()
+                undid = true
+            }
+        }
+        for (id, archivedAt) in picks.originalArchivedAt where id != entry.id {
+            if let row = fetch(id), row.archivedAt != archivedAt {
+                row.archivedAt = archivedAt
+                undid = true
+            }
+        }
+        guard undid else { return entry }
+        save()
+        reload()
+        return entries.first { $0.id == entry.id } ?? entry
+    }
+
     /// Criterion 41 (AD-053): archives the language; when it was the active one, the first not
     /// archived language of the same native becomes active. Refuses the last one of the list
     /// (criterion 42). Returns whether it archived.
@@ -231,14 +262,18 @@ public final class StudyLanguages {
     @discardableResult
     private func findOrCreate(native: String, study: String) -> StudyLanguage {
         // Always fetch first: `#Unique` would turn a second insert into an upsert of the same row.
+        if let existing = find(native: native, study: study) { return existing }
+        let row = StudyLanguage(nativeLanguage: native, studyLanguage: study, createdAt: now())
+        context.insert(row)
+        return row
+    }
+
+    private func find(native: String, study: String) -> StudyLanguage? {
         var descriptor = FetchDescriptor<StudyLanguage>(
             predicate: #Predicate { $0.nativeLanguage == native && $0.studyLanguage == study }
         )
         descriptor.fetchLimit = 1
-        if let existing = try? context.fetch(descriptor).first { return existing }
-        let row = StudyLanguage(nativeLanguage: native, studyLanguage: study, createdAt: now())
-        context.insert(row)
-        return row
+        return try? context.fetch(descriptor).first
     }
 
     private func fetch(_ id: UUID) -> StudyLanguage? {
@@ -269,4 +304,15 @@ public final class StudyLanguages {
             self.active = fresh
         }
     }
+}
+
+/// What the first-run O2 changed in one onboarding (S1), so a later "Continuar" undoes it
+/// (`StudyLanguages.choose(native:study:picks:)`). One value per onboarding window.
+public struct OnboardingPicks: Sendable, Equatable {
+    /// Rows this onboarding created.
+    fileprivate var created: Set<UUID> = []
+    /// Rows that existed before this onboarding and that it chose, with their `archivedAt` then.
+    fileprivate var originalArchivedAt: [UUID: Date?] = [:]
+
+    public init() {}
 }
