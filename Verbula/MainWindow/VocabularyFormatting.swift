@@ -41,8 +41,8 @@ enum VocabularyFormatting {
     }
 
     /// The sentence with the form marked as `.mark` of the canvas (2b criterion 6): both parts of a
-    /// split form ("figure … out").
-    static func sentence(_ context: VocabularyContext) -> AttributedString {
+    /// split form ("figure … out"). `size` is the sentence's (13 in the edit, `j2-editar`).
+    static func sentence(_ context: VocabularyContext, size: CGFloat = 13.5) -> AttributedString {
         var text = AttributedString(context.sentence)
         for range in context.formRanges {
             guard let stringRange = Range(range, in: context.sentence),
@@ -51,7 +51,7 @@ enum VocabularyFormatting {
             else { continue }
             text[lower..<upper].backgroundColor = Color.accentColor.opacity(0.14)
             text[lower..<upper].foregroundColor = Color.accentColor
-            text[lower..<upper].font = .system(size: 13.5, weight: .semibold)
+            text[lower..<upper].font = .system(size: size, weight: .semibold)
         }
         return text
     }

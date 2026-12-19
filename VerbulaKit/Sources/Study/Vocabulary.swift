@@ -25,7 +25,8 @@ public struct SavedWord: Sendable, Equatable {
         studyLanguageID = entry.studyLanguageID
         key = entry.key
         lemma = entry.lemma
-        partOfSpeech = entry.partOfSpeech.flatMap(PartOfSpeech.init(rawValue:))
+        // AD-102: a class picked in the J2 edit shows as P2 names it (phrasal → verb, expression → none).
+        partOfSpeech = VocabularyClass(stored: entry.partOfSpeech, key: entry.key)?.cardPartOfSpeech
         translation = entry.translation
         definition = entry.definition
         explanation = entry.explanation
@@ -86,15 +87,16 @@ public enum VocabularyError: Error, Equatable {
 @MainActor @Observable
 public final class Vocabulary {
     /// Bumped after every successful save; views that read `savedKeys` refresh with it.
-    public private(set) var revision = 0
+    public internal(set) var revision = 0
 
     /// Internal for the reads of `Vocabulary+List.swift`.
     @ObservationIgnored let context: ModelContext
-    @ObservationIgnored private let persist: (ModelContext) throws -> Void
+    /// Internal for the writes of `Vocabulary+Edit.swift`.
+    @ObservationIgnored let persist: (ModelContext) throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let persistent: Bool
     /// Keys per study language, read once and updated by `save`.
-    @ObservationIgnored private var keysCache: [UUID: Set<String>] = [:]
+    @ObservationIgnored var keysCache: [UUID: Set<String>] = [:]
     /// The J2 words per study language, valid while `revision` is the one they were read at.
     @ObservationIgnored var wordsCache: [UUID: (revision: Int, words: [VocabularyWord])] = [:]
     @ObservationIgnored private static let logger = Logger(

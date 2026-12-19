@@ -14,7 +14,9 @@ import Translate
 /// Extension points of phase 2b:
 /// - S2 (filters): add the filters to `VocabularyQuery` and `VocabularyList.matches`, and the chips
 ///   and the filter menu where `listColumn` marks them; they bind to `query`.
-/// - S3 (edit): "Editar" in `toolbarActions`; the edit replaces `VocabularyDetailView` for `selected`.
+/// - S3 (edit, criteria 19-28): "Editar" in `toolbarActions` opens the draft `edit`, and
+///   `VocabularyEditView` replaces the detail; the list and the search are dimmed and inactive
+///   meanwhile. Another study language recreates the view, which drops the draft (criterion 27).
 /// - S4 (delete a word): the trash in `toolbarActions`; after a delete, `selectFirstIfNeeded` keeps
 ///   a word selected (S4 picks the next one).
 struct VocabularyView: View {
@@ -30,6 +32,12 @@ struct VocabularyView: View {
     @State private var selection: VocabularyWord.ID?
     /// "Ouvir" and "Lento" of the detail (2b criterion 9), separate from P1's and the cards'.
     @State private var speech = SpeechController()
+    /// The draft of "Editar" (criterion 19); `nil` when the detail shows.
+    @State private var edit: WordEdit?
+    /// The last "Salvar" did not reach the disk (criterion 28).
+    @State private var saveFailed = false
+    /// The detail column's width, for the edit's title bar (`j2-editar`).
+    @State private var detailWidth: CGFloat = 0
 
     var body: some View {
         // Reading through `Vocabulary` observes its `revision`: a word saved in P2 shows here at once
@@ -45,9 +53,20 @@ struct VocabularyView: View {
                 HStack(spacing: 0) {
                     listColumn(results)
                         .frame(width: 300)
+                        // Criterion 19: the list and the search are dimmed and inactive while editing.
+                        .disabled(edit != nil)
+                        .opacity(edit != nil ? 0.5 : 1)
                     Divider()
                     Group {
-                        if let selected {
+                        if let selected, edit?.wordID == selected.id {
+                            VocabularyEditView(
+                                edit: Binding(get: { edit ?? WordEdit(selected) }, set: { edit = $0 }),
+                                vocabulary: vocabulary,
+                                saveFailed: saveFailed,
+                                deleteWord: nil
+                            )
+                            .onExitCommand(perform: cancelEdit)
+                        } else if let selected {
                             VocabularyDetailView(word: selected, pair: pair, vocabulary: vocabulary, speech: speech, voiceLanguage: voiceLanguage)
                                 .id(selected.id)
                         } else {
@@ -56,6 +75,7 @@ struct VocabularyView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(nsColor: .textBackgroundColor))
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { detailWidth = $0 }
                 }
             }
         }
@@ -71,7 +91,11 @@ struct VocabularyView: View {
             }
         }
         .onAppear { selectFirstIfNeeded(in: results) }
-        .onChange(of: results.map(\.id)) { _, _ in selectFirstIfNeeded(in: results) }
+        .onChange(of: results.map(\.id)) { _, ids in
+            // A word removed while edited (another path) drops its draft.
+            if let edit, !ids.contains(edit.wordID) { cancelEdit() }
+            selectFirstIfNeeded(in: results)
+        }
         .onChange(of: selection) { _, _ in speech.stop() }
         .onDisappear { speech.stop() }
     }
@@ -83,13 +107,18 @@ struct VocabularyView: View {
 
     // MARK: Toolbar
 
-    /// "Editar" and the trash of `j2-b`, shown while a word is selected. Their actions arrive with
-    /// S3 (edit) and S4 (delete); until then they are drawn disabled (AD-004).
+    /// "Editar" and the trash of `j2-b`, shown while a word is selected; while editing, the title
+    /// "Editando" with the lemma, "Cancelar" and "Salvar" of `j2-editar` (criterion 19). The trash's
+    /// action arrives with S4; until then it is drawn disabled (AD-004).
     @ViewBuilder
     private func toolbarActions(_ selected: VocabularyWord?) -> some View {
-        if selected != nil {
-            Button(String(localized: "Editar")) {}
-                .disabled(true)
+        if let edit, let selected, edit.wordID == selected.id {
+            editBar(edit)
+        } else if let selected {
+            Button(String(localized: "Editar")) {
+                saveFailed = false
+                edit = WordEdit(selected)
+            }
             Button {
             } label: {
                 Image(systemName: "trash")
@@ -101,6 +130,59 @@ struct VocabularyView: View {
             Color.clear
                 .frame(width: 1, height: 1)
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// The title bar of `j2-editar` over the detail column: "Editando" and the lemma as it was, then
+    /// "Cancelar" (Esc) and "Salvar", disabled while the lemma or the translation is empty
+    /// (criteria 19, 21, 26).
+    @ViewBuilder
+    private func editBar(_ edit: WordEdit) -> some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(String(localized: "Editando"))
+                    .font(.system(size: 15, weight: .semibold))
+                Text(edit.original.lemma)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+        }
+        // The toolbar lays the group out from its trailing edge with the buttons over the end of
+        // this item: its width brings the title to the detail column's leading edge, as in the
+        // frame, and the padding keeps a long lemma from running under the buttons.
+        .padding(.trailing, Self.editButtonsWidth)
+        .frame(width: max(Self.editButtonsWidth + 80, detailWidth - 5))
+        Button(String(localized: "Cancelar"), action: cancelEdit)
+            .keyboardShortcut(.cancelAction)
+        Button(String(localized: "Salvar"), action: saveEdit)
+            .buttonStyle(.borderedProminent)
+            .disabled(!edit.canSave)
+    }
+
+    /// "Cancelar" and "Salvar" with their spacing (`j2-editar`).
+    private static let editButtonsWidth: CGFloat = 140
+
+    /// "Cancelar" and Esc (criterion 26): drops the draft without writing.
+    private func cancelEdit() {
+        edit = nil
+        saveFailed = false
+    }
+
+    /// "Salvar" (criteria 22, 28): the draft goes to `Vocabulary.apply`; on failure the edit stays
+    /// with its draft and the line.
+    private func saveEdit() {
+        guard let edit, edit.canSave else { return }
+        do {
+            try vocabulary.apply(edit)
+            self.edit = nil
+            saveFailed = false
+        } catch {
+            saveFailed = true
         }
     }
 
