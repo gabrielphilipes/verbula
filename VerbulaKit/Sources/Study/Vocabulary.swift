@@ -182,7 +182,8 @@ public final class Vocabulary {
                 formRange: lookup.formRange,
                 origin: lookup.source.origin.rawValue,
                 sourceAppName: lookup.source.appName,
-                createdAt: lookup.date
+                createdAt: lookup.date,
+                imageData: Self.imageData(for: lookup)
             )
             context.insert(occurrence)
             occurrence.word = entry
@@ -216,6 +217,15 @@ public final class Vocabulary {
         }
         revision += 1
         return true
+    }
+
+    /// Door 3 (criteria 33, 34): the reduced capture of a lookup from P4; `nil` for P1 and J4. A
+    /// capture that cannot be encoded saves the context without it.
+    private static func imageData(for lookup: WordLookup) -> Data? {
+        guard let image = lookup.image else { return nil }
+        let data = CaptureImageReduction.png(from: image)
+        if data == nil { logger.error("Reducing the capture failed; the context is saved without it") }
+        return data
     }
 
     // MARK: Fetching

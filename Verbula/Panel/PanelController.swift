@@ -286,10 +286,13 @@ final class PanelController {
                 provider: provider,
                 recognition: recognition,
                 speech: speech,
+                cards: cards,
+                words: words,
                 actions: CapturePanelActions(
                     copy: { [weak self] in self?.copy() },
                     captureAgain: { [weak self] in self?.onCaptureAgain?() },
-                    heightChanged: { [weak self] in self?.resizeCapture(to: $0) }
+                    heightChanged: { [weak self] in self?.resizeCapture(to: $0) },
+                    openWord: { [weak self] in self?.openCaptureWord($0, anchor: $1, rect: $2, of: $3) }
                 )
             )
         )
@@ -328,6 +331,22 @@ final class PanelController {
             source: context.source, date: Date()
         ) else { return }
         cards.open(lookup, anchor: side.panelAnchor, rect: rect, of: view)
+    }
+
+    /// 2a criteria 32, 33: the card of a word of P4's recognized text (clicked on the image or in
+    /// the text), saved with the capture's origin and app, the click's date and the capture, which
+    /// "Salvar" stores reduced; closing P4 without saving drops it with the rest of P4 (criterion 35).
+    private func openCaptureWord(_ target: WordTarget, anchor: String, rect: NSRect, of view: NSView) {
+        let context = words.context()
+        guard content == .capture, case .text(let result) = recognition.phase,
+              let completed = controller.completedTranslation, completed.sourceText == result.text,
+              let studyLanguageID = context.studyLanguageID
+        else { return }
+        guard let lookup = WordLookup(
+            target: target, in: result.text, pair: controller.pair, studyLanguageID: studyLanguageID,
+            source: context.source, date: Date(), image: recognition.image
+        ) else { return }
+        cards.open(lookup, anchor: anchor, rect: rect, of: view)
     }
 
     /// D5: P4 becomes P1 in the same panel, after its translation is recorded.

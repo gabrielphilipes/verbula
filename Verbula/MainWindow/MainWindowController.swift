@@ -13,6 +13,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     /// "Gerenciar idiomas…" of the language menu (criterion 45).
     private let manageLanguages: () -> Void
     private let emptyActions: HistoryEmptyActions
+    /// The J4 detail's clickable words and their card (2a criteria 36, 37).
+    private let words: HistoryWords
     private var window: NSWindow?
 
     init(
@@ -20,13 +22,15 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         storeFolder: URL,
         languages: StudyLanguages,
         manageLanguages: @escaping () -> Void,
-        emptyActions: HistoryEmptyActions
+        emptyActions: HistoryEmptyActions,
+        words: HistoryWords
     ) {
         self.store = store
         self.storeFolder = storeFolder
         self.languages = languages
         self.manageLanguages = manageLanguages
         self.emptyActions = emptyActions
+        self.words = words
     }
 
     /// P0 "Histórico" (⌘Y).
@@ -37,9 +41,12 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         NSApp.activate()
         if !window.isVisible { window.center() }
         window.makeKeyAndOrderFront(nil)
+        words.watchEscape(in: window)
     }
 
     func windowWillClose(_ notification: Notification) {
+        words.close()
+        words.stopWatchingEscape()
         NSApp.setActivationPolicy(.accessory)
     }
 
@@ -50,7 +57,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 storeFolder: storeFolder,
                 languages: languages,
                 manageLanguages: manageLanguages,
-                emptyActions: emptyActions
+                emptyActions: emptyActions,
+                words: words
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]

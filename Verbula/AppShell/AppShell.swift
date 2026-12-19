@@ -46,7 +46,8 @@ final class AppShell {
             provider: provider,
             detector: DirectionDetector()
         )
-        let panel = PanelController(controller: controller, provider: provider, vocabulary: Vocabulary(container: container))
+        let vocabulary = Vocabulary(container: container)
+        let panel = PanelController(controller: controller, provider: provider, vocabulary: vocabulary)
         let recorder = HistoryRecorder(controller: controller, store: history)
         // Phase 2a: a card saves in the study language the panel translates with (Must never
         // "Palavra no idioma errado") and closes before a pair change empties the panel (criterion 26).
@@ -89,6 +90,12 @@ final class AppShell {
                 translateSelection: { triggers.translateSelectionOfPreviousApp() },
                 captureScreen: { triggers.captureScreen() },
                 capture: triggers.captureAvailability
+            ),
+            // 2a criterion 36: J4 saves in the active study language, the one its list shows.
+            words: HistoryWords(
+                vocabulary: vocabulary,
+                capabilities: controller.capabilities,
+                studyLanguageID: { studyLanguages.active?.id }
             )
         )
         self.provider = provider
