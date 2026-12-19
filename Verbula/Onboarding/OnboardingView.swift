@@ -3,7 +3,7 @@ import Translate
 
 /// O1–O5 · Proposta A · Assistente centralizado (canvas frames `o1-a`…`o5-a`,
 /// `.doan/canvases/1-installation-onboarding.html`): the step in the middle and the footer with
-/// "Voltar", the 5 step dots (AD-012) and "Pular"/"Continuar"/"Concluir". Each step is its own view.
+/// "Voltar", the 5 or 6 step dots (criterion 46) and "Pular"/"Continuar"/"Concluir". Each step is its own view.
 struct OnboardingView: View {
     static let size = CGSize(width: 620, height: 460)
 
@@ -30,6 +30,10 @@ struct OnboardingView: View {
         case .features: OnboardingFeaturesView(model: model)
         case .shortcuts: OnboardingShortcutsView(model: model)
         case .menuBar: OnboardingMenuBarView(model: model)
+        case .firstTranslation:
+            if let firstTranslation = model.firstTranslation {
+                OnboardingFirstTranslationView(model: firstTranslation)
+            }
         }
     }
 
@@ -52,9 +56,9 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!model.flow.canContinue)
+                .disabled(!model.canContinue)
             }
-            StepDots(current: model.step.rawValue, count: OnboardingFlow.stepCount)
+            StepDots(current: model.step.rawValue, count: model.flow.stepCount)
         }
         .padding(EdgeInsets(top: 14, leading: 20, bottom: 18, trailing: 20))
     }

@@ -25,7 +25,8 @@ public struct SavedWord: Sendable, Equatable {
         studyLanguageID = entry.studyLanguageID
         key = entry.key
         lemma = entry.lemma
-        partOfSpeech = entry.partOfSpeech.flatMap(PartOfSpeech.init(rawValue:))
+        // AD-102: a class picked in the J2 edit shows as P2 names it (phrasal → verb, expression → none).
+        partOfSpeech = VocabularyClass(stored: entry.partOfSpeech, key: entry.key)?.cardPartOfSpeech
         translation = entry.translation
         definition = entry.definition
         explanation = entry.explanation
@@ -82,18 +83,25 @@ public enum VocabularyError: Error, Equatable {
 
 /// The vocabulary (F5.1–F5.3, Shape 5): finds a saved word by its key and saves words with their
 /// contexts. Must never "Perder vocabulário": it always fetches before inserting (`#Unique` would
-/// upsert over the saved word), saves before reporting success and never deletes.
+/// upsert over the saved word) and saves before reporting success. It deletes only on the author's
+/// confirmed request, through three paths: `deleteWord(id:)` and `deleteStudyLanguage(id:)` (each
+/// behind its confirmation alert) and `apply(_:)`, which removes only the contexts the edit marked
+/// (2b "Apagar sem confirmar").
 @MainActor @Observable
 public final class Vocabulary {
     /// Bumped after every successful save; views that read `savedKeys` refresh with it.
-    public private(set) var revision = 0
+    public internal(set) var revision = 0
 
-    @ObservationIgnored private let context: ModelContext
-    @ObservationIgnored private let persist: (ModelContext) throws -> Void
+    /// Internal for the reads of `Vocabulary+List.swift`.
+    @ObservationIgnored let context: ModelContext
+    /// Internal for the writes of `Vocabulary+Edit.swift` and `Vocabulary+DeleteLanguage.swift`.
+    @ObservationIgnored let persist: (ModelContext) throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let persistent: Bool
     /// Keys per study language, read once and updated by `save`.
-    @ObservationIgnored private var keysCache: [UUID: Set<String>] = [:]
+    @ObservationIgnored var keysCache: [UUID: Set<String>] = [:]
+    /// The J2 words per study language, valid while `revision` is the one they were read at.
+    @ObservationIgnored var wordsCache: [UUID: (revision: Int, words: [VocabularyWord])] = [:]
     @ObservationIgnored private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula",
         category: "vocabulary"
@@ -127,6 +135,17 @@ public final class Vocabulary {
     public func word(key: String, studyLanguageID: UUID) -> SavedWord? {
         _ = revision
         return (try? fetchEntry(key: key, studyLanguageID: studyLanguageID)).flatMap { $0.map(SavedWord.init) }
+    }
+
+    /// O6 (2b criteria 49, 52): some word of `sentence` (its `targets`) is saved with `sentence` as a
+    /// context, so "Salvar e concluir" from any word ends the onboarding and "Concluir" is enabled.
+    public func hasSavedContext(_ sentence: String, targets: [WordTarget], studyLanguageID: UUID) -> Bool {
+        _ = revision
+        let keys = savedKeys(studyLanguageID: studyLanguageID)
+        return targets.contains { target in
+            keys.contains(target.key)
+                && (word(key: target.key, studyLanguageID: studyLanguageID)?.hasContext(sentence) ?? false)
+        }
     }
 
     /// Keys of every word saved in `studyLanguageID` (`SavedWordMarks`, criterion 28).

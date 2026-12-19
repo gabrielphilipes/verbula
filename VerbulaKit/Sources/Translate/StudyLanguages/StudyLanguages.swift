@@ -26,8 +26,10 @@ public struct StudyLanguageEntry: Sendable, Hashable, Identifiable {
 }
 
 /// The study languages (F1.4, AD-049) and the active one (door 3, AD-056): the single source of the
-/// active pair. Rows are only created or archived (`archivedAt`), never deleted ("Perder dados").
-/// The list of a native language is in the order the languages were added (AD-073).
+/// active pair. This type only creates or archives rows (`archivedAt`), never deletes them ("Perder
+/// dados"); the one path that deletes a row is A2's "Apagar de vez" (`Vocabulary.deleteStudyLanguage`,
+/// 2b AD-068), which then calls `didDelete(_:)`. The list of a native language is in the order the
+/// languages were added (AD-073).
 @MainActor @Observable
 public final class StudyLanguages {
     /// `UserDefaults` key of the active study language (door 3): its UUID as text.
@@ -156,6 +158,28 @@ public final class StudyLanguages {
             setActive(first)
         }
         return true
+    }
+
+    /// 2b criterion 36 (AD-068): "Apagar de vez" needs a not archived language that is not the only
+    /// one of its native's list.
+    public func canDelete(_ id: StudyLanguageEntry.ID) -> Bool {
+        guard let entry = entries.first(where: { $0.id == id && !$0.isArchived }) else { return false }
+        return languages(native: entry.nativeLanguage).count > 1
+    }
+
+    /// 2b criterion 39 (AD-068, AD-073): the row `id` was deleted from the store. Reads the rows
+    /// again; when it was the active language, the first of its native's list becomes active, as
+    /// when archiving (AD-053).
+    public func didDelete(_ id: StudyLanguageEntry.ID) {
+        let deleted = entries.first { $0.id == id }
+        reload()
+        guard let deleted, active?.id == id else { return }
+        if let first = languages(native: deleted.nativeLanguage).first {
+            setActive(first)
+        } else {
+            active = nil
+            activeChanged()
+        }
     }
 
     /// Makes `id` the active language (P0 submenu, main window picker).

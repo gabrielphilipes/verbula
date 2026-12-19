@@ -22,11 +22,11 @@ enum StatusMenu {
     }
 
     /// Builds the menu. `target` receives `translate(_:)`, `translateSelection(_:)`, `showHistory(_:)`,
-    /// `capture(_:)`, `showSettings(_:)`, `chooseLanguage(_:)` (the item's `representedObject` is the
+    /// `showVocabulary(_:)`, `capture(_:)`, `showSettings(_:)`, `chooseLanguage(_:)` (the item's `representedObject` is the
     /// `StudyLanguageEntry.ID`) and `manageLanguages(_:)`.
     static func make(
         study: StudyMenu, target: AnyObject, translate: Selector, translateSelection: Selector,
-        history: Selector, capture: Selector, settings: Selector, chooseLanguage: Selector, manageLanguages: Selector
+        history: Selector, vocabulary: Selector, capture: Selector, settings: Selector, chooseLanguage: Selector, manageLanguages: Selector
     ) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -50,7 +50,9 @@ enum StatusMenu {
 
         // "Revisar" without the card counter (phase 3).
         menu.addItem(item(String(localized: "Revisar"), symbol: "square.on.square", key: "r", modifiers: [.command]))
-        menu.addItem(item(String(localized: "Vocabulário"), symbol: "book", key: "2", modifiers: [.command]))
+        // Phase 2b: the J2 (2b criterion 1).
+        menu.addItem(item(String(localized: "Vocabulário"), symbol: "book", key: "2", modifiers: [.command],
+                          action: vocabulary, target: target))
         menu.addItem(item(String(localized: "Escrever"), symbol: "pencil", key: "3", modifiers: [.command]))
         menu.addItem(item(String(localized: "Histórico"), symbol: "clock", key: "y", modifiers: [.command],
                           action: history, target: target))

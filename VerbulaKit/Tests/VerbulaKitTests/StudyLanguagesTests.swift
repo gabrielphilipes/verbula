@@ -192,8 +192,18 @@ struct OnboardingProgressTests {
     @Test func completedWithAnActiveLanguageSkipsIt() {
         let progress = OnboardingProgress(defaults: store.defaults)
         progress.markCompleted()
-        #expect(store.defaults.integer(forKey: "onboarding.completedVersion") == 1)
+        // Door 3 of 2b (criterion 51): the 2b onboarding writes 2.
+        #expect(store.defaults.integer(forKey: "onboarding.completedVersion") == 2)
         #expect(!progress.needsOnboarding(hasActiveLanguage: true))
         #expect(progress.needsOnboarding(hasActiveLanguage: false))
+    }
+
+    // Criterion 51 (Q7): a 1c install (1) and a 2b one (2) never see the onboarding again.
+    @Test(arguments: [1, 2])
+    func versionOneOrTwoCountsAsCompleted(version: Int) {
+        store.defaults.set(version, forKey: OnboardingProgress.completedVersionKey)
+        let progress = OnboardingProgress(defaults: store.defaults)
+        #expect(progress.completedVersion == version)
+        #expect(!progress.needsOnboarding(hasActiveLanguage: true))
     }
 }

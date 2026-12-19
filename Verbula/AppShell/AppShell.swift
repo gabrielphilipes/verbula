@@ -71,6 +71,7 @@ final class AppShell {
         let loginItems = LoginItemRule(service: SystemLoginItemService())
         let languagesSettings = LanguagesSettingsModel(
             languages: studyLanguages,
+            vocabulary: vocabulary,
             capabilities: controller.capabilities,
             featureSources: .app
         )
@@ -96,7 +97,10 @@ final class AppShell {
                 vocabulary: vocabulary,
                 capabilities: controller.capabilities,
                 studyLanguageID: { studyLanguages.active?.id }
-            )
+            ),
+            // 2b S1: the J2 reads the vocabulary P2 saves to, so it refreshes on every save.
+            vocabulary: vocabulary,
+            capabilities: controller.capabilities
         )
         self.provider = provider
         self.controller = controller
@@ -111,6 +115,7 @@ final class AppShell {
         let onboarding = OnboardingWindowController(
             languages: studyLanguages,
             capabilities: controller.capabilities,
+            vocabulary: vocabulary,
             featureSources: .app,
             loginItems: loginItems
         )
@@ -119,6 +124,7 @@ final class AppShell {
             onTranslate: { triggers.openPanel() },
             onTranslateSelection: { triggers.translateSelectionFromMenu() },
             onHistory: { mainWindow.showHistory() },
+            onVocabulary: { mainWindow.showVocabulary() },
             onCapture: { triggers.captureScreen() },
             onSettings: { settings.show() },
             onContinueSetup: { onboarding.bringForward() },
@@ -127,7 +133,7 @@ final class AppShell {
         )
         let statusItem = self.statusItem
         #if DEBUG
-        // 2a S7 (criteria 38, 39): Dev build only, through the panel's vocabulary so P1 marks refresh.
+        // 2a S7 (criteria 38, 39), 2b S7 (criterion 54): Dev build only, through the panel's vocabulary so P1 marks refresh.
         statusItem.onSeedSampleVocabulary = {
             guard let active = studyLanguages.active, let pair = studyLanguages.activePair else { return }
             let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula", category: "vocabulary")
@@ -158,6 +164,8 @@ final class AppShell {
         }
         // Criterion 48: A1 "Abrir…" opens the onboarding in the review mode (closing only closes, 49).
         settings.general.onReviewOnboarding = { onboarding.show(mode: .review) }
+        // 2b criterion 53: "seis"/"cinco passos" by the active study language.
+        settings.general.activeStudyTag = { studyLanguages.active?.studyLanguage }
         onboarding.onFinish = { [weak self] mode, end in self?.onboardingFinished(mode: mode, end: end) }
         onboarding.loadCatalog = { [weak self] in
             await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -254,7 +262,7 @@ final class AppShell {
         }
     }
 
-    /// O5 ended (criterion 25): the onboarding is completed and the app starts as in 1b with the
+    /// The onboarding ended (criteria 25, 51): it is completed (version 2) and the app starts as in 1b with the
     /// active pair. The login item was applied by the model ("Concluir" only, criterion 27).
     private func onboardingFinished(mode: OnboardingMode, end: OnboardingEnd) {
         progress.markCompleted()

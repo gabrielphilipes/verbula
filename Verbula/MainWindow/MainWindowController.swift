@@ -1,5 +1,6 @@
 import AppKit
 import Capabilities
+import Study
 import SwiftUI
 import Translate
 
@@ -15,7 +16,13 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     private let emptyActions: HistoryEmptyActions
     /// The J4 detail's clickable words and their card (2a criteria 36, 37).
     private let words: HistoryWords
+    /// The J2 (2b S1).
+    private let vocabulary: Vocabulary
+    private let capabilities: LanguageCapabilities
+    private let navigation = MainWindowNavigation()
     private var window: NSWindow?
+    /// ⌘2 and ⌘Y while the window is key (2b criterion 1).
+    private var keyMonitor: Any?
 
     init(
         store: HistoryStore,
@@ -23,7 +30,9 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         languages: StudyLanguages,
         manageLanguages: @escaping () -> Void,
         emptyActions: HistoryEmptyActions,
-        words: HistoryWords
+        words: HistoryWords,
+        vocabulary: Vocabulary,
+        capabilities: LanguageCapabilities
     ) {
         self.store = store
         self.storeFolder = storeFolder
@@ -31,10 +40,22 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.manageLanguages = manageLanguages
         self.emptyActions = emptyActions
         self.words = words
+        self.vocabulary = vocabulary
+        self.capabilities = capabilities
     }
 
     /// P0 "Histórico" (⌘Y).
     func showHistory() {
+        show(.history)
+    }
+
+    /// P0 "Vocabulário" (⌘2, 2b criterion 1).
+    func showVocabulary() {
+        show(.vocabulary)
+    }
+
+    private func show(_ section: MainWindowNavigation.Section) {
+        navigation.section = section
         let window = self.window ?? makeWindow()
         self.window = window
         NSApp.setActivationPolicy(.regular)
@@ -42,12 +63,34 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         if !window.isVisible { window.center() }
         window.makeKeyAndOrderFront(nil)
         words.watchEscape(in: window)
+        watchSectionKeys(in: window)
     }
 
     func windowWillClose(_ notification: Notification) {
         words.close()
         words.stopWatchingEscape()
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
         NSApp.setActivationPolicy(.accessory)
+    }
+
+    /// The P0 key equivalents of the sections that work, inside the window: ⌘2 "Vocabulário" and
+    /// ⌘Y "Histórico". P0's own key equivalents only act while its menu is open.
+    private func watchSectionKeys(in window: NSWindow) {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak window] event in
+            guard let window, event.window === window,
+                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command
+            else { return event }
+            let section: MainWindowNavigation.Section
+            switch event.charactersIgnoringModifiers {
+            case "2": section = .vocabulary
+            case "y": section = .history
+            default: return event
+            }
+            MainActor.assumeIsolated { self?.navigation.section = section }
+            return nil
+        }
     }
 
     private func makeWindow() -> NSWindow {
@@ -58,7 +101,10 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 languages: languages,
                 manageLanguages: manageLanguages,
                 emptyActions: emptyActions,
-                words: words
+                words: words,
+                navigation: navigation,
+                vocabulary: vocabulary,
+                capabilities: capabilities
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]

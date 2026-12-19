@@ -1,10 +1,22 @@
 import Capabilities
+import Observation
+import Study
 import SwiftUI
 import Translate
 
+/// The section of the main window the sidebar shows (2b criterion 1). Owned by
+/// `MainWindowController`, so P0 and ⌘2/⌘Y choose it too.
+@MainActor @Observable
+final class MainWindowNavigation {
+    enum Section: Hashable { case review, vocabulary, writing, history, statistics }
+
+    var section: Section = .history
+}
+
 /// J4 · Proposta B · Três colunas e foco (canvas frames `j4-b`, `j4-digitado`, `j4-vazio`,
 /// `.doan/canvases/3-main-window.html`). Phase 1a: only "Histórico" works; the other sections
-/// are shown disabled and without counters (AD-004, criterion 32).
+/// are shown disabled and without counters (AD-004, criterion 32). Phase 2b: "Vocabulário" (J2)
+/// works and shows its count.
 struct MainWindowView: View {
     let store: HistoryStore
     let storeFolder: URL
@@ -14,6 +26,10 @@ struct MainWindowView: View {
     let manageLanguages: () -> Void
     let emptyActions: HistoryEmptyActions
     let words: HistoryWords
+    let navigation: MainWindowNavigation
+    /// The J2's words (2b S1), the same `Vocabulary` P1 and P2 save with.
+    let vocabulary: Vocabulary
+    let capabilities: LanguageCapabilities
 
     var body: some View {
         if let pair = languages.activePair {
@@ -23,35 +39,64 @@ struct MainWindowView: View {
 
     private func content(pair: LanguagePair) -> some View {
         NavigationSplitView {
-            MainSidebar(pair: pair, languages: languages, manageLanguages: manageLanguages)
+            MainSidebar(
+                pair: pair,
+                languages: languages,
+                manageLanguages: manageLanguages,
+                navigation: navigation,
+                vocabularyCount: languages.active.map { vocabulary.wordCount(studyLanguageID: $0.id) } ?? 0
+            )
                 // The canvas title bar has only the traffic lights.
                 .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
         } detail: {
-            HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
+            switch navigation.section {
+            case .vocabulary:
+                if let active = languages.active {
+                    VocabularyView(
+                        vocabulary: vocabulary,
+                        studyLanguageID: active.id,
+                        pair: pair,
+                        capabilities: capabilities,
+                        translate: emptyActions.translate
+                    )
+                    // 2b criterion 12: another language starts with the search (and S2's filters)
+                    // cleared and its first word selected.
+                    .id(active.id)
+                }
+            default:
+                HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
+            }
         }
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)
+        // The J4 card belongs to the J4 detail.
+        .onChange(of: navigation.section) { _, _ in words.close() }
     }
 }
 
 /// Sidebar of the main window.
 private struct MainSidebar: View {
-    enum Section: Hashable { case review, vocabulary, writing, history, statistics }
+    typealias Section = MainWindowNavigation.Section
 
     let pair: LanguagePair
     let languages: StudyLanguages
     let manageLanguages: () -> Void
+    @Bindable var navigation: MainWindowNavigation
+    /// 2b criterion 2: the active language's words; no counter with 0 (`j2-b-vazio`).
+    let vocabularyCount: Int
 
     var body: some View {
-        List(selection: .constant(Section.history)) {
+        List(selection: $navigation.section) {
             languageBlock
                 .listRowSeparator(.hidden)
                 .selectionDisabled()
 
             SwiftUI.Section(String(localized: "Estudo")) {
                 row(String(localized: "Revisão"), symbol: "square.on.square", tag: .review)
-                row(String(localized: "Vocabulário"), symbol: "book", tag: .vocabulary)
+                Label(String(localized: "Vocabulário"), systemImage: "book")
+                    .badge(vocabularyCount)
+                    .tag(Section.vocabulary)
                 row(String(localized: "Escrever"), symbol: "pencil", tag: .writing)
             }
             SwiftUI.Section(String(localized: "Registro")) {

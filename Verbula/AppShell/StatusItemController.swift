@@ -16,6 +16,7 @@ final class StatusItemController: NSObject {
     private let onTranslate: () -> Void
     private let onTranslateSelection: () -> Void
     private let onHistory: () -> Void
+    private let onVocabulary: () -> Void
     private let onCapture: () -> Void
     private let onSettings: () -> Void
     private let onContinueSetup: () -> Void
@@ -34,6 +35,7 @@ final class StatusItemController: NSObject {
         onTranslate: @escaping () -> Void,
         onTranslateSelection: @escaping () -> Void,
         onHistory: @escaping () -> Void,
+        onVocabulary: @escaping () -> Void,
         onCapture: @escaping () -> Void,
         onSettings: @escaping () -> Void,
         onContinueSetup: @escaping () -> Void,
@@ -43,6 +45,7 @@ final class StatusItemController: NSObject {
         self.onTranslate = onTranslate
         self.onTranslateSelection = onTranslateSelection
         self.onHistory = onHistory
+        self.onVocabulary = onVocabulary
         self.onCapture = onCapture
         self.onSettings = onSettings
         self.onContinueSetup = onContinueSetup
@@ -85,6 +88,7 @@ final class StatusItemController: NSObject {
             translate: #selector(translate(_:)),
             translateSelection: #selector(translateSelection(_:)),
             history: #selector(showHistory(_:)),
+            vocabulary: #selector(showVocabulary(_:)),
             capture: #selector(capture(_:)),
             settings: #selector(showSettings(_:)),
             chooseLanguage: #selector(chooseLanguage(_:)),
@@ -138,6 +142,10 @@ final class StatusItemController: NSObject {
 
     @objc private func showHistory(_ sender: Any?) {
         onHistory()
+    }
+
+    @objc private func showVocabulary(_ sender: Any?) {
+        onVocabulary()
     }
 
     @objc private func showSettings(_ sender: Any?) {

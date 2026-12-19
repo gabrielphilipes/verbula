@@ -1,6 +1,7 @@
 import AppKit
 import Capabilities
 import Capture
+import Study
 import SwiftUI
 import Translate
 
@@ -10,30 +11,35 @@ import Translate
 final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let languages: StudyLanguages
     private let capabilities: LanguageCapabilities
+    /// O6 saves the first word here (criterion 49).
+    private let vocabulary: Vocabulary
     private let featureSources: PairFeatures.Sources
     private let loginItems: LoginItemRule
     /// The language catalog for O2 (read once by `AppShell`).
     var loadCatalog: @MainActor () async -> LanguageCatalog = {
         LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
     }
-    /// Called when O5 ends ("Concluir" or "Pular"), before the window closes. Marks the onboarding
-    /// completed and starts the app as in 1b (criterion 25).
+    /// Called when the onboarding ends ("Concluir" or "Pular" on O5 without O6; "Salvar e concluir",
+    /// "Concluir" or "Pular" on O6), before the window closes. Marks the onboarding completed and
+    /// starts the app as in 1b (criteria 25, 51).
     var onFinish: @MainActor (OnboardingMode, OnboardingEnd) -> Void = { _, _ in }
     /// The open onboarding window, from `show(mode:)` until it closes, minimized or not (criterion 22).
     private var presence = OnboardingWindowPresence<NSWindow>()
     private var window: NSWindow? { presence.window }
     private var model: OnboardingModel?
-    /// Set when O5 ended, so closing the window does not quit the app.
+    /// Set when the onboarding ended, so closing the window does not quit the app.
     private var finished = false
 
     init(
         languages: StudyLanguages,
         capabilities: LanguageCapabilities,
+        vocabulary: Vocabulary,
         featureSources: PairFeatures.Sources,
         loginItems: LoginItemRule
     ) {
         self.languages = languages
         self.capabilities = capabilities
+        self.vocabulary = vocabulary
         self.featureSources = featureSources
         self.loginItems = loginItems
     }
@@ -70,6 +76,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
             mode: mode,
             languages: languages,
             capabilities: capabilities,
+            vocabulary: vocabulary,
             featureSources: featureSources,
             loginItems: loginItems,
             loadCatalog: { [weak self] in
@@ -113,6 +120,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard presence.closed(notification.object as? NSWindow) else { return }
         let quits = model?.mode == .firstRun && !finished
+        model?.windowWillClose()
         model = nil
         if quits { NSApp.terminate(nil) }
     }

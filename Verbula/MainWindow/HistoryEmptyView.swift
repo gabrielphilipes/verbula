@@ -66,8 +66,8 @@ struct HistoryEmptyView: View {
 }
 
 /// A shortcut drawn as a key cap ("⌃⌥T"): the current shortcut of `name`, read from
-/// `KeyboardShortcuts`; nothing when the author cleared it.
-private struct Keycap: View {
+/// `KeyboardShortcuts`; nothing when the author cleared it. Also used by the J2 empty state.
+struct Keycap: View {
     let name: KeyboardShortcuts.Name
 
     init(for name: KeyboardShortcuts.Name) { self.name = name }
