@@ -1,13 +1,15 @@
 #if DEBUG
 import Capabilities
+import CoreGraphics
+import CoreText
 import Foundation
 import Lexicon
 import Translate
 
-/// Phase 2a S7 (criteria 38, 39): the words the canvas frames draw, with their contexts, for the
-/// Dev build's P0 item "Semear vocabulário de exemplo". Debug only: the Release build has neither
-/// the list nor the rule. Everything goes through `Vocabulary.save`, so the seed obeys the same
-/// rules as "Salvar" (fetch before insert, write before reporting).
+/// Phase 2a S7 (criteria 38, 39) and 2b S7 (criterion 54): the words the canvas frames draw, with
+/// their contexts, for the Dev build's P0 item "Semear vocabulário de exemplo". Debug only: the
+/// Release build has neither the list nor the rule. Everything goes through `Vocabulary.save`, so
+/// the seed obeys the same rules as "Salvar" (fetch before insert, write before reporting).
 public enum SampleVocabulary {
     /// One sentence a sample word was found in.
     public struct Context: Sendable {
@@ -17,6 +19,9 @@ public enum SampleVocabulary {
         public let parts: [String]
         public let source: RecordSource
         public let date: Date
+        /// The context comes from a capture and is saved with a sample image drawn at seed time
+        /// (`j2-b`, "9 dez · Captura de tela", criterion 54).
+        public var hasImage = false
     }
 
     /// A sample word: what the frames show for it.
@@ -49,19 +54,23 @@ public enum SampleVocabulary {
         case partNotInSentence(String)
     }
 
-    /// Criterion 38: saves every sample word that is not in `studyLanguageID` yet, each with all of
-    /// its contexts, and skips the ones already saved (so running it twice changes nothing).
+    /// Criteria 38 (2a) and 54 (2b): saves every sample context that `studyLanguageID` does not have
+    /// yet, creating the word on its first one, and skips what already exists - a word counts as
+    /// skipped when all of its sample sentences are saved - so running it twice changes nothing. A
+    /// word the author saved first keeps its own fields (`Vocabulary.save` never overwrites them).
     @MainActor
     public static func seed(into vocabulary: Vocabulary, studyLanguageID: UUID, pair: LanguagePair) throws -> Result {
         guard pair.study.languageCode == .english else { throw SeedError.notEnglish }
         var added: [String] = []
         var skipped: [String] = []
         for word in words {
-            if vocabulary.word(key: word.key, studyLanguageID: studyLanguageID) != nil {
+            let saved = Set(vocabulary.word(key: word.key, studyLanguageID: studyLanguageID)?.sentences ?? [])
+            let missing = word.contexts.filter { !saved.contains($0.sentence) }
+            guard !missing.isEmpty else {
                 skipped.append(word.lemma)
                 continue
             }
-            for context in word.contexts {
+            for context in missing {
                 let lookup = try lookup(for: word, in: context, studyLanguageID: studyLanguageID, pair: pair)
                 try vocabulary.save(VocabularySave(
                     lookup: lookup,
@@ -99,9 +108,39 @@ public enum SampleVocabulary {
         )
         guard let lookup = WordLookup(
             target: target, in: context.sentence, pair: pair, studyLanguageID: studyLanguageID,
-            source: context.source, date: context.date
+            source: context.source, date: context.date,
+            image: context.hasImage ? captureImage(of: context.sentence) : nil
         ) else { throw SeedError.partNotInSentence(word.lemma) }
         return lookup
+    }
+
+    /// Criterion 54: a stand-in for the screen area the capture context was read from, drawn in
+    /// memory when the seed runs: the sentence in dark text on a light window, between gray lines
+    /// like the `j2-b` thumbnail. `nil` only if Core Graphics cannot draw.
+    static func captureImage(of sentence: String) -> CGImage? {
+        let width = 760, height = 200
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        context.setFillColor(CGColor(srgbRed: 0.96, green: 0.96, blue: 0.97, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.setFillColor(CGColor(srgbRed: 0.78, green: 0.78, blue: 0.80, alpha: 1))
+        context.fill(CGRect(x: 32, y: 150, width: 420, height: 14))
+        context.fill(CGRect(x: 32, y: 36, width: 520, height: 14))
+        context.fill(CGRect(x: 32, y: 12, width: 300, height: 14))
+        let font = CTFontCreateUIFontForLanguage(.system, 24, "en" as CFString)
+            ?? CTFontCreateWithName("Helvetica" as CFString, 24, nil)
+        let text = NSAttributedString(string: sentence, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String):
+                CGColor(srgbRed: 0.11, green: 0.11, blue: 0.12, alpha: 1),
+        ])
+        context.textPosition = CGPoint(x: 32, y: 92)
+        CTLineDraw(CTLineCreateWithAttributedString(text), context)
+        return context.makeImage()
     }
 
     /// December 2026, the month the frames are dated in, at `hour:minute` local time.
@@ -125,7 +164,7 @@ public enum SampleVocabulary {
                 Context(
                     sentence: "I couldn't figure it out from the error message alone.",
                     sentenceTranslation: "Não consegui entender só pela mensagem de erro.",
-                    parts: ["figure", "out"], source: capture, date: day(9, 9, 30)
+                    parts: ["figure", "out"], source: capture, date: day(9, 9, 30), hasImage: true
                 ),
                 Context(
                     sentence: "We need to figure out why the build keeps failing.",
