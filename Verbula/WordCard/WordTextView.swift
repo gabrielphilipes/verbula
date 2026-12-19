@@ -18,8 +18,13 @@ struct WordMarks: Equatable {
 @MainActor
 class WordTextView: NSTextView {
     var marks = WordMarks() {
-        didSet { if marks != oldValue { applyMarks() } }
+        didSet {
+            if marks != oldValue { applyMarks() }
+            if marks.targets != oldValue.targets { wordElements = nil }
+        }
     }
+    /// Criterion 42: one accessibility element per clickable word, built when VoiceOver asks.
+    private var wordElements: [WordAccessibilityElement]?
     var onWordClick: ((WordTarget, NSRect) -> Void)?
 
     /// `--label-3`, `--brand`, `--accent-tint`, `--accent-strong` of `.doan/assets/macos.css`.
@@ -105,12 +110,69 @@ class WordTextView: NSTextView {
         }
     }
 
+    /// Criterion 42: VoiceOver sees each clickable word as an element with the action "Abrir card",
+    /// which opens its card as a click does.
+    override func accessibilityChildren() -> [Any]? {
+        let children = super.accessibilityChildren() ?? []
+        guard onWordClick != nil, !marks.targets.isEmpty else { return children }
+        if wordElements == nil {
+            let length = textStorage?.length ?? 0
+            wordElements = marks.targets.compactMap { target in
+                guard let first = target.ranges.first, NSMaxRange(first) <= length else { return nil }
+                return WordAccessibilityElement(target: target, text: string as NSString, in: self)
+            }
+        }
+        return children + (wordElements ?? [])
+    }
+
+    /// Opens the card of `target` as a click on it does (the accessibility action).
+    fileprivate func openCard(for target: WordTarget) {
+        guard let onWordClick, let first = target.ranges.first else { return }
+        onWordClick(target, rect(for: first))
+    }
+
     override func mouseMoved(with event: NSEvent) {
         if target(at: convert(event.locationInWindow, from: nil)) != nil {
             NSCursor.pointingHand.set()
         } else {
             super.mouseMoved(with: event)
         }
+    }
+}
+
+/// A clickable word for VoiceOver (criterion 42): a button named by the word, placed over it, whose
+/// press and custom action "Abrir card" open the card.
+@MainActor
+private final class WordAccessibilityElement: NSAccessibilityElement {
+    private nonisolated let target: WordTarget
+    private nonisolated(unsafe) weak var textView: WordTextView?
+
+    init(target: WordTarget, text: NSString, in textView: WordTextView) {
+        self.target = target
+        self.textView = textView
+        super.init()
+        setAccessibilityParent(textView)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(target.ranges.map { text.substring(with: $0) }.joined(separator: " "))
+        let union = target.ranges.map { textView.rect(for: $0) }.reduce(NSRect.null) { $0.union($1) }
+        // Parent space is the text view's, bottom-left origin.
+        setAccessibilityFrameInParentSpace(textView.isFlipped
+            ? NSRect(x: union.minX, y: textView.bounds.height - union.maxY, width: union.width, height: union.height)
+            : union)
+        setAccessibilityCustomActions([
+            NSAccessibilityCustomAction(name: String(localized: "Abrir card"), target: self, selector: #selector(open)),
+        ])
+    }
+
+    override nonisolated func accessibilityPerformPress() -> Bool {
+        open()
+    }
+
+    @objc private nonisolated func open() -> Bool {
+        let target = target
+        let textView = textView
+        MainActor.assumeIsolated { textView?.openCard(for: target) }
+        return true
     }
 }
 

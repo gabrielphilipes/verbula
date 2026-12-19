@@ -35,6 +35,10 @@ public struct SavedWord: Sendable, Equatable {
 
     public var contextCount: Int { sentences.count }
 
+    /// Criterion 20 (AD-062, AD-067): a saved word without an explanation (the generation failed or
+    /// the app quit) gets one generated again; `""`, removed by the author, never does.
+    public var needsExplanation: Bool { explanation == nil }
+
     /// Criterion 22 (Q11): `sentence` is already one of its contexts, ignoring spaces at the ends.
     public func hasContext(_ sentence: String) -> Bool {
         let wanted = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -191,6 +195,27 @@ public final class Vocabulary {
         keysCache[lookup.studyLanguageID]?.insert(lookup.key)
         revision += 1
         return SavedWord(entry)
+    }
+
+    /// Criteria 17, 20 (AD-067): writes a finished explanation to the saved word with `key`, only
+    /// when the word exists and has none yet (`nil`); a word removed or given an explanation since
+    /// (or emptied by the author) is left as it is. Returns whether it wrote.
+    @discardableResult
+    public func saveExplanation(_ explanation: String, key: String, studyLanguageID: UUID) throws -> Bool {
+        guard persistent, !explanation.isEmpty,
+              let entry = try fetchEntry(key: key, studyLanguageID: studyLanguageID),
+              entry.explanation == nil
+        else { return false }
+        entry.explanation = explanation
+        do {
+            try persist(context)
+        } catch {
+            Self.logger.error("Saving an explanation failed: \(String(describing: error), privacy: .public)")
+            context.rollback()
+            throw error
+        }
+        revision += 1
+        return true
     }
 
     // MARK: Fetching

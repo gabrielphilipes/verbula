@@ -11,7 +11,7 @@ import Translate
 /// close, change content or change the pair; `active` tells their text views which word to highlight.
 ///
 /// Extension points: P4 and the J4 detail (S5) open cards with their own `anchor` names and the
-/// same `WordLookup`; S2's dictionary and explanation live in `WordCardModel` and `WordCardView`.
+/// same `WordLookup`.
 @MainActor @Observable
 final class WordCardController {
     /// The word of the open card, in the text view named `anchor` (criterion 3).
@@ -25,6 +25,8 @@ final class WordCardController {
     @ObservationIgnored private let vocabulary: Vocabulary
     @ObservationIgnored private let speech: SpeechController
     @ObservationIgnored private let capabilities: LanguageCapabilities
+    /// Explanations of saved words that go on after their card closes (criterion 17).
+    @ObservationIgnored private let jobs: ExplanationJobs
     /// The card's own translator; its session lives only in the card view (AD-009).
     @ObservationIgnored private let provider = AppleTranslationProvider()
     @ObservationIgnored private var popover: NSPopover?
@@ -38,6 +40,7 @@ final class WordCardController {
         self.vocabulary = vocabulary
         self.speech = speech
         self.capabilities = capabilities
+        self.jobs = ExplanationJobs(vocabulary: vocabulary)
     }
 
     var isOpen: Bool { popover != nil }
@@ -53,7 +56,9 @@ final class WordCardController {
         let model = WordCardModel(
             lookup: lookup,
             vocabulary: vocabulary,
-            voiceLanguage: capabilities.voiceLanguage(for: lookup.pair.study)
+            jobs: jobs,
+            voiceLanguage: capabilities.voiceLanguage(for: lookup.pair.study),
+            explains: WordExplainer.isAvailable(for: lookup.pair)
         )
         let popover = NSPopover()
         popover.behavior = .applicationDefined

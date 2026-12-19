@@ -4,10 +4,10 @@ import SwiftUI
 import Translate
 
 /// P2 · Card da palavra (canvas frames `p2-a` and `p2-salva`, `.doan/canvases/2-panels.html`),
-/// 340 pt wide, in a popover anchored on the clicked word. S1 draws the header (lemma, class,
-/// isolated translation, "Ouvir"/"Lento"), the saved line and "Salvar"; the "nesta frase" line goes
-/// under the translation and the "DICIONÁRIO" and "EXPLICAÇÃO" sections go between the header and
-/// the saved line (S2), each with a divider on top.
+/// 340 pt wide, in a popover anchored on the clicked word: the header (lemma, class, isolated
+/// translation, the "nesta frase" line, "Ouvir"/"Lento"), the "DICIONÁRIO" and "EXPLICAÇÃO"
+/// sections of `WordCard.sections`, the saved line and the footer with "Salvar". Model text is drawn
+/// only through `GeneratedBadgeLabel`, which carries the "gerado no dispositivo" badge (criterion 16).
 struct WordCardView: View {
     let model: WordCardModel
     /// The card's own translator; its session lives in this view's `.translationTask` (AD-009).
@@ -20,8 +20,13 @@ struct WordCardView: View {
     private static let buttonPadding: CGFloat = 2
 
     var body: some View {
+        let card = model.shownCard
         VStack(alignment: .leading, spacing: 0) {
-            header
+            header(card)
+            ForEach(card.sections.filter { $0.kind != .senseInSentence }, id: \.kind) { section in
+                Divider()
+                sectionView(section)
+            }
             if let saved = model.saved {
                 Divider()
                 savedLine(saved)
@@ -39,14 +44,14 @@ struct WordCardView: View {
 
     // MARK: Header
 
-    private var header: some View {
+    private func header(_ card: WordCard) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(model.card.title)
+                Text(card.title)
                     .font(.system(size: 26, weight: .semibold, design: .serif))
                     .textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader)
-                if let partOfSpeech = model.card.partOfSpeech {
+                if let partOfSpeech = card.partOfSpeech {
                     Text(WordCardFormatting.name(of: partOfSpeech))
                         .font(.system(size: 12))
                         .italic()
@@ -55,6 +60,17 @@ struct WordCardView: View {
             }
             translation
                 .padding(.top, 6)
+            // Criterion 12 (AD-058): "nesta frase: <sentido>", smaller and grey, with the badge.
+            if let sense = card.sections.first(where: { $0.kind == .senseInSentence }) {
+                GeneratedBadgeLabel(section: sense) {
+                    Text(String(localized: "nesta frase: \(sense.text)"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 3)
+            }
             if let request = model.speech {
                 HStack(spacing: 6) {
                     Button {
@@ -95,6 +111,39 @@ struct WordCardView: View {
         }
     }
 
+    // MARK: Sections
+
+    /// `.card-sec`: "DICIONÁRIO" (criterion 13) or "EXPLICAÇÃO" (criterion 14).
+    @ViewBuilder
+    private func sectionView(_ section: WordCardSection) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switch section.kind {
+            case .dictionary:
+                sectionTitle(String(localized: "DICIONÁRIO"))
+                Text(section.text)
+                    .font(.system(size: 12.5))
+                    .lineSpacing(2.5)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            case .explanation, .senseInSentence:
+                GeneratedBadgeLabel(section: section) {
+                    sectionTitle(String(localized: "EXPLICAÇÃO"))
+                } content: {
+                    ExplanationBody(section: section, showsSkeleton: model.showsGeneratedSkeleton)
+                }
+            }
+        }
+        .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     // MARK: Saved
 
     /// `p2-salva`: "✓ No vocabulário desde 9 dez · 2 contextos".
@@ -117,6 +166,13 @@ struct WordCardView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
+            // Criteria 43, 44 (AD-065): why "Salvar" is off, or that the last save failed.
+            if let message = model.message {
+                Text(message)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: 0)
             if model.saved == nil {
                 saveButton
@@ -174,5 +230,111 @@ private struct SavedButtonStyle: ButtonStyle {
             .background(Color.savedGreenTint, in: RoundedRectangle(cornerRadius: 6))
             .opacity(configuration.isPressed ? 0.75 : (isEnabled ? 1 : 0.6))
             .contentShape(Rectangle())
+    }
+}
+
+/// The only way the card draws model text (Must never "Conteúdo gerado sem selo", criterion 16): the
+/// text, or the section title, followed by the "gerado no dispositivo" badge of a generated section.
+private struct GeneratedBadgeLabel<Title: View, Content: View>: View {
+    let section: WordCardSection
+    let title: Title
+    let content: Content
+
+    init(section: WordCardSection, @ViewBuilder title: () -> Title, @ViewBuilder content: () -> Content) {
+        self.section = section
+        self.title = title()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // The badge beside the text when both fit on one line, under it otherwise.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    title.fixedSize()
+                    if section.showsGeneratedBadge { GeneratedBadge() }
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    title
+                    if section.showsGeneratedBadge { GeneratedBadge() }
+                }
+            }
+            content
+        }
+    }
+}
+
+extension GeneratedBadgeLabel where Content == EmptyView {
+    /// A one-line text with the badge beside it ("nesta frase").
+    init(section: WordCardSection, @ViewBuilder text: () -> Title) {
+        self.init(section: section, title: text) { EmptyView() }
+    }
+}
+
+/// `.ai-badge`: "gerado no dispositivo" in the brand colour on its tint.
+private struct GeneratedBadge: View {
+    var body: some View {
+        Text(String(localized: "gerado no dispositivo"))
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(Color.brand)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(Color.brandTint, in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// `.gen` of `p2-a`: paragraphs, the examples as an italic list, the brand caret while it streams
+/// and two skeleton lines until it finishes (common Loading state, after 300 ms).
+private struct ExplanationBody: View {
+    let section: WordCardSection
+    let showsSkeleton: Bool
+
+    var body: some View {
+        let blocks = ExplanationText.blocks(of: section.text)
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                let last = index == blocks.count - 1 && section.isStreaming
+                switch block {
+                case .paragraph(let text):
+                    line(Text(text), caret: last)
+                        .foregroundStyle(.primary)
+                case .example(let text):
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•")
+                            .accessibilityHidden(true)
+                        line(Text(text).italic().foregroundStyle(.secondary), caret: last)
+                    }
+                    .padding(.leading, 4)
+                }
+            }
+            if section.isStreaming && showsSkeleton {
+                VStack(alignment: .leading, spacing: 7) {
+                    skeleton(width: 0.7)
+                    skeleton(width: 0.45)
+                }
+                .padding(.top, blocks.isEmpty ? 0 : 2)
+                .accessibilityLabel(String(localized: "Gerando"))
+            }
+        }
+        .font(.system(size: 12.5))
+        .lineSpacing(3.5)
+        .textSelection(.enabled)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func line(_ text: Text, caret: Bool) -> some View {
+        (caret ? text + Text(" ") + Text(Image(systemName: "rectangle.portrait.fill")).foregroundStyle(Color.brand.opacity(0.8)).font(.system(size: 11)) : text)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func skeleton(width: CGFloat) -> some View {
+        GeometryReader { proxy in
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color.primary.opacity(0.08))
+                .frame(width: proxy.size.width * width, height: 8)
+        }
+        .frame(height: 8)
     }
 }

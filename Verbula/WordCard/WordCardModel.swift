@@ -6,12 +6,10 @@ import os
 import Study
 import Translate
 
-/// State of one open P2 (Shape 2-5): the card for a lookup, the translations it waits for, the saved
-/// word when its key exists, and "Salvar". One model per opening; `cancel()` drops everything in flight.
-///
-/// Extension points: S2 adds the dictionary, "nesta frase" and the explanation as `WordCard` sections
-/// started in `start(translator:)`, and passes the finished explanation to `VocabularySave`; S6 shows
-/// `isPersistent == false` and `saveFailed`.
+/// State of one open P2 (Shape 2-5): the card for a lookup, the translations it waits for, the
+/// dictionary and the model texts (S2), the saved word when its key exists, and "Salvar". One model
+/// per opening; `cancel()` drops everything in flight except an explanation `ExplanationJobs` keeps
+/// for a saved word (criterion 17).
 @MainActor @Observable
 final class WordCardModel {
     let lookup: WordLookup
@@ -22,26 +20,49 @@ final class WordCardModel {
     private(set) var saved: SavedWord?
     /// Criterion 9: the indicator in "Salvar" appears only after 300 ms of waiting.
     private(set) var showsIndicator = false
-    /// The last "Salvar" did not reach the disk (AD-065); the card keeps "Salvar" (S6 adds the line).
+    /// The explanation's skeleton lines also wait 300 ms (common Loading state).
+    private(set) var showsGeneratedSkeleton = false
+    /// The last "Salvar" did not reach the disk (AD-065); the card keeps "Salvar" and says so (criterion 44).
     private(set) var saveFailed = false
     /// Voice of the study language; `nil` hides "Ouvir" and "Lento" (criterion 7).
     let voiceLanguage: String?
+    /// The explanation being generated for this card (criterion 14), or kept for the saved word.
+    private(set) var explanationJob: ExplanationJob?
 
     @ObservationIgnored private let vocabulary: Vocabulary
+    @ObservationIgnored private let jobs: ExplanationJobs
+    /// The on-device model runs here and supports the native language (criteria 12, 14, 15).
+    @ObservationIgnored private let explains: Bool
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private static let logger = Logger(subsystem: "io.github.gabrielphilipes.verbula", category: "word-card")
     static let indicatorDelay: Duration = .milliseconds(300)
 
-    init(lookup: WordLookup, vocabulary: Vocabulary, voiceLanguage: String?) {
+    init(lookup: WordLookup, vocabulary: Vocabulary, jobs: ExplanationJobs, voiceLanguage: String?, explains: Bool) {
         self.lookup = lookup
         self.vocabulary = vocabulary
+        self.jobs = jobs
         self.voiceLanguage = voiceLanguage
+        self.explains = explains
         self.card = WordCard(title: lookup.title, partOfSpeech: lookup.partOfSpeech)
-        // Criterion 20 (AD-062): a saved word shows what was saved, its class included (Q7).
+        // Criterion 20 (AD-062): a saved word shows what was saved, its class included (Q7), without
+        // generating again; only a missing explanation (`nil`) is generated (in `start`).
         if let saved = vocabulary.word(key: lookup.key, studyLanguageID: lookup.studyLanguageID) {
             self.saved = saved
-            card = WordCard(title: saved.lemma, partOfSpeech: saved.partOfSpeech, translation: saved.translation)
+            card = WordCard(
+                title: saved.lemma,
+                partOfSpeech: saved.partOfSpeech,
+                translation: saved.translation,
+                definition: saved.definition,
+                explanation: saved.explanation.map { GeneratedText($0, isComplete: true) }
+            )
         }
+    }
+
+    /// The card as drawn: the explanation comes from its job while one runs (criterion 14).
+    var shownCard: WordCard {
+        var shown = card
+        if let explanationJob { shown.explanation = explanationJob.generated }
+        return shown
     }
 
     /// Starts the translations with the card's own provider, whose `.translationTask` lives in the
@@ -68,16 +89,65 @@ final class WordCardModel {
                 if !(error is CancellationError) { Self.logger.error("Sentence translation failed: \(String(describing: error), privacy: .public)") }
             }
         })
+        startDictionaryAndModel()
         tasks.append(Task { [weak self] in
             try? await Task.sleep(for: Self.indicatorDelay)
-            guard let self, !Task.isCancelled, self.isWaiting else { return }
+            guard let self, !Task.isCancelled else { return }
+            self.showsGeneratedSkeleton = true
+            guard self.isWaiting else { return }
             self.showsIndicator = true
         })
+    }
+
+    /// Criteria 12-14, 20: the dictionary (a new word only), the "nesta frase" line for this
+    /// sentence and the explanation, unless the saved word has one. Without the model, nothing is
+    /// generated and the line and the section never appear (criterion 15).
+    private func startDictionaryAndModel() {
+        let pair = lookup.pair
+        let title = card.title
+        if saved == nil {
+            tasks.append(Task { [weak self] in
+                let definition = await Task.detached(priority: .userInitiated) {
+                    DictionaryLookup.definition(of: title, language: pair.study)
+                }.value
+                guard !Task.isCancelled else { return }
+                self?.card.definition = definition
+            })
+        }
+        guard explains else { return }
+        let form = lookup.target.form
+        let sentence = lookup.sentence
+        tasks.append(Task { [weak self] in
+            do {
+                for try await line in WordExplainer.senseInSentence(word: form, sentence: sentence, pair: pair) {
+                    self?.card.senseInSentence = GeneratedText(line, isComplete: false)
+                }
+                if let line = self?.card.senseInSentence?.text { self?.card.senseInSentence = GeneratedText(line, isComplete: true) }
+            } catch {
+                if !(error is CancellationError) { Self.logger.error("Sense in sentence failed: \(String(describing: error), privacy: .public)") }
+                self?.card.senseInSentence = nil
+            }
+        })
+        if let saved {
+            guard saved.needsExplanation else { return }
+            // Criterion 20 (Q18): generated again and written when it finishes, even if the card closes.
+            if let running = jobs.job(key: saved.key, studyLanguageID: saved.studyLanguageID) {
+                explanationJob = running
+            } else {
+                let job = ExplanationJob(stream: WordExplainer.explanation(word: title, sentence: sentence, pair: pair))
+                jobs.keep(job, key: saved.key, studyLanguageID: saved.studyLanguageID)
+                explanationJob = job
+            }
+        } else {
+            explanationJob = ExplanationJob(stream: WordExplainer.explanation(word: title, sentence: sentence, pair: pair))
+        }
     }
 
     func cancel() {
         tasks.forEach { $0.cancel() }
         tasks.removeAll()
+        // Criterion 11: nothing unsaved is kept; a kept explanation goes on (criterion 17).
+        if let explanationJob, !jobs.isKept(explanationJob) { explanationJob.cancel() }
     }
 
     /// Translations still on their way (criterion 9).
@@ -90,16 +160,33 @@ final class WordCardModel {
 
     var canSave: Bool { !isWaiting && isPersistent && !contextAlreadySaved }
 
+    /// Criteria 43, 44 (AD-065): the line beside "Salvar" when the vocabulary is only in memory or
+    /// the last save did not reach the disk.
+    var message: String? {
+        if !isPersistent { return String(localized: "O vocabulário não está sendo salvo neste Mac.") }
+        if saveFailed { return String(localized: "Não foi possível salvar. Tente de novo.") }
+        return nil
+    }
+
     /// "Salvar" / "Salva · adicionar este contexto" (criteria 8, 21): writes before the card changes.
     func save() {
         guard canSave, let translation = card.translation, let sentenceTranslation else { return }
+        // AD-067: the explanation only when its generation finished; otherwise `ExplanationJobs`
+        // writes it when it does (criterion 17).
+        let finished = explanationJob.flatMap { $0.isComplete && !$0.text.isEmpty ? $0.text : nil }
         do {
-            saved = try vocabulary.save(VocabularySave(
+            let saved = try vocabulary.save(VocabularySave(
                 lookup: lookup,
                 translation: translation,
-                sentenceTranslation: sentenceTranslation
+                sentenceTranslation: sentenceTranslation,
+                definition: card.definition,
+                explanation: finished
             ))
+            self.saved = saved
             saveFailed = false
+            if let explanationJob, saved.needsExplanation {
+                jobs.keep(explanationJob, key: saved.key, studyLanguageID: saved.studyLanguageID)
+            }
         } catch {
             saveFailed = true
         }
