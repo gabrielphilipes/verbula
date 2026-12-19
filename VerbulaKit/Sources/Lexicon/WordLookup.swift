@@ -6,11 +6,11 @@ import Translate
 /// language the text was translated with, and where the text came from. Built by P1 (S1), P4 and
 /// the J4 detail (S5) from a `WordTarget` of their text.
 public struct WordLookup: Sendable, Hashable {
-    public let target: WordTarget
+    public private(set) var target: WordTarget
     /// The sentence that contains the word, without the spaces around it (`Occurrence.sentence`).
     public let sentence: String
     /// `[start, length]` of each part of the word inside `sentence` (`Occurrence.formRange`).
-    public let formRange: [Int]
+    public private(set) var formRange: [Int]
     /// The pair the text was translated with; the card translates study → native.
     public let pair: LanguagePair
     /// `StudyLanguage.id` of that pair: "Salvar" writes there, never in "the active one now"
@@ -43,6 +43,17 @@ public struct WordLookup: Sendable, Hashable {
         self.studyLanguageID = studyLanguageID
         self.source = source
         self.date = date
+    }
+
+    /// The same lookup for `part`, a word of the same sentence: the verb of a phrasal for "Ver só"
+    /// (criterion 30). Everything else (sentence, pair, study language, origin, date) is kept.
+    public func narrowed(to part: WordTarget) -> WordLookup {
+        guard let first = target.ranges.first, let start = formRange.first else { return self }
+        let offset = first.location - start
+        var lookup = self
+        lookup.target = part
+        lookup.formRange = part.ranges.flatMap { [$0.location - offset, $0.length] }
+        return lookup
     }
 
     /// The card's title (criterion 5).

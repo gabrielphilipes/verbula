@@ -83,17 +83,67 @@ class WordTextView: NSTextView {
         return rect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
     }
 
-    /// A plain single click on a word opens its card; anything else (drag, double click, modifier
-    /// keys, a click between words) is the text view's own.
+    /// The word of the last plain click, where a ⇧-click starts an expression (criterion 31).
+    private var clickAnchor: WordTarget?
+
+    /// A plain single click on a word opens its card; a ⇧-click after it, or a drag over two to
+    /// eight words, opens the card of the expression (criterion 31). Anything else (double click,
+    /// other modifier keys, a click between words) is the text view's own.
     override func mouseDown(with event: NSEvent) {
-        let modifiers = event.modifierFlags.intersection([.shift, .command, .option, .control])
-        if modifiers.isEmpty, event.clickCount == 1, let onWordClick,
-           let target = target(at: convert(event.locationInWindow, from: nil)),
-           let first = target.ranges.first {
-            onWordClick(target, rect(for: first))
+        guard let onWordClick, event.clickCount == 1 else {
+            super.mouseDown(with: event)
             return
         }
+        let modifiers = event.modifierFlags.intersection([.shift, .command, .option, .control])
+        let clicked = target(at: convert(event.locationInWindow, from: nil))
+        if modifiers == .shift, let clicked, let anchor = clickAnchor, marks.targets.contains(anchor) {
+            let first = min(anchor.ranges[0].location, clicked.ranges[0].location)
+            let end = max(NSMaxRange(anchor.ranges[anchor.ranges.count - 1]), NSMaxRange(clicked.ranges[clicked.ranges.count - 1]))
+            if let expression = WordTarget.expression(covering: NSRange(location: first, length: end - first), in: marks.targets, text: string) {
+                open(expression, onWordClick)
+                return
+            }
+        }
+        guard modifiers.isEmpty else {
+            super.mouseDown(with: event)
+            return
+        }
+        if let clicked, !isDrag(after: event) {
+            clickAnchor = clicked
+            open(clicked, onWordClick)
+            return
+        }
+        // A drag: the text view selects as always, and the selected words make the expression.
         super.mouseDown(with: event)
+        let selection = selectedRange()
+        if selection.length > 0,
+           let expression = WordTarget.expression(covering: selection, in: marks.targets, text: string) {
+            clickAnchor = nil
+            open(expression, onWordClick)
+        } else if let clicked, selection.length == 0 || clicked.ranges.contains(where: { NSIntersectionRange($0, selection) == selection }) {
+            // A shaky click that never left the word.
+            clickAnchor = clicked
+            open(clicked, onWordClick)
+        }
+    }
+
+    private func open(_ target: WordTarget, _ onWordClick: (WordTarget, NSRect) -> Void) {
+        guard let first = target.ranges.first else { return }
+        onWordClick(target, rect(for: first))
+    }
+
+    /// Whether the button moves before it is released: the next mouse event, left in the queue for
+    /// the text view's own tracking.
+    private func isDrag(after event: NSEvent) -> Bool {
+        guard let next = window?.nextEvent(
+            matching: [.leftMouseUp, .leftMouseDragged],
+            until: .distantFuture,
+            inMode: .eventTracking,
+            dequeue: false
+        ) else { return false }
+        guard next.type == .leftMouseDragged else { return false }
+        let start = event.locationInWindow, now = next.locationInWindow
+        return hypot(now.x - start.x, now.y - start.y) > 3
     }
 
     /// Criterion 1: the pointing hand over a clickable word.

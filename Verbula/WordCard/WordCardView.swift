@@ -14,6 +14,8 @@ struct WordCardView: View {
     let provider: AppleTranslationProvider
     let speech: SpeechController
     let close: () -> Void
+    /// "Ver só “<verbo>”" of a phrasal card (criterion 30); `nil` hides the line.
+    var showVerb: (() -> Void)? = nil
 
     static let width: CGFloat = 340
     /// Canvas `.btn`: 24 pt tall, between the regular and large control sizes (as P1's "Baixar").
@@ -73,6 +75,13 @@ struct WordCardView: View {
                     }
                 }
                 .padding(.top, 10)
+            }
+            if let showVerb, let verb = model.lookup.target.phrasalVerb {
+                // Criterion 30 (AD-059): after "Ouvir" and "Lento" in the Tab order (criterion 42).
+                Button(String(localized: "Ver só “\(verb.title)”"), action: showVerb)
+                    .buttonStyle(.link)
+                    .font(.system(size: 12))
+                    .padding(.top, 10)
             }
         }
         .padding(EdgeInsets(top: 16, leading: 16, bottom: 12, trailing: 16))
