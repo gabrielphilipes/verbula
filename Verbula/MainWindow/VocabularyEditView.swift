@@ -13,8 +13,8 @@ struct VocabularyEditView: View {
     let vocabulary: Vocabulary
     /// The last "Salvar" did not reach the disk (criterion 28).
     let saveFailed: Bool
-    /// "Apagar palavra…" (S4): the same confirmation as the toolbar's trash.
-    let deleteWord: (() -> Void)?
+    /// "Apagar palavra…" (criterion 29): the same confirmation as the toolbar's trash.
+    let deleteWord: () -> Void
     /// The lemma field starts focused, as in the frame.
     @FocusState private var lemmaFocused: Bool
 
@@ -161,13 +161,10 @@ struct VocabularyEditView: View {
 
     private var deleteFooter: some View {
         HStack(alignment: .center, spacing: 10) {
-            Button(role: .destructive) {
-                deleteWord?()
-            } label: {
+            Button(role: .destructive, action: deleteWord) {
                 Label(String(localized: "Apagar palavra…"), systemImage: "trash")
-                    .foregroundStyle(deleteWord == nil ? Color.secondary : Color.red)
+                    .foregroundStyle(.red)
             }
-            .disabled(deleteWord == nil)
             Text(String(localized: "Remove a palavra, os contextos e a fila de revisão dela, com confirmação."))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)

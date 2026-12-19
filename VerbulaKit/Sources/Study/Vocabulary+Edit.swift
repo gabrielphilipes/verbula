@@ -11,7 +11,7 @@ public enum VocabularyEditError: Error, Equatable {
     case invalidDraft
 }
 
-/// The writes of the J2 (2b S3, S4): "Salvar" of the edit and "Apagar" of a word. Each runs in its
+/// The writes of the J2 (2b S3, S4, AD-103): "Salvar" of the edit and "Apagar" of a word. Each runs in its
 /// own `ModelContext` on the same container and saves once, so a failed save is dropped with that
 /// context and never rolls back the main context's other pending changes (StudyLanguages,
 /// HistoryStore); the main context sees the change only after it reached the disk. Every success
@@ -40,6 +40,20 @@ extension Vocabulary {
             }
             removed.forEach(scratch.delete)
         }
+    }
+
+    /// "Apagar" of the alert (criteria 31-33): deletes the word and, by the cascade, its contexts
+    /// and their images; nothing else. P1 stops marking it and an open P2 shows it unsaved at the
+    /// next read. A failure keeps the word and is thrown (criterion 34).
+    public func deleteWord(id: UUID) throws {
+        guard isPersistent else { throw VocabularyError.notPersistent }
+        var studyLanguageID: UUID?
+        try write("Deleting a word") { scratch in
+            let entry = try Self.entry(id, in: scratch)
+            studyLanguageID = entry.studyLanguageID
+            scratch.delete(entry)
+        }
+        if let studyLanguageID { keysCache[studyLanguageID] = nil }
     }
 
     // MARK: Writing

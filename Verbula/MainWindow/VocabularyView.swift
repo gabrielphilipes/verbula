@@ -1,3 +1,4 @@
+import AppKit
 import Capabilities
 import Lexicon
 import Study
@@ -17,8 +18,9 @@ import Translate
 /// - S3 (edit, criteria 19-28): "Editar" in `toolbarActions` opens the draft `edit`, and
 ///   `VocabularyEditView` replaces the detail; the list and the search are dimmed and inactive
 ///   meanwhile. Another study language recreates the view, which drops the draft (criterion 27).
-/// - S4 (delete a word): the trash in `toolbarActions`; after a delete, `selectFirstIfNeeded` keeps
-///   a word selected (S4 picks the next one).
+/// - S4 (delete a word, criteria 29-34): the trash in `toolbarActions` and "Apagar palavra…" of the
+///   edit ask for confirmation (`pendingDelete`); "Apagar" goes to `Vocabulary.deleteWord` and the
+///   selection moves to the next word.
 struct VocabularyView: View {
     let vocabulary: Vocabulary
     /// The active `StudyLanguage` (1c); its words are listed.
@@ -36,6 +38,10 @@ struct VocabularyView: View {
     @State private var edit: WordEdit?
     /// The last "Salvar" did not reach the disk (criterion 28).
     @State private var saveFailed = false
+    /// The word whose delete alert is shown (criterion 29).
+    @State private var pendingDelete: VocabularyWord?
+    /// "Não foi possível apagar. Tente de novo." (criterion 34).
+    @State private var deleteFailed = false
     /// The detail column's width, for the edit's title bar (`j2-editar`).
     @State private var detailWidth: CGFloat = 0
 
@@ -63,7 +69,7 @@ struct VocabularyView: View {
                                 edit: Binding(get: { edit ?? WordEdit(selected) }, set: { edit = $0 }),
                                 vocabulary: vocabulary,
                                 saveFailed: saveFailed,
-                                deleteWord: nil
+                                deleteWord: { pendingDelete = selected }
                             )
                             .onExitCommand(perform: cancelEdit)
                         } else if let selected {
@@ -90,6 +96,23 @@ struct VocabularyView: View {
                 ToolbarItemGroup(placement: .primaryAction) { toolbarActions(all.isEmpty ? nil : selected) }
             }
         }
+        .alert(
+            pendingDelete.map { VocabularyFormatting.deleteTitle($0.lemma) } ?? "",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            presenting: pendingDelete
+        ) { word in
+            // Criteria 29, 30 (AD-070): "Apagar" in red, "Cancelar" the default; Esc cancels.
+            Button(String(localized: "Apagar"), role: .destructive) { delete(word, in: results) }
+            Button(String(localized: "Cancelar"), role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: { word in
+            Text(VocabularyFormatting.deleteMessage(contexts: word.contexts.count))
+        }
+        // With Return on "Cancelar" the alert has no Esc button of its own.
+        .modifier(EscapeCancels(isActive: pendingDelete != nil) { pendingDelete = nil })
+        .alert(String(localized: "Não foi possível apagar. Tente de novo."), isPresented: $deleteFailed) {
+            Button(String(localized: "OK")) {}
+        }
         .onAppear { selectFirstIfNeeded(in: results) }
         .onChange(of: results.map(\.id)) { _, ids in
             // A word removed while edited (another path) drops its draft.
@@ -108,8 +131,7 @@ struct VocabularyView: View {
     // MARK: Toolbar
 
     /// "Editar" and the trash of `j2-b`, shown while a word is selected; while editing, the title
-    /// "Editando" with the lemma, "Cancelar" and "Salvar" of `j2-editar` (criterion 19). The trash's
-    /// action arrives with S4; until then it is drawn disabled (AD-004).
+    /// "Editando" with the lemma, "Cancelar" and "Salvar" of `j2-editar` (criterion 19).
     @ViewBuilder
     private func toolbarActions(_ selected: VocabularyWord?) -> some View {
         if let edit, let selected, edit.wordID == selected.id {
@@ -120,11 +142,12 @@ struct VocabularyView: View {
                 edit = WordEdit(selected)
             }
             Button {
+                pendingDelete = selected
             } label: {
                 Image(systemName: "trash")
                     .foregroundStyle(.red)
             }
-            .disabled(true)
+            .help(String(localized: "Apagar palavra"))
             .accessibilityLabel(String(localized: "Apagar palavra"))
         } else {
             Color.clear
@@ -184,6 +207,24 @@ struct VocabularyView: View {
         } catch {
             saveFailed = true
         }
+    }
+
+    /// "Apagar" of the alert (criteria 31, 34): the selection goes to the next word of the list, or
+    /// the previous one when it was the last (none when it was the only one); a failure keeps the
+    /// word, the edit and its draft, and shows the alert.
+    private func delete(_ word: VocabularyWord, in results: [VocabularyWord]) {
+        let next: VocabularyWord.ID? = results.firstIndex { $0.id == word.id }.flatMap { index in
+            results.indices.contains(index + 1) ? results[index + 1].id
+                : results.indices.contains(index - 1) ? results[index - 1].id : nil
+        }
+        do {
+            try vocabulary.deleteWord(id: word.id)
+        } catch {
+            deleteFailed = true
+            return
+        }
+        if edit?.wordID == word.id { cancelEdit() }
+        selection = next
     }
 
     // MARK: List column
@@ -255,6 +296,38 @@ struct VocabularyView: View {
     private func selectFirstIfNeeded(in results: [VocabularyWord]) {
         guard !results.contains(where: { $0.id == selection }) else { return }
         selection = results.first?.id
+    }
+}
+
+/// Esc while an alert whose default button is "Cancelar" is shown (criteria 30, 57): the alert gives
+/// Return to "Cancelar" and so no button answers Esc; a local key monitor, like the J4 card's
+/// (AD-092), cancels it.
+private struct EscapeCancels: ViewModifier {
+    let isActive: Bool
+    let cancel: () -> Void
+    @State private var monitor: Any?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isActive, initial: true) { _, active in
+                if active { start() } else { stop() }
+            }
+            .onDisappear(perform: stop)
+    }
+
+    private func start() {
+        guard monitor == nil else { return }
+        let cancel = cancel
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53, event.window?.isSheet == true else { return event }
+            MainActor.assumeIsolated { cancel() }
+            return nil
+        }
+    }
+
+    private func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
     }
 }
 

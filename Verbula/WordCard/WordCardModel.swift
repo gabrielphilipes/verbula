@@ -17,7 +17,13 @@ final class WordCardModel {
     /// The sentence translated on its own (Q13); "Salvar" waits for it (criterion 9).
     private(set) var sentenceTranslation: String?
     /// The word with this key in the lookup's study language; `nil` until saved (criteria 8, 20).
-    private(set) var saved: SavedWord?
+    /// Read again at each use, so a word deleted in the J2 while the card is open shows unsaved and
+    /// "Salvar" creates it again (2b criterion 31).
+    var saved: SavedWord? {
+        guard let savedWord else { return nil }
+        return vocabulary.word(key: savedWord.key, studyLanguageID: savedWord.studyLanguageID)
+    }
+    private var savedWord: SavedWord?
     /// Criterion 9: the indicator in "Salvar" appears only after 300 ms of waiting.
     private(set) var showsIndicator = false
     /// The explanation's skeleton lines also wait 300 ms (common Loading state).
@@ -47,7 +53,7 @@ final class WordCardModel {
         // Criterion 20 (AD-062): a saved word shows what was saved, its class included (Q7), without
         // generating again; only a missing explanation (`nil`) is generated (in `start`).
         if let saved = vocabulary.word(key: lookup.key, studyLanguageID: lookup.studyLanguageID) {
-            self.saved = saved
+            self.savedWord = saved
             card = WordCard(
                 title: saved.lemma,
                 partOfSpeech: saved.partOfSpeech,
@@ -184,7 +190,7 @@ final class WordCardModel {
                 definition: card.definition,
                 explanation: finished
             ))
-            self.saved = saved
+            self.savedWord = saved
             saveFailed = false
             if let explanationJob, saved.needsExplanation {
                 jobs.keep(explanationJob, key: saved.key, studyLanguageID: saved.studyLanguageID)
