@@ -14,6 +14,8 @@ struct PanelIcon: View {
         case arrow
         case record
         case access
+        /// `i-image`, the P4 hint "Clique numa palavra da imagem para abrir o card" (phase 2a).
+        case image
     }
 
     let symbol: Symbol
@@ -28,6 +30,11 @@ struct PanelIcon: View {
                     Circle()
                         .frame(width: 3.8 * size / 16, height: 3.8 * size / 16)
                         .position(x: 8 * size / 16, y: 7.3 * size / 16)
+                } else if symbol == .image {
+                    // <circle cx="5.8" cy="6.3" r="1.1" fill="currentColor"/>
+                    Circle()
+                        .frame(width: 2.2 * size / 16, height: 2.2 * size / 16)
+                        .position(x: 5.8 * size / 16, y: 6.3 * size / 16)
                 } else if symbol == .access {
                     // <circle cx="8" cy="3.2" r="1.4" fill="currentColor"/>
                     Circle()
@@ -107,6 +114,14 @@ private struct PanelIconShape: Shape {
             path.addLine(to: CGPoint(x: 5.8, y: 14))
             path.move(to: CGPoint(x: 8, y: 9.7))
             path.addLine(to: CGPoint(x: 10.2, y: 14))
+        case .image:
+            // rect x2 y3 w12 h10 rx1.5; M2.5 11.5l3.5-3 2.5 2 2-1.5 3 2.5 (the dot is the overlay)
+            path.addRoundedRect(in: CGRect(x: 2, y: 3, width: 12, height: 10), cornerSize: CGSize(width: 1.5, height: 1.5))
+            path.move(to: CGPoint(x: 2.5, y: 11.5))
+            path.addLine(to: CGPoint(x: 6, y: 8.5))
+            path.addLine(to: CGPoint(x: 8.5, y: 10.5))
+            path.addLine(to: CGPoint(x: 10.5, y: 9))
+            path.addLine(to: CGPoint(x: 13.5, y: 11.5))
         }
         let scale = min(rect.width, rect.height) / 16
         return path.applying(CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: rect.minX / scale, y: rect.minY / scale))

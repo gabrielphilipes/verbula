@@ -3,6 +3,7 @@ import Capabilities
 import Capture
 import Observation
 import os
+import Study
 import SwiftData
 import Translate
 
@@ -45,8 +46,13 @@ final class AppShell {
             provider: provider,
             detector: DirectionDetector()
         )
-        let panel = PanelController(controller: controller, provider: provider)
+        let vocabulary = Vocabulary(container: container)
+        let panel = PanelController(controller: controller, provider: provider, vocabulary: vocabulary)
         let recorder = HistoryRecorder(controller: controller, store: history)
+        // Phase 2a: a card saves in the study language the panel translates with (Must never
+        // "Palavra no idioma errado") and closes before a pair change empties the panel (criterion 26).
+        panel.words.context = { (studyLanguages.active?.id, recorder.source) }
+        controller.onWillEmptyForNewPair = { panel.closeWordCard() }
         let gate = PermissionGate(checker: SystemPermissions(), memory: UserDefaultsPromptMemory())
         let prompts = PermissionPromptController(gate: gate, system: SystemPermissions())
         let triggers = Triggers(panel: panel, gate: gate, prompts: prompts)
@@ -84,6 +90,12 @@ final class AppShell {
                 translateSelection: { triggers.translateSelectionOfPreviousApp() },
                 captureScreen: { triggers.captureScreen() },
                 capture: triggers.captureAvailability
+            ),
+            // 2a criterion 36: J4 saves in the active study language, the one its list shows.
+            words: HistoryWords(
+                vocabulary: vocabulary,
+                capabilities: controller.capabilities,
+                studyLanguageID: { studyLanguages.active?.id }
             )
         )
         self.provider = provider
@@ -114,6 +126,19 @@ final class AppShell {
             onManageLanguages: { settings.show(tab: .languages) }
         )
         let statusItem = self.statusItem
+        #if DEBUG
+        // 2a S7 (criteria 38, 39): Dev build only, through the panel's vocabulary so P1 marks refresh.
+        statusItem.onSeedSampleVocabulary = {
+            guard let active = studyLanguages.active, let pair = studyLanguages.activePair else { return }
+            let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula", category: "vocabulary")
+            do {
+                let result = try SampleVocabulary.seed(into: vocabulary, studyLanguageID: active.id, pair: pair)
+                logger.info("Sample vocabulary: added \(result.added.count), skipped \(result.skipped.count)")
+            } catch {
+                logger.error("Sample vocabulary failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+        #endif
         triggers.captureAvailability.onChange = { statusItem.setCaptureAvailable($0) }
         // AD-051, criteria 20-22, 49: while the onboarding is open, `OnboardingShortcutRule` decides
         // what a shortcut or Services does, before anything reads the selection or the screen.

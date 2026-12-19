@@ -1,4 +1,5 @@
 import AppKit
+import Lexicon
 import SwiftUI
 
 /// Lets `PanelController` focus the source field, which lives inside the SwiftUI hierarchy.
@@ -51,6 +52,10 @@ struct SourceTextField: NSViewRepresentable {
     let handle: SourceFieldHandle
     let accessibilityLabel: String
     let onChange: @MainActor (String, Bool) -> Void
+    /// Clickable words of the text when it is in the study language (2a criteria 1-3).
+    var marks = WordMarks()
+    /// The clicked word and its rect in the text view.
+    var onWordClick: ((WordTarget, NSRect, NSView) -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onChange: onChange)
@@ -64,7 +69,9 @@ struct SourceTextField: NSViewRepresentable {
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
 
-        let textView = PasteAwareTextView(frame: .zero)
+        // TextKit 1 from the start: the word marks of phase 2a are layout manager temporary
+        // attributes, and reaching `layoutManager` later would switch the view mid-life.
+        let textView = PasteAwareTextView(usingTextLayoutManager: false)
         textView.isRichText = false
         textView.importsGraphics = false
         textView.allowsUndo = true
@@ -101,6 +108,14 @@ struct SourceTextField: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.onChange = onChange
         scrollView.documentView?.setAccessibilityLabel(accessibilityLabel)
+        guard let textView = scrollView.documentView as? PasteAwareTextView else { return }
+        textView.marks = marks
+        textView.onWordClick = onWordClick.map { onWordClick in
+            { [weak textView] target, rect in
+                guard let textView else { return }
+                onWordClick(target, rect, textView)
+            }
+        }
     }
 
     @MainActor
@@ -124,7 +139,7 @@ struct SourceTextField: NSViewRepresentable {
     /// between lines, and `firstLineInset` stands for the CSS half-leading above the first line.
     static let font = NSFont.systemFont(ofSize: 16)
     private static let lineSpacing: CGFloat = 16 * 1.6 - NSLayoutManager().defaultLineHeight(for: font)
-    private static let firstLineInset: CGFloat = 3
+    static let firstLineInset: CGFloat = 3
     static let paragraphStyle: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = lineSpacing
@@ -136,7 +151,7 @@ struct SourceTextField: NSViewRepresentable {
 /// handles the editing shortcuts itself (an `LSUIElement` app with a non-activating panel cannot
 /// rely on the main menu's Edit items to deliver ⌘V).
 @MainActor
-final class PasteAwareTextView: NSTextView {
+final class PasteAwareTextView: WordTextView {
     var onAttach: ((PasteAwareTextView) -> Void)?
     var onWritePasteboard: (() -> Void)?
     private var pasteFlag = false

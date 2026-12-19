@@ -13,6 +13,7 @@ struct MainWindowView: View {
     /// "Gerenciar idiomas…" of the language menu (criterion 45).
     let manageLanguages: () -> Void
     let emptyActions: HistoryEmptyActions
+    let words: HistoryWords
 
     var body: some View {
         if let pair = languages.activePair {
@@ -27,7 +28,7 @@ struct MainWindowView: View {
                 .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
         } detail: {
-            HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions)
+            HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
         }
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)

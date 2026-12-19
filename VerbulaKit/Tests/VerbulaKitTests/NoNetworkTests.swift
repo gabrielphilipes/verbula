@@ -33,6 +33,10 @@ struct NoNetworkTests {
         let roots = [repo.appending(path: "Verbula"), repo.appending(path: "VerbulaKit/Sources")]
 
         var scanned = 0
+        // Phase 2a criterion 40: the card's modules are scanned too.
+        for module in ["Lexicon", "Study"] {
+            #expect(FileManager.default.fileExists(atPath: repo.appending(path: "VerbulaKit/Sources/\(module)").path))
+        }
         for root in roots {
             let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
                 .compactMap { $0 as? URL }

@@ -62,6 +62,9 @@ public final class TranslationController {
     /// Called by `setPair(_:)` before anything changes, while the translation of the old pair is
     /// still on screen; `HistoryRecorder` records it with the direction it was made in (criterion 33).
     @ObservationIgnored public var onWillChangePair: (@MainActor () -> Void)?
+    /// Called by `setPair(_:)` after `onWillChangePair`, right before the panel state empties: the
+    /// word card closes here, so nothing is saved in the new language (2a criterion 26).
+    @ObservationIgnored public var onWillEmptyForNewPair: (@MainActor () -> Void)?
     /// Text and direction of the latest request, kept to describe its result.
     @ObservationIgnored private var latestInput: (text: String, direction: TranslationDirection)?
     /// Result of the latest successful request.
@@ -157,6 +160,7 @@ public final class TranslationController {
     public func setPair(_ newPair: LanguagePair) {
         guard newPair != pair else { return }
         onWillChangePair?()
+        onWillEmptyForNewPair?()
         pair = newPair
         reset()
     }

@@ -1,5 +1,7 @@
 import AppKit
 import Capture
+import Lexicon
+import Study
 import SwiftUI
 import Translate
 
@@ -18,6 +20,9 @@ final class PanelController {
     private let speech = SpeechController()
     private let pasteboard = GeneralPasteboard()
     private let outsideClicks = OutsideClickMonitor()
+    /// P2, the card of a clicked word (phase 2a), and what P1 needs for its clickable words.
+    private let cards: WordCardController
+    let words: PanelWords
     /// The app that was active when P1 opened; gets the focus back if Verbula became active (criterion 13).
     private var previousApp: NSRunningApplication?
     /// Services filled P1 and activated Verbula: closing hides the app (1b criterion 13).
@@ -51,10 +56,16 @@ final class PanelController {
     /// its translation: record it.
     var onWillLeaveCapture: (() -> Void)?
 
-    init(controller: TranslationController, provider: AppleTranslationProvider) {
+    init(controller: TranslationController, provider: AppleTranslationProvider, vocabulary: Vocabulary) {
         self.controller = controller
         self.provider = provider
-        panel.onCancel = { [weak self] in self?.close() }
+        self.cards = WordCardController(vocabulary: vocabulary, speech: speech, capabilities: controller.capabilities)
+        self.words = PanelWords(vocabulary: vocabulary)
+        // 2a criterion 10: with a card open, Esc closes only the card.
+        panel.onCancel = { [weak self] in
+            guard let self else { return }
+            if self.cards.isOpen { self.cards.close() } else { self.close() }
+        }
         panel.onCopyAndClose = { [weak self] in self?.copyAndClose() }
     }
 
@@ -79,6 +90,7 @@ final class PanelController {
     /// Opens P1 with `text` as if it had been pasted: it translates at once (1b criterion 2).
     /// If P1 is already open, its completed translation is recorded and the text replaced (D5).
     func show(text: String, source: RecordSource) {
+        closeWordCard()
         // D5: over P4, the completed translation is recorded and P1 takes its place.
         if panel.isVisible, content == .capture { leaveCapture() }
         if panel.isVisible {
@@ -125,6 +137,8 @@ final class PanelController {
     /// Esc. The panel never activated the app, so the previously active app keeps the focus.
     func close() {
         guard panel.isVisible else { return }
+        // 2a criterion 11: the card closes with the panel, saving nothing.
+        closeWordCard()
         onWillClose?()
         outsideClicks.stop()
         speech.stop()
@@ -188,7 +202,7 @@ final class PanelController {
     /// Criterion 14: a click outside closes an unpinned P1. Not while the system download runs,
     /// whose prompt may live outside the panel.
     private func outsideClick() {
-        guard !state.isPinned, !controller.isPreparingModels else { return }
+        guard !state.isPinned, !controller.isPreparingModels, !cards.containsMouse() else { return }
         close()
     }
 
@@ -200,9 +214,13 @@ final class PanelController {
                 sourceField: field,
                 state: state,
                 speech: speech,
+                cards: cards,
+                words: words,
                 actions: PanelActions(
                     copy: { [weak self] in self?.copy() },
                     textPasted: { [weak self] in self?.onSourceChanged?(.typed) },
+                    textChanged: { [weak self] in self?.closeWordCard() },
+                    openWord: { [weak self] in self?.openWord($0, side: $1, rect: $2, of: $3) },
                     togglePin: { [weak self] in
                         guard let self else { return }
                         self.setPinned(!self.state.isPinned)
@@ -268,10 +286,13 @@ final class PanelController {
                 provider: provider,
                 recognition: recognition,
                 speech: speech,
+                cards: cards,
+                words: words,
                 actions: CapturePanelActions(
                     copy: { [weak self] in self?.copy() },
                     captureAgain: { [weak self] in self?.onCaptureAgain?() },
-                    heightChanged: { [weak self] in self?.resizeCapture(to: $0) }
+                    heightChanged: { [weak self] in self?.resizeCapture(to: $0) },
+                    openWord: { [weak self] in self?.openCaptureWord($0, anchor: $1, rect: $2, of: $3) }
                 )
             )
         )
@@ -290,8 +311,47 @@ final class PanelController {
         panel.setFrame(frame, display: true)
     }
 
+    // MARK: P2 (phase 2a)
+
+    /// Closes the card, if one is open (2a criteria 11, 26). The pair change calls it through
+    /// `TranslationController.onWillEmptyForNewPair`, before the panel empties.
+    func closeWordCard() {
+        cards.close()
+    }
+
+    /// 2a criteria 3, 8: the card of a word of the completed translation, saved in the study
+    /// language the panel translated with, with the text's origin and the click's date.
+    private func openWord(_ target: WordTarget, side: TextSide, rect: NSRect, of view: NSView) {
+        guard let completed = controller.completedTranslation else { return }
+        let context = words.context()
+        guard let studyLanguageID = context.studyLanguageID else { return }
+        let text = side == .source ? controller.sourceText : completed.translatedText
+        guard let lookup = WordLookup(
+            target: target, in: text, pair: controller.pair, studyLanguageID: studyLanguageID,
+            source: context.source, date: Date()
+        ) else { return }
+        cards.open(lookup, anchor: side.panelAnchor, rect: rect, of: view)
+    }
+
+    /// 2a criteria 32, 33: the card of a word of P4's recognized text (clicked on the image or in
+    /// the text), saved with the capture's origin and app, the click's date and the capture, which
+    /// "Salvar" stores reduced; closing P4 without saving drops it with the rest of P4 (criterion 35).
+    private func openCaptureWord(_ target: WordTarget, anchor: String, rect: NSRect, of view: NSView) {
+        let context = words.context()
+        guard content == .capture, case .text(let result) = recognition.phase,
+              let completed = controller.completedTranslation, completed.sourceText == result.text,
+              let studyLanguageID = context.studyLanguageID
+        else { return }
+        guard let lookup = WordLookup(
+            target: target, in: result.text, pair: controller.pair, studyLanguageID: studyLanguageID,
+            source: context.source, date: Date(), image: recognition.image
+        ) else { return }
+        cards.open(lookup, anchor: anchor, rect: rect, of: view)
+    }
+
     /// D5: P4 becomes P1 in the same panel, after its translation is recorded.
     private func leaveCapture() {
+        closeWordCard()
         onWillLeaveCapture?()
         speech.stop()
         endCapture()

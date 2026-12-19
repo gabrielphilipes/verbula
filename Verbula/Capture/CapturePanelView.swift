@@ -1,6 +1,8 @@
 import Capabilities
 import Capture
 import CoreGraphics
+import Lexicon
+import Study
 import SwiftUI
 import Translate
 import Translation
@@ -12,20 +14,30 @@ struct CapturePanelActions {
     let captureAgain: @MainActor () -> Void
     /// The height P4 needs for its content; the panel resizes and keeps its top edge.
     let heightChanged: @MainActor (CGFloat) -> Void
+    /// A word of the image or of the recognized text was clicked: its target, the anchor name of
+    /// the side, its rect and view (2a criterion 32).
+    let openWord: @MainActor (WordTarget, String, NSRect, NSView) -> Void
 }
 
 /// P4 · Resultado da captura (canvas frames `p4-a`, `p4-reconhecendo`, `p4-sem-texto`, `p4-modelo` and
 /// `p4-falha`, `.doan/canvases/2-panels.html`), in the same panel as P1 (criteria 17, 20, 22, 25).
 /// The capture on the left, scaled down to fit and never cropped; the recognized text and its
-/// translation on the right. Words are plain text, never underlined or clickable, and the line
-/// "Clique numa palavra da imagem para abrir o card" is left out until phase 2 (AD-013).
-/// The image lives only in `CaptureRecognition` while P4 is open (Q6).
+/// translation on the right. Since phase 2a, once a recognized text in the study language is
+/// translated, its words open P2 from the image (at each word's box) and from the text, with the
+/// line "Clique numa palavra da imagem para abrir o card"; the word of the open card is lit on both
+/// sides (2a criterion 32). The image lives only in `CaptureRecognition` while P4 is open (Q6).
 struct CapturePanelView: View {
     let controller: TranslationController
     let provider: AppleTranslationProvider
     let recognition: CaptureRecognition
     let speech: SpeechController
+    let cards: WordCardController
+    let words: PanelWords
     let actions: CapturePanelActions
+
+    /// `WordCardController` anchor names of P4's two sides.
+    static let imageAnchor = "p4.image"
+    static let textAnchor = "p4.text"
 
     /// Canvas `.panel` width.
     static let width: CGFloat = 840
@@ -72,7 +84,8 @@ struct CapturePanelView: View {
     // MARK: Size
 
     private var middleHeight: CGFloat {
-        min(max(Self.imageColumnHeight(for: recognition.image), textColumnHeight), Self.maxMiddleHeight)
+        let image = Self.imageColumnHeight(for: recognition.image, showsHint: clickable != nil)
+        return min(max(image, textColumnHeight), Self.maxMiddleHeight)
     }
 
     private var panelHeight: CGFloat { Self.chromeHeight + middleHeight }
@@ -82,10 +95,13 @@ struct CapturePanelView: View {
         chromeHeight + min(max(imageColumnHeight(for: image), 120), maxMiddleHeight)
     }
 
-    private static func imageColumnHeight(for image: CGImage?) -> CGFloat {
+    private static func imageColumnHeight(for image: CGImage?, showsHint: Bool = false) -> CGFloat {
         guard let image else { return 0 }
-        return imageSize(image).height + 2 * imagePadding
+        return imageSize(image).height + 2 * imagePadding + (showsHint ? hintHeight : 0)
     }
+
+    /// `.ocr-meta` under the image: 8 pt margin and one 11.5 pt line.
+    private static let hintHeight: CGFloat = 8 + 15
 
     /// The capture at its point size, shrunk (never enlarged) to fit the column without cropping.
     static func imageSize(_ image: CGImage) -> CGSize {
@@ -154,15 +170,36 @@ struct CapturePanelView: View {
     private var imageColumn: some View {
         if let image = recognition.image {
             let size = Self.imageSize(image)
-            Image(decorative: image, scale: Self.imageScale)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: size.width, height: size.height)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .accessibilityElement()
-                .accessibilityLabel(String(localized: "Área capturada"))
-                .padding(Self.imagePadding)
-                .frame(width: Self.imageColumnWidth, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 8) {
+                Image(decorative: image, scale: Self.imageScale)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: size.width, height: size.height)
+                    .accessibilityElement()
+                    .accessibilityLabel(String(localized: "Área capturada"))
+                    .overlay {
+                        if let clickable {
+                            CaptureWordsOverlay(
+                                words: clickable.imageWords,
+                                active: activeRanges,
+                                onWordClick: { target, rect, view in actions.openWord(target, Self.imageAnchor, rect, view) }
+                            )
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                if clickable != nil {
+                    // `.ocr-meta`: 11.5 pt, `--label-3`, the image icon 8 pt before the text.
+                    HStack(spacing: 8) {
+                        PanelIcon(symbol: .image, size: 13)
+                        Text("Clique numa palavra da imagem para abrir o card")
+                            .font(.system(size: 11.5))
+                    }
+                    .foregroundStyle(.tertiary)
+                    .frame(height: 15)
+                }
+            }
+            .padding(Self.imagePadding)
+            .frame(width: Self.imageColumnWidth, alignment: .topLeading)
         }
     }
 
@@ -189,14 +226,18 @@ struct CapturePanelView: View {
                 noTextMessage
             case .text(let result):
                 section(String(localized: "TEXTO RECONHECIDO")) {
-                    Text(result.text)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.primary.opacity(0.72))
-                        // Canvas line height 1.5 (21 pt), half of the leading above and below.
-                        .lineSpacing(3.8)
-                        .padding(.vertical, 1)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // `.src-text`: 14 pt, `--label-2`, line height 1.5 (21 pt), half of the leading
+                    // above and below. Its words are clickable once translated (2a criterion 32).
+                    WordParagraph(
+                        text: result.text,
+                        font: Self.recognizedFont,
+                        color: Self.recognizedColor,
+                        lineSpacing: Self.recognizedLineSpacing,
+                        marks: recognizedMarks,
+                        accessibilityLabel: String(localized: "Texto reconhecido"),
+                        onWordClick: { target, rect, view in actions.openWord(target, Self.textAnchor, rect, view) }
+                    )
+                    .padding(.top, Self.recognizedLineSpacing / 2)
                 }
                 if !controller.pairUnsupported {
                     // Graceful degradation: no translation for the pair, the section disappears.
@@ -209,6 +250,44 @@ struct CapturePanelView: View {
     }
 
     private static let textTrailing: CGFloat = 18
+
+    private static let recognizedFont = NSFont.systemFont(ofSize: 14)
+    private static let recognizedColor = NSColor.labelColor.withAlphaComponent(0.72)
+    private static let recognizedLineSpacing: CGFloat = 21 - NSLayoutManager().defaultLineHeight(for: recognizedFont)
+
+    // MARK: Clickable words (phase 2a)
+
+    /// The recognized text's targets, the image words and the saved ranges, once a recognized text in
+    /// the study language is translated (2a criteria 2, 4, 32); `nil` otherwise.
+    private var clickable: (targets: [WordTarget], imageWords: [CaptureImageWord], saved: [NSRange])? {
+        guard case .text(let result) = recognition.phase,
+              let completed = controller.completedTranslation,
+              completed.sourceText == result.text,
+              WordTarget.clickableSide(of: completed.direction, study: controller.pair.study) == .source,
+              let studyLanguageID = words.context().studyLanguageID
+        else { return nil }
+        let targets = words.targets(in: result.text, language: controller.pair.study)
+        let placed = result.placedWords
+        let imageWords = targets.compactMap { target -> CaptureImageWord? in
+            let boxes = target.ranges.flatMap { placed.boxes(overlapping: $0) }
+            return boxes.isEmpty ? nil : CaptureImageWord(target: target, boxes: boxes)
+        }
+        let saved = SavedWordMarks.ranges(
+            of: targets,
+            savedKeys: words.vocabulary.savedKeys(studyLanguageID: studyLanguageID)
+        )
+        return (targets, imageWords, saved)
+    }
+
+    /// The word of the open card, lit on both sides whichever side opened it.
+    private var activeRanges: [NSRange] {
+        cards.activeRanges(in: Self.imageAnchor) + cards.activeRanges(in: Self.textAnchor)
+    }
+
+    private var recognizedMarks: WordMarks {
+        guard let clickable else { return WordMarks() }
+        return WordMarks(targets: clickable.targets, saved: clickable.saved, active: activeRanges)
+    }
     private var textLeading: CGFloat { recognition.image == nil ? 18 : 4 }
 
     /// Width of the text column's content (the skeleton bars are fractions of it).

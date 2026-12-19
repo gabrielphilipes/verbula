@@ -6,6 +6,11 @@ public struct SpeechRequest: Equatable, Sendable {
     public let text: String
     /// BCP-47 for `AVSpeechSynthesisVoice(language:)`, as `LanguageCapabilities.voiceLanguage` picks it.
     public let voiceLanguage: String
+
+    public init(text: String, voiceLanguage: String) {
+        self.text = text
+        self.voiceLanguage = voiceLanguage
+    }
 }
 
 extension TranslationController {
