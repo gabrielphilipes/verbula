@@ -280,8 +280,8 @@ extension GeneratedBadgeLabel where Content == EmptyView {
     }
 }
 
-/// `.ai-badge`: "gerado no dispositivo" in the brand colour on its tint.
-private struct GeneratedBadge: View {
+/// `.ai-badge`: "gerado no dispositivo" in the brand colour on its tint. Also used by the J2 detail.
+struct GeneratedBadge: View {
     var body: some View {
         Text(String(localized: "gerado no dispositivo"))
             .font(.system(size: 11, weight: .medium))

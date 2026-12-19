@@ -96,7 +96,10 @@ final class AppShell {
                 vocabulary: vocabulary,
                 capabilities: controller.capabilities,
                 studyLanguageID: { studyLanguages.active?.id }
-            )
+            ),
+            // 2b S1: the J2 reads the vocabulary P2 saves to, so it refreshes on every save.
+            vocabulary: vocabulary,
+            capabilities: controller.capabilities
         )
         self.provider = provider
         self.controller = controller
@@ -119,6 +122,7 @@ final class AppShell {
             onTranslate: { triggers.openPanel() },
             onTranslateSelection: { triggers.translateSelectionFromMenu() },
             onHistory: { mainWindow.showHistory() },
+            onVocabulary: { mainWindow.showVocabulary() },
             onCapture: { triggers.captureScreen() },
             onSettings: { settings.show() },
             onContinueSetup: { onboarding.bringForward() },
