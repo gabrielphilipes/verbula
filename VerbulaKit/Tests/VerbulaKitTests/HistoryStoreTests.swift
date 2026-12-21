@@ -100,9 +100,10 @@ struct HistoryStoreTests {
         #expect(SchemaV1.versionIdentifier == Schema.Version(1, 0, 0))
         #expect(SchemaV2.versionIdentifier == Schema.Version(2, 0, 0))
         #expect(SchemaV3.versionIdentifier == Schema.Version(3, 0, 0))
+        #expect(SchemaV4.versionIdentifier == Schema.Version(4, 0, 0))
         #expect(VerbulaMigrationPlan.schemas.map { $0.versionIdentifier } == [
-            Schema.Version(1, 0, 0), Schema.Version(2, 0, 0), Schema.Version(3, 0, 0),
+            Schema.Version(1, 0, 0), Schema.Version(2, 0, 0), Schema.Version(3, 0, 0), Schema.Version(4, 0, 0),
         ])
-        #expect(VerbulaMigrationPlan.stages.count == 2)
+        #expect(VerbulaMigrationPlan.stages.count == 3)
     }
 }
