@@ -27,6 +27,9 @@ final class AppShell {
     private let studyLanguages: StudyLanguages
     /// Phase 3a: the "para hoje" counter, the review clock and the A4 settings (criteria 18–22).
     let reviews: ReviewCenter
+    /// Phase 3a S5: the daily reminder and the notification delegate (criteria 34–42). Its
+    /// `onOpenReview` opens the main window on Review (criterion 41).
+    let reminder: ReminderScheduler
     private let progress: OnboardingProgress
     private let onboarding: OnboardingWindowController
     /// The system's translation languages, read once at launch (door 2).
@@ -50,6 +53,8 @@ final class AppShell {
         )
         let vocabulary = Vocabulary(container: container)
         let reviews = ReviewCenter(vocabulary: vocabulary, studyLanguages: studyLanguages)
+        // The notification delegate is set here, before launching ends (criterion 41).
+        let reminder = ReminderScheduler(reviews: reviews)
         let panel = PanelController(controller: controller, provider: provider, vocabulary: vocabulary)
         let recorder = HistoryRecorder(controller: controller, store: history)
         // Phase 2a: a card saves in the study language the panel translates with (Must never
@@ -116,6 +121,7 @@ final class AppShell {
         self.triggers = triggers
         self.studyLanguages = studyLanguages
         self.reviews = reviews
+        self.reminder = reminder
         self.progress = OnboardingProgress(defaults: .standard)
         let onboarding = OnboardingWindowController(
             languages: studyLanguages,
@@ -124,6 +130,8 @@ final class AppShell {
             featureSources: .app,
             loginItems: loginItems
         )
+        // 3a criterion 42: O5 stores the reminder when the onboarding is concluded.
+        onboarding.reminder = reminder
         self.onboarding = onboarding
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
@@ -171,6 +179,9 @@ final class AppShell {
         settings.general.onReviewOnboarding = { onboarding.show(mode: .review) }
         // 2b criterion 53: "seis"/"cinco passos" by the active study language.
         settings.general.activeStudyTag = { studyLanguages.active?.studyLanguage }
+        // 3a criteria 18, 34–36: the counter and reminder switches of A1.
+        settings.general.reviews = reviews
+        settings.general.reminder = reminder
         onboarding.onFinish = { [weak self] mode, end in self?.onboardingFinished(mode: mode, end: end) }
         onboarding.loadCatalog = { [weak self] in
             await self?.catalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -214,6 +225,7 @@ final class AppShell {
         statusItem.install()
         reviews.start()
         observeReviewCounter()
+        reminder.start()
         triggers.registerShortcuts()
         triggers.prepareCapture()
         triggers.registerServices()

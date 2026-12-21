@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// O5 · Barra de menus (frame `o5-a`, criteria 23-25): a picture of the menu bar, what the icon is
-/// for, "Abrir ao iniciar a sessão" (applied by "Concluir", `LoginItemRule`) and the daily reminder,
-/// disabled and off until phase 3 (AD-013). The container shows "Pular" and "Concluir".
+/// for, "Abrir ao iniciar a sessão" (applied by "Concluir", `LoginItemRule`) and the daily reminder
+/// (3a criteria 34, 42: stored by "Concluir", which asks for the permission when it is on). The
+/// container shows "Pular" and "Concluir".
 struct OnboardingMenuBarView: View {
     @Bindable var model: OnboardingModel
 
@@ -35,12 +36,10 @@ struct OnboardingMenuBarView: View {
                         title: String(localized: "Lembrete diário de revisão"),
                         description: String(localized: "Ao ligar, o macOS pede permissão para notificações.")
                     )
-                    // AD-013: phase 3.
-                    Toggle(String(localized: "Lembrete diário de revisão"), isOn: .constant(false))
+                    Toggle(String(localized: "Lembrete diário de revisão"), isOn: $model.remindsDaily)
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
-                        .disabled(true)
                 }
                 .settingsRowPadding()
             }

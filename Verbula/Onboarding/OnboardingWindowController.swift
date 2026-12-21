@@ -15,6 +15,8 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let vocabulary: Vocabulary
     private let featureSources: PairFeatures.Sources
     private let loginItems: LoginItemRule
+    /// 3a criterion 42: O5 stores the daily reminder through it (set by `AppShell`).
+    var reminder: ReminderScheduler?
     /// The language catalog for O2 (read once by `AppShell`).
     var loadCatalog: @MainActor () async -> LanguageCatalog = {
         LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -79,6 +81,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
             vocabulary: vocabulary,
             featureSources: featureSources,
             loginItems: loginItems,
+            reminder: reminder,
             loadCatalog: { [weak self] in
                 await self?.loadCatalog() ?? LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
             },
