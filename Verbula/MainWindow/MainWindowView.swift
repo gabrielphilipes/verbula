@@ -16,7 +16,8 @@ final class MainWindowNavigation {
 /// J4 · Proposta B · Três colunas e foco (canvas frames `j4-b`, `j4-digitado`, `j4-vazio`,
 /// `.doan/canvases/3-main-window.html`). Phase 1a: only "Histórico" works; the other sections
 /// are shown disabled and without counters (AD-004, criterion 32). Phase 2b: "Vocabulário" (J2)
-/// works and shows its count.
+/// works and shows its count. Phase 3a: "Revisão" (J1) works and shows the "para hoje" counter; its
+/// focus session collapses the sidebar (criterion 5).
 struct MainWindowView: View {
     let store: HistoryStore
     let storeFolder: URL
@@ -30,6 +31,11 @@ struct MainWindowView: View {
     /// The J2's words (2b S1), the same `Vocabulary` P1 and P2 save with.
     let vocabulary: Vocabulary
     let capabilities: LanguageCapabilities
+    /// The J1 (phase 3a): its session and, through `reviews`, the "para hoje" counter.
+    let reviewFlow: ReviewFlow
+
+    /// Criterion 5: the focus session collapses the sidebar; leaving it shows the sidebar again.
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
         if let pair = languages.activePair {
@@ -38,19 +44,29 @@ struct MainWindowView: View {
     }
 
     private func content(pair: LanguagePair) -> some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             MainSidebar(
                 pair: pair,
                 languages: languages,
                 manageLanguages: manageLanguages,
                 navigation: navigation,
-                vocabularyCount: languages.active.map { vocabulary.wordCount(studyLanguageID: $0.id) } ?? 0
+                vocabularyCount: languages.active.map { vocabulary.wordCount(studyLanguageID: $0.id) } ?? 0,
+                reviewCount: reviewFlow.reviews.dueTodayCount
             )
-                // The canvas title bar has only the traffic lights.
-                .toolbar(removing: .sidebarToggle)
+                // The canvas title bar has only the traffic lights; the focus session (`j1-b`) also
+                // draws the sidebar button.
+                .toolbar(removing: reviewFlow.isFocused ? nil : .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 260)
         } detail: {
             switch navigation.section {
+            case .review:
+                ReviewView(
+                    flow: reviewFlow,
+                    pair: pair,
+                    capabilities: capabilities,
+                    translate: emptyActions.translate,
+                    showVocabulary: { navigation.section = .vocabulary }
+                )
             case .vocabulary:
                 if let active = languages.active {
                     VocabularyView(
@@ -71,7 +87,16 @@ struct MainWindowView: View {
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)
         // The J4 card belongs to the J4 detail.
-        .onChange(of: navigation.section) { _, _ in words.close() }
+        .onChange(of: navigation.section) { _, section in
+            words.close()
+            // Criterion 47: leaving the J1 ends its focus session; the answers stay saved.
+            if section != .review { reviewFlow.exit() }
+        }
+        // Criterion 47: another study language ends the focus session.
+        .onChange(of: languages.active?.id) { _, _ in reviewFlow.exit() }
+        .onChange(of: reviewFlow.isFocused, initial: true) { _, focused in
+            withAnimation { columnVisibility = focused ? .detailOnly : .all }
+        }
     }
 }
 
@@ -85,6 +110,8 @@ private struct MainSidebar: View {
     @Bindable var navigation: MainWindowNavigation
     /// 2b criterion 2: the active language's words; no counter with 0 (`j2-b-vazio`).
     let vocabularyCount: Int
+    /// Phase 3a criterion 20: the cards for today ("Revisão 12"); no counter with 0 (`j1-b-em-dia`).
+    let reviewCount: Int
 
     var body: some View {
         List(selection: $navigation.section) {
@@ -93,7 +120,9 @@ private struct MainSidebar: View {
                 .selectionDisabled()
 
             SwiftUI.Section(String(localized: "Estudo")) {
-                row(String(localized: "Revisão"), symbol: "square.on.square", tag: .review)
+                Label(String(localized: "Revisão"), systemImage: "square.on.square")
+                    .badge(reviewCount)
+                    .tag(Section.review)
                 Label(String(localized: "Vocabulário"), systemImage: "book")
                     .badge(vocabularyCount)
                     .tag(Section.vocabulary)
