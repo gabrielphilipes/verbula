@@ -6,8 +6,8 @@ import Translate
 /// A2 · Idiomas (canvas frame `a2-a`, `.doan/canvases/4-settings.html`; 1c criteria 37-44): the
 /// native language, the study languages of that native with "+", "−" and "Arquivar", the features
 /// of the selected pair and the translation models in System Settings. Each row counts its words
-/// and has "Apagar de vez…" in its context menu (2b S5, AD-068); "para hoje" is 0 until phase 3
-/// (AD-066).
+/// and has "Apagar de vez…" in its context menu (2b S5, AD-068), and its "para hoje" count from
+/// `ReviewCenter`, the same counter as the menu bar and J1 (phase 3a, criterion 21).
 struct LanguagesSettingsView: View {
     let model: LanguagesSettingsModel
 
