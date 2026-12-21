@@ -2,9 +2,9 @@
 
 **Approved**: 2026-12-21 - user: "Aprovado, pode abrir a issue e começar o build"
 **Issue:** #11
-**Settled mid-build:** none
+**Settled mid-build:** alerta `a6-c` - user: "Canvas segue o nativo (Recomendado) — O código continua com o alerta do sistema (padrão macOS, princípio \"Native first\"). Atualizo o frame a6-c para o visual do macOS 27, registro um AD e listo a mudança em Differences from the source." (AD-136)
 **Review:** sent at ef7ebc3 - not ready: 2 findings (export order, disabled buttons look enabled) + 5 `differs` rows in `a6-c` - review.md
-**Fix pass:** <pendente>
+**Fix pass:** done - Anki e CSV seguem a ordem do J2 (`VocabularyList.sorted` nos dois exportadores, testes `notesFollowTheJ2Order` e `rowsFollowTheJ2Order`); "Exportar…" desabilitado volta a ficar esmaecido (sem estilo explícito no rótulo); `a6-c`: o frame e a captura seguem o alerta nativo do macOS 27 (AD-136)
 **Break the plan:** round 1 - critical: 0, high: 5 - (H1) depois de apagar, as palavras seguiam sublinhadas no P1/P4/J4 porque `Vocabulary.keysCache` não depende de `revision`: o `StoreEraser` esvazia o cache e o criterion 20 confere; (H2) `replaceItemAt` falha entre volumes ("Cross-device link", rodado pelo sub-agente num APFS montado) e o `.zip` do `.forUploading` some ao fim do bloco: a cópia vai, dentro do bloco, para uma pasta `itemReplacementDirectory` no volume do destino (criterion 15, External behavior); (H3) uma frase com aspas retas estragava o arquivo do Anki: toda `"` vira `&quot;` e nenhum campo leva aspas, tabulação ou quebra (criterion 4); (H4) campos que começam com `=`, `+`, `-` ou `@` viram fórmula no Excel/Numbers - Q10: `'` antes nos dois CSVs (criterion 10b); (H5) uma exportação interrompida deixava a pasta temporária com tudo, e o SQLite pode guardar páginas livres com texto apagado - pasta temporária própria limpa na abertura (criterion 17b) e Q13: checkpoint + `VACUUM` depois de apagar (criterion 20b)
 
 ## Problem
@@ -228,6 +228,7 @@ O autor apaga tudo com confirmação e o app continua funcionando vazio.
 | --- | --- | --- |
 | `a6-a`: falha ao exportar não desenhada | Linha "Não foi possível exportar. Tente de novo." na linha do item; frame novo | y - AD-133 |
 | `a6-a`: botões com 0 palavras não desenhados | "Exportar…" do Anki e do CSV desabilitados; frame novo | y - AD-133 |
+| `a6-c`: ícone do app, texto centralizado, segundo parágrafo menor e cinza, botões empilhados com Apagar tudo vermelho sólido | Alerta nativo do macOS 27: sem ícone, texto à esquerda, parágrafos iguais, botões lado a lado; frame e captura atualizados | y - AD-136 |
 
 ## Sources
 
