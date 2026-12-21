@@ -42,6 +42,10 @@ final class OnboardingModel {
     /// O5 "Abrir ao iniciar a sessão" (criterion 24): the release/Dev default on the first run, the
     /// system's state in the review mode. Applied only by "Concluir" (criteria 25, 27).
     var opensAtLogin: Bool
+    /// O5 "Lembrete diário de revisão" (3a criteria 34, 42): off on the first run (door 4 default),
+    /// the stored switch in the review mode. Stored only by "Concluir", which then asks for the
+    /// permission if it is on (criterion 35).
+    var remindsDaily: Bool
 
     @ObservationIgnored let languages: StudyLanguages
     @ObservationIgnored let capabilities: LanguageCapabilities
@@ -49,6 +53,8 @@ final class OnboardingModel {
     @ObservationIgnored private let speech = SpeechController()
     @ObservationIgnored private let featureSources: PairFeatures.Sources
     @ObservationIgnored private let loginItems: LoginItemRule
+    /// 3a: stores the O5 reminder switch (`nil` leaves it as it is).
+    @ObservationIgnored private let reminder: ReminderScheduler?
     @ObservationIgnored private let loadCatalog: @MainActor () async -> LanguageCatalog
     @ObservationIgnored private let onFinish: @MainActor (OnboardingEnd) -> Void
     @ObservationIgnored private var optionsTask: Task<Void, Never>?
@@ -67,6 +73,7 @@ final class OnboardingModel {
         vocabulary: Vocabulary,
         featureSources: PairFeatures.Sources,
         loginItems: LoginItemRule,
+        reminder: ReminderScheduler?,
         loadCatalog: @escaping @MainActor () async -> LanguageCatalog,
         onFinish: @escaping @MainActor (OnboardingEnd) -> Void
     ) {
@@ -76,6 +83,11 @@ final class OnboardingModel {
         self.vocabulary = vocabulary
         self.featureSources = featureSources
         self.loginItems = loginItems
+        self.reminder = reminder
+        self.remindsDaily = switch mode {
+        case .firstRun: ReviewSettings.Default.reminderIsOn
+        case .review: reminder?.isOn ?? ReviewSettings.Default.reminderIsOn
+        }
         self.opensAtLogin = switch mode {
         case .firstRun: LoginItemRule.defaultOn(bundleIdentifier: Bundle.main.bundleIdentifier)
         case .review: loginItems.isOn
@@ -254,10 +266,14 @@ final class OnboardingModel {
         firstTranslation = nil
     }
 
-    /// The onboarding ends (criteria 25, 51): the login item as O5 left it, then the app's finish.
+    /// The onboarding ends (criteria 25, 51): the login item and (3a criterion 42) the daily
+    /// reminder as O5 left them, then the app's finish.
     private func end(_ how: OnboardingEnd) {
         leaveFirstTranslation()
         loginItems.onboardingEnded(concluded: how == .completed, switchOn: opensAtLogin)
+        if let on = ReminderSwitch.onboardingEnded(concluded: how == .completed, switchOn: remindsDaily) {
+            reminder?.setOn(on)
+        }
         onFinish(how)
     }
 }

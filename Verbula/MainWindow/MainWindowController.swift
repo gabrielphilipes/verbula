@@ -19,9 +19,13 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     /// The J2 (2b S1).
     private let vocabulary: Vocabulary
     private let capabilities: LanguageCapabilities
+    private let reviews: ReviewCenter
+    /// The J1 (phase 3a): owned here so the key monitor and the view act on one session.
+    private let reviewFlow: ReviewFlow
     private let navigation = MainWindowNavigation()
     private var window: NSWindow?
-    /// ⌘2 and ⌘Y while the window is key (2b criterion 1).
+    /// ⌘1, ⌘R, ⌘2 and ⌘Y while the window is key (2b criterion 1, 3a criterion 3), and the J1 keys
+    /// (3a criterion 61).
     private var keyMonitor: Any?
 
     init(
@@ -32,7 +36,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         emptyActions: HistoryEmptyActions,
         words: HistoryWords,
         vocabulary: Vocabulary,
-        capabilities: LanguageCapabilities
+        capabilities: LanguageCapabilities,
+        reviews: ReviewCenter
     ) {
         self.store = store
         self.storeFolder = storeFolder
@@ -42,6 +47,13 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.words = words
         self.vocabulary = vocabulary
         self.capabilities = capabilities
+        self.reviews = reviews
+        self.reviewFlow = ReviewFlow(reviews: reviews)
+    }
+
+    /// P0 "Revisar" (⌘R), ⌘1 and the reminder (3a criteria 3, 41): the J1 of the active language.
+    func showReview() {
+        show(.review)
     }
 
     /// P0 "Histórico" (⌘Y).
@@ -67,6 +79,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // A focus session never outlives the window: reopening shows the J1 start with the current queue.
+        reviewFlow.exit()
         words.close()
         words.stopWatchingEscape()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
@@ -74,22 +88,55 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         NSApp.setActivationPolicy(.accessory)
     }
 
-    /// The P0 key equivalents of the sections that work, inside the window: ⌘2 "Vocabulário" and
-    /// ⌘Y "Histórico". P0's own key equivalents only act while its menu is open.
+    /// The P0 key equivalents of the sections that work, inside the window: ⌘1 and ⌘R "Revisão",
+    /// ⌘2 "Vocabulário" and ⌘Y "Histórico". P0's own key equivalents only act while its menu is open.
+    /// Without a modifier, the J1 keys go to `ReviewFlow` (3a criterion 61).
     private func watchSectionKeys(in window: NSWindow) {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak window] event in
-            guard let window, event.window === window,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command
-            else { return event }
-            let section: MainWindowNavigation.Section
-            switch event.charactersIgnoringModifiers {
-            case "2": section = .vocabulary
-            case "y": section = .history
-            default: return event
+            guard let window, event.window === window else { return event }
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if flags == .command {
+                let section: MainWindowNavigation.Section
+                switch event.charactersIgnoringModifiers {
+                case "1", "r": section = .review
+                case "2": section = .vocabulary
+                case "y": section = .history
+                default: return event
+                }
+                MainActor.assumeIsolated { self?.navigation.section = section }
+                return nil
             }
-            MainActor.assumeIsolated { self?.navigation.section = section }
-            return nil
+            // Only an editable text view (a field editor of the J2 search or edit fields, a text editor)
+            // keeps the keys; the selectable J1 sentence and meaning (`.textSelection`) do not.
+            let editing = (window.firstResponder as? NSText)?.isEditable == true
+            guard flags.isDisjoint(with: [.command, .option, .control]), !editing,
+                  let key = Self.reviewKey(event)
+            else { return event }
+            let handled = MainActor.assumeIsolated { () -> Bool in
+                guard let self, self.navigation.section == .review else { return false }
+                // 3a criterion 15: a held key never answers, reveals or starts twice.
+                if event.isARepeat { return true }
+                return self.reviewFlow.handle(key)
+            }
+            return handled ? nil : event
+        }
+    }
+
+    /// ↩, Space, Esc and 1–4 (3a criterion 61).
+    private nonisolated static func reviewKey(_ event: NSEvent) -> ReviewFlow.Key? {
+        switch event.keyCode {
+        case 36, 76: return .returnKey
+        case 49: return .space
+        case 53: return .escape
+        default: break
+        }
+        switch event.characters {
+        case "1": return .answer(.again)
+        case "2": return .answer(.hard)
+        case "3": return .answer(.good)
+        case "4": return .answer(.easy)
+        default: return nil
         }
     }
 
@@ -104,7 +151,9 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 words: words,
                 navigation: navigation,
                 vocabulary: vocabulary,
-                capabilities: capabilities
+                capabilities: capabilities,
+                reviews: reviews,
+                reviewFlow: reviewFlow
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]

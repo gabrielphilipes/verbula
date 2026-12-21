@@ -30,6 +30,17 @@ enum VocabularyFormatting {
             : String(localized: "A palavra e os \(count) contextos dela serão removidos deste Mac. Não dá para desfazer.")
     }
 
+    /// The dot of a review status (`.dot.new`, `.dot.due`, `.dot.learn`, `.dot.ok` of `j2-b`, 3a
+    /// criterion 23): accent, red, orange and green.
+    static func color(of status: ReviewStatus) -> Color {
+        switch status {
+        case .new: .accentColor
+        case .dueToday: .red
+        case .learning: .orange
+        case .upToDate: .green
+        }
+    }
+
     /// The tag of the detail (2b criterion 6): the 2a names, "phrasal verb" and "expressão".
     static func name(of wordClass: VocabularyClass) -> String {
         switch wordClass {

@@ -1,9 +1,11 @@
 import Capture
+import Study
 import SwiftUI
 import Translate
 
 /// What A1 shows and does: "Abrir ao iniciar a sessão" through `LoginItemRule` (criteria 47, 27,
-/// 28) and "Rever o onboarding" (criterion 48).
+/// 28), "Rever o onboarding" (criterion 48), and since 3a the menu bar counter (criterion 18) and
+/// the daily reminder with its time (criteria 34–36).
 @MainActor
 @Observable
 final class GeneralSettingsModel {
@@ -14,6 +16,10 @@ final class GeneralSettingsModel {
     @ObservationIgnored var onReviewOnboarding: () -> Void = {}
     /// The active study language's tag (set by `AppShell`); read in the view so it follows a change.
     @ObservationIgnored var activeStudyTag: () -> String? = { nil }
+    /// 3a: the A1 settings of door 4 (set by `AppShell`; observable, so the view follows them).
+    @ObservationIgnored var reviews: ReviewCenter?
+    /// 3a: the daily reminder and the notification permission (set by `AppShell`).
+    @ObservationIgnored var reminder: ReminderScheduler?
 
     init(loginItems: LoginItemRule) {
         self.loginItems = loginItems
@@ -25,9 +31,51 @@ final class GeneralSettingsModel {
         opensAtLogin = loginItems.apply(on)
     }
 
-    /// Criterion 47: read again whenever the settings window becomes active.
+    /// Criterion 47: read again whenever the settings window becomes active; 3a criterion 36: the
+    /// notification permission too (back from System Settings), never asking.
     func refresh() {
         opensAtLogin = loginItems.isOn
+        if let reminder { Task { await reminder.refreshPermission() } }
+    }
+
+    // MARK: 3a (criteria 18, 34–36)
+
+    /// "Mostrar o contador no ícone" (`menuBar.showsCounter`, default on).
+    var showsCounter: Bool {
+        guard let reviews else { return ReviewSettings.Default.showsMenuBarCounter }
+        _ = reviews.settingsRevision
+        return reviews.settings.showsMenuBarCounter
+    }
+
+    func setShowsCounter(_ on: Bool) {
+        reviews?.updateSettings { $0.showsMenuBarCounter = on }
+    }
+
+    /// "Lembrete diário": on while stored on, or while the system answers the request.
+    var remindsDaily: Bool { reminder?.showsOn ?? ReviewSettings.Default.reminderIsOn }
+
+    /// Criterion 35: turning it on asks for the permission (only this gesture asks).
+    func setRemindsDaily(_ on: Bool) {
+        reminder?.setOn(on)
+    }
+
+    /// "Horário" as a time of today, for the picker.
+    var reminderTime: Date {
+        let minutes = reminder?.minutes ?? ReviewSettings.Default.reminderMinutes
+        let start = Calendar.current.startOfDay(for: .now)
+        return Calendar.current.date(byAdding: .minute, value: minutes, to: start) ?? start
+    }
+
+    func setReminderTime(_ date: Date) {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        reminder?.setMinutes((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+    }
+
+    /// Criterion 36 (AD-120): the permission is denied.
+    var showsNotificationsDenied: Bool { reminder?.showsDeniedLine ?? false }
+
+    func openNotificationSettings() {
+        reminder?.openNotificationSettings()
     }
 
     func reviewOnboarding() {
@@ -42,14 +90,10 @@ final class GeneralSettingsModel {
     }
 }
 
-/// A1 · Geral (canvas frame `a1-a`, `.doan/canvases/4-settings.html`; criteria 46-48). The counter,
-/// the daily reminder and its time are disabled with the PRD defaults until phase 3 (AD-013).
+/// A1 · Geral (canvas frame `a1-a`, `.doan/canvases/4-settings.html`; criteria 46-48; 3a criteria
+/// 18, 34–36: the counter, the daily reminder and its time).
 struct GeneralSettingsView: View {
     let model: GeneralSettingsModel
-
-    /// PRD default of the reminder time.
-    private static let reminderTimeText = (Calendar.current.date(from: DateComponents(hour: 19, minute: 0)) ?? .now)
-        .formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LanguageNames.interfaceLocale))
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsForm.blockSpacing) {
@@ -69,31 +113,37 @@ struct GeneralSettingsView: View {
                 .frame(minHeight: 22)
                 .settingsRowPadding()
                 SettingsRowDivider()
-                disabledSwitchRow(
+                switchRow(
                     title: String(localized: "Mostrar o contador no ícone"),
                     description: String(localized: "Número de cards que vencem hoje, na barra de menus"),
-                    isOn: true
+                    isOn: Binding(get: { model.showsCounter }, set: { model.setShowsCounter($0) })
                 )
             }
             SettingsSection(String(localized: "Lembrete de revisão")) {
-                disabledSwitchRow(
+                switchRow(
                     title: String(localized: "Lembrete diário"),
                     description: String(localized: "Uma notificação por dia quando há cards para revisar"),
-                    isOn: false
+                    isOn: Binding(get: { model.remindsDaily }, set: { model.setRemindsDaily($0) })
                 )
+                if model.showsNotificationsDenied {
+                    SettingsRowDivider()
+                    notificationsDeniedRow
+                }
                 SettingsRowDivider()
                 HStack(spacing: 12) {
                     Text(String(localized: "Horário"))
                         .font(.system(size: 13))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    // `.field` of the canvas: an 80 pt bordered box, the time centred. Phase 3 makes it
-                    // editable (AD-013); until then it only shows the PRD default.
-                    TextField(String(localized: "Horário"), text: .constant(Self.reminderTimeText))
-                        .labelsHidden()
-                        .textFieldStyle(.roundedBorder)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 80)
-                        .disabled(true)
+                    // `.field` of the canvas: a bordered box with the time (24 h in pt-BR).
+                    DatePicker(
+                        String(localized: "Horário"),
+                        selection: Binding(get: { model.reminderTime }, set: { model.setReminderTime($0) }),
+                        displayedComponents: .hourAndMinute
+                    )
+                    .labelsHidden()
+                    .datePickerStyle(.field)
+                    .environment(\.locale, LanguageNames.interfaceLocale)
+                    .fixedSize()
                 }
                 .frame(minHeight: 22)
                 .settingsRowPadding()
@@ -114,15 +164,35 @@ struct GeneralSettingsView: View {
         .frame(width: SettingsForm.width, alignment: .topLeading)
     }
 
-    /// A switch of phase 3: shown with its default, without action (AD-013).
-    private func disabledSwitchRow(title: String, description: String, isOn: Bool) -> some View {
+    private func switchRow(title: String, description: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 12) {
             SettingsRowLabel(title: title, description: description)
-            Toggle(title, isOn: .constant(isOn))
+            Toggle(title, isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
-                .disabled(true)
+        }
+        .settingsRowPadding()
+    }
+
+    /// 3a criterion 36 (Q10, AD-120): the notification permission is denied; the button opens the
+    /// Notifications pane of System Settings, as the permissions of A5 (`PermissionRow`). Not drawn in
+    /// `a1-a` yet (the plan adds the frame, criterion 59).
+    private var notificationsDeniedRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 16))
+                .foregroundStyle(Color.orange)
+                .frame(width: 18, height: 18)
+                .accessibilityHidden(true)
+            Text(String(localized: "As notificações do Verbula estão desligadas nos Ajustes do Sistema."))
+                .font(.system(size: 13))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { model.openNotificationSettings() } label: {
+                Text(String(localized: "Abrir Ajustes do Sistema"))
+                    .padding(.horizontal, 3)
+            }
         }
         .settingsRowPadding()
     }

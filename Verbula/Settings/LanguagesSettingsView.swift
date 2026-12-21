@@ -6,8 +6,8 @@ import Translate
 /// A2 · Idiomas (canvas frame `a2-a`, `.doan/canvases/4-settings.html`; 1c criteria 37-44): the
 /// native language, the study languages of that native with "+", "−" and "Arquivar", the features
 /// of the selected pair and the translation models in System Settings. Each row counts its words
-/// and has "Apagar de vez…" in its context menu (2b S5, AD-068); "para hoje" is 0 until phase 3
-/// (AD-066).
+/// and has "Apagar de vez…" in its context menu (2b S5, AD-068), and its "para hoje" count from
+/// `ReviewCenter`, the same counter as the menu bar and J1 (phase 3a, criterion 21).
 struct LanguagesSettingsView: View {
     let model: LanguagesSettingsModel
 
@@ -63,6 +63,7 @@ struct LanguagesSettingsView: View {
                     StudyLanguageRow(
                         name: LanguageNames.name(tag: language.studyLanguage),
                         words: model.wordCount(language),
+                        dueToday: model.dueTodayCount(language),
                         isSelected: language.id == model.selected?.id,
                         canDelete: model.canDelete(language),
                         select: { model.select(language.id) },
@@ -184,11 +185,12 @@ private struct NativeRow: View {
     }
 }
 
-/// `.lang-row`: name and "<n> palavras · 0 para hoje"; the selected row is filled with the accent.
+/// `.lang-row`: name and "<n> palavras · <k> para hoje"; the selected row is filled with the accent.
 /// Its context menu holds "Apagar de vez…", the only way to delete a language (2b criteria 36, 41).
 private struct StudyLanguageRow: View {
     let name: String
     let words: Int
+    let dueToday: Int
     let isSelected: Bool
     let canDelete: Bool
     let select: () -> Void
@@ -199,8 +201,8 @@ private struct StudyLanguageRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.system(size: 13))
-                // 2b criterion 35: real words; reviews are counted in phase 3 (AD-066).
-                Text(String(localized: "\(VocabularyFormatting.count(words)) · \(0) para hoje"))
+                // 2b criterion 35, 3a criterion 21: real words and today's cards of this language.
+                Text(String(localized: "\(VocabularyFormatting.count(words)) · \(dueToday) para hoje"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(isSelected ? AnyShapeStyle(Color.white.opacity(0.82)) : AnyShapeStyle(.tertiary))
             }

@@ -8,9 +8,12 @@ import Translate
 /// J2 · Vocabulário, Proposta B (canvas frames `j2-b` and `j2-b-vazio`,
 /// `.doan/canvases/3-main-window.html`, 2b criteria 1-14): the title with the count, the search, the
 /// list of the active study language's words and the detail of the selected one. The rules (search,
-/// order, count) are `VocabularyList` and `Vocabulary` in VerbulaKit. Nothing of the review shows
-/// until phase 3 (AD-066). `MainWindowView` gives each study language its own instance (`.id`), so
-/// changing the language clears the search and selects the first word (2b criterion 12).
+/// order, count) are `VocabularyList` and `Vocabulary` in VerbulaKit. Phase 3a (criteria 22-27): each
+/// row and the detail show the review status (`ReviewStatus`), computed at render time from the
+/// review clock (`ReviewCenter.day`), so it moves at local midnight and after an answer without
+/// reopening; "Vencem hoje" and the "Revisão" group filter by it. `MainWindowView` gives each study
+/// language its own instance (`.id`), so changing the language clears the search and selects the
+/// first word (2b criterion 12).
 ///
 /// Extension points of phase 2b:
 /// - S2 (filters): add the filters to `VocabularyQuery` and `VocabularyList.matches`, and the chips
@@ -23,6 +26,8 @@ import Translate
 ///   selection moves to the next word.
 struct VocabularyView: View {
     let vocabulary: Vocabulary
+    /// The review clock (3a criterion 22, H4): the status of each word is read with its `day`.
+    let reviews: ReviewCenter
     /// The active `StudyLanguage` (1c); its words are listed.
     let studyLanguageID: UUID
     let pair: LanguagePair
@@ -49,7 +54,9 @@ struct VocabularyView: View {
         // Reading through `Vocabulary` observes its `revision`: a word saved in P2 shows here at once
         // (2b criterion 13).
         let all = vocabulary.words(studyLanguageID: studyLanguageID)
-        let results = VocabularyList.results(all, matching: query)
+        // Reading `day` observes the review clock: the statuses and "Vencem hoje" follow midnight.
+        let day = reviews.day
+        let results = VocabularyList.results(all, matching: query, now: day.now, calendar: day.calendar)
         let selected = results.first { $0.id == selection }
 
         Group {
@@ -57,7 +64,7 @@ struct VocabularyView: View {
                 VocabularyEmptyView(translate: translate)
             } else {
                 HStack(spacing: 0) {
-                    listColumn(results, classes: VocabularyList.classes(in: all))
+                    listColumn(results, classes: VocabularyList.classes(in: all), day: day)
                         .frame(width: 300)
                         // Criterion 19: the list and the search are dimmed and inactive while editing.
                         .disabled(edit != nil)
@@ -73,8 +80,11 @@ struct VocabularyView: View {
                             )
                             .onExitCommand(perform: cancelEdit)
                         } else if let selected {
-                            VocabularyDetailView(word: selected, pair: pair, vocabulary: vocabulary, speech: speech, voiceLanguage: voiceLanguage)
-                                .id(selected.id)
+                            VocabularyDetailView(
+                                word: selected, day: day, pair: pair, vocabulary: vocabulary, speech: speech,
+                                voiceLanguage: voiceLanguage
+                            )
+                            .id(selected.id)
                         } else {
                             Color.clear
                         }
@@ -229,7 +239,7 @@ struct VocabularyView: View {
 
     // MARK: List column
 
-    private func listColumn(_ results: [VocabularyWord], classes: [VocabularyClass]) -> some View {
+    private func listColumn(_ results: [VocabularyWord], classes: [VocabularyClass], day: ReviewDay) -> some View {
         VStack(spacing: 0) {
             searchField
                 .padding(.horizontal, 12)
@@ -247,7 +257,7 @@ struct VocabularyView: View {
             } else {
                 List(selection: requiredSelection) {
                     ForEach(results) { word in
-                        VocabularyRow(word: word)
+                        VocabularyRow(word: word, status: ReviewStatus.of(word.review, day: day))
                             .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
                             .listRowSeparator(.hidden)
                             .tag(word.id)
@@ -306,25 +316,40 @@ struct VocabularyView: View {
     }
 }
 
-/// One row of the list (2b criterion 5): the lemma in bold and the translation under it, without the
-/// review state of the frame (AD-066).
+/// One row of the list (2b criterion 5, 3a criterion 23): the lemma in bold and the translation under
+/// it, and the review status with its colored dot on the trailing edge.
 private struct VocabularyRow: View {
     let word: VocabularyWord
+    let status: ReviewStatus
 
     var body: some View {
-        // `.lrow` of the canvas: 13 semibold / 12, 7 pt above and below.
-        VStack(alignment: .leading, spacing: 1) {
-            Text(word.lemma)
-                .font(.system(size: 13, weight: .semibold))
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Text(word.translation)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+        // `.lrow` of the canvas: 13 semibold / 12, 7 pt above and below, 10 pt to the status.
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(word.lemma)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(word.translation)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // `.st`: 11 pt, tertiary; the 8 pt dot 5 pt before the text.
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(VocabularyFormatting.color(of: status))
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(status.label)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+            .fixedSize()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 7)
         .padding(.horizontal, 2)
         .accessibilityElement(children: .combine)

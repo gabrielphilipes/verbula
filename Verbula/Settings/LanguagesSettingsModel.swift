@@ -16,6 +16,8 @@ final class LanguagesSettingsModel {
     @ObservationIgnored private let vocabulary: Vocabulary
     /// The same sources as O3, so O3 and A2 show the same state for a feature (plan Shape).
     @ObservationIgnored private let featureSources: PairFeatures.Sources
+    /// 3a criterion 21: "<k> para hoje" of each language, the rule of every other counter.
+    @ObservationIgnored private let reviews: ReviewCenter
     /// The system's translation languages (door 2), read once by `AppShell`.
     @ObservationIgnored var loadCatalog: @MainActor () async -> LanguageCatalog = {
         LanguageCatalog(supported: [], locale: LanguageNames.interfaceLocale)
@@ -45,12 +47,14 @@ final class LanguagesSettingsModel {
         languages: StudyLanguages,
         vocabulary: Vocabulary,
         capabilities: LanguageCapabilities,
-        featureSources: PairFeatures.Sources
+        featureSources: PairFeatures.Sources,
+        reviews: ReviewCenter
     ) {
         self.languages = languages
         self.vocabulary = vocabulary
         self.capabilities = capabilities
         self.featureSources = featureSources
+        self.reviews = reviews
     }
 
     /// Canonical tag of the current native (the active language's).
@@ -73,6 +77,11 @@ final class LanguagesSettingsModel {
     /// 2b criterion 35: the words saved in `language` (one pair of the current native).
     func wordCount(_ language: StudyLanguageEntry) -> Int {
         vocabulary.wordCount(studyLanguageID: language.id)
+    }
+
+    /// 3a criterion 21: the cards for today of `language` (`ReviewQueue`, with the A4 limits).
+    func dueTodayCount(_ language: StudyLanguageEntry) -> Int {
+        reviews.dueTodayCount(studyLanguageID: language.id)
     }
 
     /// 2b criterion 36 (AD-068): "Apagar de vez…" is disabled for the only language of the list.
