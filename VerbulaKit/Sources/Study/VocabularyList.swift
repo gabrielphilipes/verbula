@@ -128,6 +128,9 @@ public struct VocabularyWord: Sendable, Equatable, Identifiable {
     public let createdAt: Date
     /// Newest first (2b criterion 6).
     public let contexts: [VocabularyContext]
+    /// Copy of the stored FSRS state (phase 3a criterion 22, H4); `nil` = "Nova". The status the J2
+    /// shows is computed from it when shown (`ReviewStatus`), never stored here, so it follows the day.
+    public let review: ReviewCard?
 
     public init(
         id: UUID = UUID(),
@@ -139,7 +142,8 @@ public struct VocabularyWord: Sendable, Equatable, Identifiable {
         definition: String?,
         explanation: String?,
         createdAt: Date,
-        contexts: [VocabularyContext]
+        contexts: [VocabularyContext],
+        review: ReviewCard? = nil
     ) {
         self.id = id
         self.studyLanguageID = studyLanguageID
@@ -151,6 +155,7 @@ public struct VocabularyWord: Sendable, Equatable, Identifiable {
         self.explanation = explanation
         self.createdAt = createdAt
         self.contexts = contexts.sorted { $0.createdAt > $1.createdAt }
+        self.review = review
     }
 
     init(_ entry: WordEntry) {
@@ -164,7 +169,8 @@ public struct VocabularyWord: Sendable, Equatable, Identifiable {
             definition: entry.definition,
             explanation: entry.explanation,
             createdAt: entry.createdAt,
-            contexts: entry.occurrences.map(VocabularyContext.init)
+            contexts: entry.occurrences.map(VocabularyContext.init),
+            review: entry.review.flatMap(ReviewCard.init)
         )
     }
 

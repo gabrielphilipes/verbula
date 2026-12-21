@@ -59,7 +59,8 @@ extension Vocabulary {
     // MARK: Writing
 
     /// Runs `change` in a new context and saves it with `persist`; bumps `revision` on success.
-    private func write(_ what: String, _ change: (ModelContext) throws -> Void) throws {
+    /// Internal for `answer` (`Vocabulary+Review.swift`).
+    func write(_ what: String, _ change: (ModelContext) throws -> Void) throws {
         let scratch = ModelContext(context.container)
         scratch.autosaveEnabled = false
         do {

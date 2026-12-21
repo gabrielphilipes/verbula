@@ -94,7 +94,8 @@ public final class Vocabulary {
 
     /// Internal for the reads of `Vocabulary+List.swift`.
     @ObservationIgnored let context: ModelContext
-    /// Internal for the writes of `Vocabulary+Edit.swift` and `Vocabulary+DeleteLanguage.swift`.
+    /// Internal for the writes of `Vocabulary+Edit.swift`, `Vocabulary+DeleteLanguage.swift` and
+    /// `Vocabulary+Review.swift`.
     @ObservationIgnored let persist: (ModelContext) throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let persistent: Bool
@@ -102,6 +103,10 @@ public final class Vocabulary {
     @ObservationIgnored var keysCache: [UUID: Set<String>] = [:]
     /// The J2 words per study language, valid while `revision` is the one they were read at.
     @ObservationIgnored var wordsCache: [UUID: (revision: Int, words: [VocabularyWord])] = [:]
+    /// The review queue's items per study language, valid while `revision` is the one they were read at.
+    @ObservationIgnored var reviewItemsCache: [UUID: (revision: Int, items: [ReviewItem])] = [:]
+    /// The answers per study language, valid while `revision` is the one they were read at.
+    @ObservationIgnored var reviewLogsCache: [UUID: (revision: Int, logs: [ReviewLogRecord])] = [:]
     @ObservationIgnored private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "io.github.gabrielphilipes.verbula",
         category: "vocabulary"
