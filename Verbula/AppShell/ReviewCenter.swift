@@ -145,7 +145,9 @@ final class ReviewCenter {
 
     /// A session over `queue` (today's, tomorrow's to review ahead) or over the "errei" words.
     func makeSession(wordIDs: [UUID], countsForDay: Date, studyLanguageID: UUID) -> ReviewSession {
-        let scheduler = FSRSScheduler(desiredRetention: settings.desiredRetention)
+        // Criterion 32: the A4 retention is read on every draw, so a change mid-session applies to the
+        // next cards (the card on the back keeps the intervals drawn when it was revealed).
+        let scheduler = CurrentRetentionScheduler(settings: settings)
         let vocabulary = vocabulary
         let clock = clock
         return ReviewSession(
@@ -191,5 +193,14 @@ final class ReviewCenter {
             .min()
             .map { $0.addingTimeInterval(-ReviewQueue.learnAhead) }
         return min(midnight, next ?? midnight)
+    }
+}
+
+/// FSRS with the desired retention as stored now (A4), read on each call (criterion 32).
+private struct CurrentRetentionScheduler: CardScheduler {
+    let settings: ReviewSettings
+
+    func next(_ card: ReviewCard?, rating: ReviewRating, now: Date) -> ReviewCard {
+        FSRSScheduler(desiredRetention: settings.desiredRetention).next(card, rating: rating, now: now)
     }
 }
