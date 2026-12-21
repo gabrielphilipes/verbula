@@ -25,6 +25,8 @@ final class AppShell {
     private let settings: SettingsWindowController
     /// The study languages and the active pair (AD-056).
     private let studyLanguages: StudyLanguages
+    /// Phase 3a: the "para hoje" counter, the review clock and the A4 settings (criteria 18–22).
+    let reviews: ReviewCenter
     private let progress: OnboardingProgress
     private let onboarding: OnboardingWindowController
     /// The system's translation languages, read once at launch (door 2).
@@ -47,6 +49,7 @@ final class AppShell {
             detector: DirectionDetector()
         )
         let vocabulary = Vocabulary(container: container)
+        let reviews = ReviewCenter(vocabulary: vocabulary, studyLanguages: studyLanguages)
         let panel = PanelController(controller: controller, provider: provider, vocabulary: vocabulary)
         let recorder = HistoryRecorder(controller: controller, store: history)
         // Phase 2a: a card saves in the study language the panel translates with (Must never
@@ -111,6 +114,7 @@ final class AppShell {
         self.settings = settings
         self.triggers = triggers
         self.studyLanguages = studyLanguages
+        self.reviews = reviews
         self.progress = OnboardingProgress(defaults: .standard)
         let onboarding = OnboardingWindowController(
             languages: studyLanguages,
@@ -207,6 +211,7 @@ final class AppShell {
         let catalogTask = Task { await LanguageCatalog.system(locale: LanguageNames.interfaceLocale) }
         self.catalogTask = catalogTask
         statusItem.install()
+        reviews.start()
         triggers.registerShortcuts()
         triggers.prepareCapture()
         triggers.registerServices()
