@@ -30,6 +30,8 @@ struct MainWindowView: View {
     /// The J2's words (2b S1), the same `Vocabulary` P1 and P2 save with.
     let vocabulary: Vocabulary
     let capabilities: LanguageCapabilities
+    /// The review clock and counters (3a): the J2 statuses and the J5 read it.
+    let reviews: ReviewCenter
 
     var body: some View {
         if let pair = languages.activePair {
@@ -55,6 +57,7 @@ struct MainWindowView: View {
                 if let active = languages.active {
                     VocabularyView(
                         vocabulary: vocabulary,
+                        reviews: reviews,
                         studyLanguageID: active.id,
                         pair: pair,
                         capabilities: capabilities,
