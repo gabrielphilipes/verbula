@@ -107,7 +107,10 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 MainActor.assumeIsolated { self?.navigation.section = section }
                 return nil
             }
-            guard flags.isDisjoint(with: [.command, .option, .control]), !(window.firstResponder is NSText),
+            // Only an editable text view (a field editor of the J2 search or edit fields, a text editor)
+            // keeps the keys; the selectable J1 sentence and meaning (`.textSelection`) do not.
+            let editing = (window.firstResponder as? NSText)?.isEditable == true
+            guard flags.isDisjoint(with: [.command, .option, .control]), !editing,
                   let key = Self.reviewKey(event)
             else { return event }
             let handled = MainActor.assumeIsolated { () -> Bool in
