@@ -128,6 +128,8 @@ final class AppShell {
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
             onTranslateSelection: { triggers.translateSelectionFromMenu() },
+            onReview: { mainWindow.showReview() },
+            reviewCount: { reviews.dueTodayCount },
             onHistory: { mainWindow.showHistory() },
             onVocabulary: { mainWindow.showVocabulary() },
             onCapture: { triggers.captureScreen() },

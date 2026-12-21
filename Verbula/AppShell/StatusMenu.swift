@@ -21,12 +21,12 @@ enum StatusMenu {
         return menu
     }
 
-    /// Builds the menu. `target` receives `translate(_:)`, `translateSelection(_:)`, `showHistory(_:)`,
-    /// `showVocabulary(_:)`, `capture(_:)`, `showSettings(_:)`, `chooseLanguage(_:)` (the item's `representedObject` is the
+    /// Builds the menu. `target` receives `translate(_:)`, `translateSelection(_:)`, `showReview(_:)`,
+    /// `showHistory(_:)`, `showVocabulary(_:)`, `capture(_:)`, `showSettings(_:)`, `chooseLanguage(_:)` (the item's `representedObject` is the
     /// `StudyLanguageEntry.ID`) and `manageLanguages(_:)`.
     static func make(
         study: StudyMenu, target: AnyObject, translate: Selector, translateSelection: Selector,
-        history: Selector, vocabulary: Selector, capture: Selector, settings: Selector, chooseLanguage: Selector, manageLanguages: Selector
+        review: Selector, reviewCount: Int, history: Selector, vocabulary: Selector, capture: Selector, settings: Selector, chooseLanguage: Selector, manageLanguages: Selector
     ) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -48,8 +48,11 @@ enum StatusMenu {
 
         menu.addItem(.separator())
 
-        // "Revisar" without the card counter (phase 3).
-        menu.addItem(item(String(localized: "Revisar"), symbol: "square.on.square", key: "r", modifiers: [.command]))
+        // Phase 3a: the J1, with today's cards of the active language (criteria 3, 19).
+        let reviewItem = item(reviewTitle(reviewCount), symbol: "square.on.square", key: "r", modifiers: [.command],
+                              action: review, target: target)
+        reviewItem.identifier = reviewItemID
+        menu.addItem(reviewItem)
         // Phase 2b: the J2 (2b criterion 1).
         menu.addItem(item(String(localized: "Vocabulário"), symbol: "book", key: "2", modifiers: [.command],
                           action: vocabulary, target: target))
@@ -82,6 +85,18 @@ enum StatusMenu {
         menu.addItem(quitItem())
         return menu
     }
+
+    /// Criterion 19: "Revisar (12)" with cards for today, "Revisar" with 0.
+    static func reviewTitle(_ count: Int) -> String {
+        count > 0 ? String(localized: "Revisar (\(count))") : String(localized: "Revisar")
+    }
+
+    /// Refreshes the "Revisar" title of a menu built by `make` (the counter changes while it is built).
+    static func updateReview(in menu: NSMenu, count: Int) {
+        menu.items.first { $0.identifier == reviewItemID }?.title = reviewTitle(count)
+    }
+
+    private static let reviewItemID = NSUserInterfaceItemIdentifier("p0.review")
 
     /// "Sair do Verbula" (⌘Q).
     private static func quitItem() -> NSMenuItem {

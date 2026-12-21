@@ -15,6 +15,9 @@ final class StatusItemController: NSObject {
 
     private let onTranslate: () -> Void
     private let onTranslateSelection: () -> Void
+    /// P0 "Revisar" (phase 3a criterion 3) and its counter (criterion 19).
+    private let onReview: () -> Void
+    private let reviewCount: () -> Int
     private let onHistory: () -> Void
     private let onVocabulary: () -> Void
     private let onCapture: () -> Void
@@ -34,6 +37,8 @@ final class StatusItemController: NSObject {
     init(
         onTranslate: @escaping () -> Void,
         onTranslateSelection: @escaping () -> Void,
+        onReview: @escaping () -> Void,
+        reviewCount: @escaping () -> Int,
         onHistory: @escaping () -> Void,
         onVocabulary: @escaping () -> Void,
         onCapture: @escaping () -> Void,
@@ -44,6 +49,8 @@ final class StatusItemController: NSObject {
     ) {
         self.onTranslate = onTranslate
         self.onTranslateSelection = onTranslateSelection
+        self.onReview = onReview
+        self.reviewCount = reviewCount
         self.onHistory = onHistory
         self.onVocabulary = onVocabulary
         self.onCapture = onCapture
@@ -87,6 +94,8 @@ final class StatusItemController: NSObject {
             target: self,
             translate: #selector(translate(_:)),
             translateSelection: #selector(translateSelection(_:)),
+            review: #selector(showReview(_:)),
+            reviewCount: reviewCount(),
             history: #selector(showHistory(_:)),
             vocabulary: #selector(showVocabulary(_:)),
             capture: #selector(capture(_:)),
@@ -97,6 +106,8 @@ final class StatusItemController: NSObject {
         // `StatusMenu` already shows the current shortcut (criterion 27); kept to hide it (F3.5).
         captureItem = menu.items.first { $0.action == #selector(capture(_:)) }
         captureItem?.isHidden = !captureAvailable
+        // Phase 3a criterion 19: "Revisar (n)" is read again each time the menu opens.
+        menu.delegate = self
         #if DEBUG
         menu.addItem(.separator())
         let seed = NSMenuItem(
@@ -140,6 +151,10 @@ final class StatusItemController: NSObject {
         onTranslateSelection()
     }
 
+    @objc private func showReview(_ sender: Any?) {
+        onReview()
+    }
+
     @objc private func showHistory(_ sender: Any?) {
         onHistory()
     }
@@ -157,5 +172,12 @@ final class StatusItemController: NSObject {
         let base = NSFont.systemFont(ofSize: 14, weight: .bold)
         guard let serif = base.fontDescriptor.withDesign(.serif) else { return base }
         return NSFont(descriptor: serif, size: 14) ?? base
+    }
+}
+
+extension StatusItemController: NSMenuDelegate {
+    /// Phase 3a criterion 19: the "Revisar (n)" counter as it is when the menu opens.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        StatusMenu.updateReview(in: menu, count: reviewCount())
     }
 }
