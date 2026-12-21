@@ -67,6 +67,9 @@ struct MainWindowView: View {
                     // cleared and its first word selected.
                     .id(active.id)
                 }
+            case .statistics:
+                // J5 (3a criteria 49-57): opens on the active language; its own menu never changes it.
+                StatsView(vocabulary: vocabulary, reviews: reviews, languages: languages)
             default:
                 HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
             }
@@ -105,7 +108,9 @@ private struct MainSidebar: View {
             SwiftUI.Section(String(localized: "Registro")) {
                 Label(String(localized: "Histórico"), systemImage: "clock")
                     .tag(Section.history)
-                row(String(localized: "Estatísticas"), symbol: "chart.bar", tag: .statistics)
+                // 3a criterion 49 (AD-119).
+                Label(String(localized: "Estatísticas"), systemImage: "chart.bar")
+                    .tag(Section.statistics)
             }
         }
         .listStyle(.sidebar)
