@@ -10,8 +10,13 @@ struct ReminderSwitchTests {
     }
 
     @Test func theAnswerDecidesTheSwitch() {
-        #expect(ReminderSwitch.afterRequest(granted: true))
-        #expect(!ReminderSwitch.afterRequest(granted: false))
+        #expect(ReminderSwitch.afterRequest(granted: true, stillWanted: true))
+        #expect(!ReminderSwitch.afterRequest(granted: false, stillWanted: true))
+    }
+
+    @Test func turnedOffWhileAskingStaysOff() {
+        #expect(!ReminderSwitch.afterRequest(granted: true, stillWanted: false))
+        #expect(!ReminderSwitch.afterRequest(granted: false, stillWanted: false))
     }
 
     @Test func schedulesOnlyWhenOnAndAllowed() {

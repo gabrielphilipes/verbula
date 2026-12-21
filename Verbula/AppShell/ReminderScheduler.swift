@@ -25,6 +25,9 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
     private(set) var permission: NotificationPermission = .notDetermined
     /// The switch was turned on and the system is answering; the switch shows on meanwhile.
     private(set) var isTurningOn = false
+    /// The author's latest intent on the switch. A permission answer is applied only while it is on, so
+    /// turning the switch off while the system prompt is up wins over a later "Allow" (L2).
+    private(set) var wantsOn = false
 
     /// Opens the main window on Review (criterion 41). Set by `AppShell`.
     @ObservationIgnored var onOpenReview: @MainActor () -> Void = {}
@@ -66,8 +69,8 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
         return reviews.settings.reminderIsOn
     }
 
-    /// What the A1 switch shows: on while the system answers the request.
-    var showsOn: Bool { isOn || isTurningOn }
+    /// What the A1 switch shows: on while the system answers the request, unless turned off meanwhile.
+    var showsOn: Bool { isOn || (isTurningOn && wantsOn) }
 
     /// `reminder.minutes` (door 4), minutes since local 0:00.
     var minutes: Int {
@@ -80,6 +83,7 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
 
     /// The A1 switch, or the O5 switch when the onboarding is concluded (criteria 35, 42).
     func setOn(_ on: Bool) {
+        wantsOn = on
         if on {
             Task { await turnOn() }
         } else {
@@ -88,8 +92,8 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Criterion 35: asks for the permission only if the system has not decided; denied, the switch
-    /// goes back off (criterion 36).
-    func turnOn() async {
+    /// goes back off (criterion 36). Each result is applied only if the switch is still wanted on.
+    private func turnOn() async {
         guard !isTurningOn else { return }
         isTurningOn = true
         defer { isTurningOn = false }
@@ -97,7 +101,7 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
         setPermission(current)
         switch ReminderSwitch.turnOn(permission: current) {
         case .on:
-            store(isOn: true)
+            store(isOn: ReminderSwitch.afterRequest(granted: true, stillWanted: wantsOn))
         case .denied:
             store(isOn: false)
         case .requestPermission:
@@ -109,7 +113,7 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
                 granted = false
             }
             setPermission(await readPermission())
-            store(isOn: ReminderSwitch.afterRequest(granted: granted))
+            store(isOn: ReminderSwitch.afterRequest(granted: granted, stillWanted: wantsOn))
         }
     }
 

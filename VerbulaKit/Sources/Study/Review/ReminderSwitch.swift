@@ -19,7 +19,7 @@ public enum NotificationPermission: Sendable, Equatable {
 public enum ReminderSwitch {
     /// The result of turning the switch on.
     public enum TurnOn: Sendable, Equatable {
-        /// The system has not decided: call `requestAuthorization`, then `afterRequest(granted:)`.
+        /// The system has not decided: call `requestAuthorization`, then `afterRequest(granted:stillWanted:)`.
         case requestPermission
         /// Allowed already: store `reminder.isOn = true`.
         case on
@@ -35,9 +35,11 @@ public enum ReminderSwitch {
         }
     }
 
-    /// The value to store in `reminder.isOn` once the system answered the request.
-    public static func afterRequest(granted: Bool) -> Bool {
-        granted
+    /// The value to store in `reminder.isOn` once the system answered (or the permission was read):
+    /// on only if allowed **and** the switch is still wanted on. Turned off while the system prompt was
+    /// up, a later "Allow" must not turn the reminder back on.
+    public static func afterRequest(granted: Bool, stillWanted: Bool) -> Bool {
+        granted && stillWanted
     }
 
     /// Whether the reminder is scheduled: the switch on and the permission allowed. On with the
