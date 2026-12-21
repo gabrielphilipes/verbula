@@ -37,7 +37,8 @@ struct ReviewFocusView: View {
                         pair: pair,
                         vocabulary: vocabulary,
                         speech: speech,
-                        voiceLanguage: capabilities.voiceLanguage(for: pair.study)
+                        voiceLanguage: capabilities.voiceLanguage(for: pair.study),
+                        answer: flow.answer
                     )
                     .id(session.position)
                 } else {
@@ -144,6 +145,8 @@ private struct ReviewCardView: View {
     let vocabulary: Vocabulary
     let speech: SpeechController
     let voiceLanguage: String?
+    /// `ReviewFlow.answer`: ends the session when the day moved.
+    let answer: (ReviewRating, Int) -> Void
 
     /// The position this view shows; answers carry it (criterion 15).
     private var position: Int { session.position }
@@ -319,7 +322,7 @@ private struct ReviewCardView: View {
         let interval = session.preview(rating).map { ReviewIntervalFormat.string(from: Date(), to: $0.due) } ?? ""
         let name = ReviewFormatting.name(of: rating)
         return Button {
-            session.answer(rating, at: position)
+            answer(rating, position)
         } label: {
             VStack(spacing: 2) {
                 Text(name)

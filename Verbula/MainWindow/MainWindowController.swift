@@ -79,6 +79,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // A focus session never outlives the window: reopening shows the J1 start with the current queue.
+        reviewFlow.exit()
         words.close()
         words.stopWatchingEscape()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }

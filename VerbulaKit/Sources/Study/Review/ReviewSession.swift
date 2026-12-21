@@ -73,6 +73,9 @@ public final class ReviewSession {
         case ignored
         /// The word no longer exists (deleted in the J2); it was dropped without writing (criterion 48).
         case skipped
+        /// The local day moved past the day the session started on (midnight, wake, a clock or time
+        /// zone change): its `countsForDay` is stale, so nothing is written and the app must end it.
+        case expired
     }
 
     public typealias Persist = @MainActor (_ wordID: UUID, _ card: ReviewCard, _ log: ReviewLogRecord) throws -> Void
@@ -92,6 +95,8 @@ public final class ReviewSession {
     /// Day whose limits and queue the answers consume: today, or tomorrow when reviewing ahead (AD-118).
     public let countsForDay: Date
     public let studyLanguageID: UUID
+    /// Local midnight of the day the session started on. `countsForDay` is only valid on that day.
+    public let startedOnDay: Date
 
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let scheduler: any CardScheduler
@@ -102,6 +107,16 @@ public final class ReviewSession {
     @ObservationIgnored private var cardShownAt: Date
     @ObservationIgnored private var ratings: [ReviewRating] = []
     @ObservationIgnored private var missed: [UUID] = []
+    /// The card on the back and what each answer gives it, drawn once by `reveal()` (one scheduler call
+    /// per rating, fuzz included), so the interval on each button is the one saved (criterion 12).
+    @ObservationIgnored private var revealed: Revealed?
+
+    private struct Revealed {
+        let wordID: UUID
+        let before: ReviewCard?
+        let at: Date
+        let next: [ReviewRating: ReviewCard]
+    }
 
     /// - Parameters:
     ///   - wordIDs: the fixed queue (`ReviewQueue.wordIDs`, or the "errei" words of a summary).
@@ -129,6 +144,7 @@ public final class ReviewSession {
         self.persist = persist
         let start = now()
         startedAt = start
+        startedOnDay = calendar.startOfDay(for: start)
         cardShownAt = start
         phase = .front
         if self.wordIDs.isEmpty { finish() }
@@ -154,17 +170,31 @@ public final class ReviewSession {
     /// The word on screen; `nil` once finished.
     public var currentWordID: UUID? { phase == .finished ? nil : wordIDs[position] }
 
-    /// Space or "Mostrar resposta" (criterion 11). Does nothing off the front.
+    /// The local day moved past `startedOnDay`: the session's answers would count for a stale day.
+    /// The app ends the session when this turns true (on the review clock's tick).
+    public var isExpired: Bool {
+        calendar.startOfDay(for: now()) > startedOnDay
+    }
+
+    /// Space or "Mostrar resposta" (criterion 11). Does nothing off the front. Draws the card each
+    /// answer would give, once; the buttons show them and `answer` saves the chosen one (criterion 12).
     public func reveal() {
-        guard phase == .front else { return }
+        guard phase == .front, let wordID = currentWordID else { return }
+        let before = snapshot().items.first { $0.id == wordID }?.card
+        let at = now()
+        var next: [ReviewRating: ReviewCard] = [:]
+        for rating in ReviewRating.allCases {
+            next[rating] = scheduler.next(before, rating: rating, now: at)
+        }
+        revealed = Revealed(wordID: wordID, before: before, at: at, next: next)
         phase = .back
     }
 
-    /// The card the scheduler would give `rating` right now, for the interval on each button (criterion 12).
+    /// The card `rating` gives the card on the back, as drawn by `reveal()`: the interval on each
+    /// button (criterion 12). Reading it again never draws again. `nil` off the back.
     public func preview(_ rating: ReviewRating) -> ReviewCard? {
-        guard let wordID = currentWordID else { return nil }
-        let card = snapshot().items.first { $0.id == wordID }?.card
-        return scheduler.next(card, rating: rating, now: now())
+        guard phase == .back, let revealed, revealed.wordID == currentWordID else { return nil }
+        return revealed.next[rating]
     }
 
     /// Answers the card at `position` (the index the UI showed). Only the first answer of a position on
@@ -174,6 +204,7 @@ public final class ReviewSession {
         guard phase == .back, !isSaving, position == self.position, let wordID = currentWordID else {
             return .ignored
         }
+        guard !isExpired else { return .expired }
         let state = snapshot()
         guard let index = state.items.firstIndex(where: { $0.id == wordID }) else {
             removeCurrent()
@@ -182,7 +213,7 @@ public final class ReviewSession {
 
         let answeredAt = now()
         let before = state.items[index].card
-        let card = scheduler.next(before, rating: rating, now: answeredAt)
+        let card = card(for: rating, wordID: wordID, before: before, at: answeredAt)
         let draft = log(wordID: wordID, rating: rating, before: before, at: answeredAt, cleared: false)
         var after = state
         after.items[index] = ReviewItem(id: wordID, createdAt: state.items[index].createdAt, card: card)
@@ -222,6 +253,19 @@ public final class ReviewSession {
 
     // MARK: - Private
 
+    /// The card drawn at `reveal()` for `rating`, moved to the answer time so its interval stays the one
+    /// on the button. Drawn again only if the stored card changed since the reveal.
+    private func card(for rating: ReviewRating, wordID: UUID, before: ReviewCard?, at date: Date) -> ReviewCard {
+        guard let revealed, revealed.wordID == wordID, revealed.before == before,
+              let drawn = revealed.next[rating]
+        else { return scheduler.next(before, rating: rating, now: date) }
+        let shift = date.timeIntervalSince(revealed.at)
+        var card = drawn
+        card.due = drawn.due.addingTimeInterval(shift)
+        card.lastReview = drawn.lastReview.map { _ in date }
+        return card
+    }
+
     private func log(
         wordID: UUID, rating: ReviewRating, before: ReviewCard?, at date: Date, cleared: Bool
     ) -> ReviewLogRecord {
@@ -251,6 +295,7 @@ public final class ReviewSession {
         }
         position = index
         phase = .front
+        revealed = nil
         saveFailed = false
         cardShownAt = now()
     }
@@ -259,6 +304,7 @@ public final class ReviewSession {
         let end = now()
         position = max(0, wordIDs.count - 1)
         phase = .finished
+        revealed = nil
         let state = snapshot()
         var counts = Dictionary(uniqueKeysWithValues: ReviewRating.allCases.map { ($0, 0) })
         for rating in ratings { counts[rating, default: 0] += 1 }

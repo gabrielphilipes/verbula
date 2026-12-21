@@ -25,6 +25,26 @@ final class ReviewFlow {
 
     init(reviews: ReviewCenter) {
         self.reviews = reviews
+        observeDay()
+    }
+
+    /// A session lives on the day it started on: its `countsForDay` (today, or tomorrow when reviewing
+    /// ahead) is only right that day. When the review clock ticks (midnight, wake, a clock or time zone
+    /// change) onto a later day, the session ends and J1 shows its start screen with the new day's queue.
+    /// `ReviewSession.answer` also refuses a late answer (`.expired`) in case the tick lags.
+    private func observeDay() {
+        withObservationTracking {
+            _ = reviews.now
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.endIfExpired()
+                self?.observeDay()
+            }
+        }
+    }
+
+    private func endIfExpired() {
+        if session?.isExpired == true { exit() }
     }
 
     /// Criterion 5: the sidebar collapses while a session (or its end screen) is on screen.
@@ -79,6 +99,12 @@ final class ReviewFlow {
         session.dropMissingWords(keeping: existing)
     }
 
+    /// 1–4 or an answer button on the back. An answer refused because the day moved ends the session.
+    func answer(_ rating: ReviewRating, at position: Int) {
+        guard let session else { return }
+        if session.answer(rating, at: position) == .expired { exit() }
+    }
+
     // MARK: - Keys
 
     /// Handles a key pressed in the main window while J1 is shown; `false` lets the event go on.
@@ -97,7 +123,7 @@ final class ReviewFlow {
             session.reveal()
             return true
         case (.answer(let rating), .back):
-            session.answer(rating, at: session.position)
+            answer(rating, at: session.position)
             return true
         case (.returnKey, .finished):
             exit()

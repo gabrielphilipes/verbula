@@ -291,13 +291,106 @@ struct ReviewSessionTests {
         #expect(session.summary?.reviewedCount == 1)
     }
 
-    @Test("preview gives the scheduler's card for each rating without writing")
+    @Test("preview gives the scheduler's card for each rating on the back, without writing")
     func preview() {
         let store = ReviewStoreStub(items: words(1))
         let session = store.session(store.todayQueue())
+        #expect(session.preview(.good) == nil)
+        session.reveal()
         #expect(session.preview(.again)?.due == F.now.addingTimeInterval(60))
         #expect(session.preview(.easy)?.due == F.now.addingTimeInterval(4 * 86_400))
         #expect(store.logs.isEmpty)
+    }
+
+    /// A fuzz source that returns a different value on each call and counts the calls.
+    final class CountingRandom: @unchecked Sendable {
+        private let lock = NSLock()
+        private var calls = 0
+        var count: Int { lock.withLock { calls } }
+        func next() -> Double {
+            lock.withLock {
+                calls += 1
+                return [0.05, 0.95, 0.5, 0.25, 0.75][(calls - 1) % 5]
+            }
+        }
+    }
+
+    private func fuzzedSession(_ store: ReviewStoreStub, _ random: CountingRandom) -> ReviewSession {
+        ReviewSession(
+            queue: store.todayQueue(), studyLanguageID: F.language, calendar: F.calendar,
+            scheduler: FSRSScheduler(random: { random.next() }), now: { [unowned store] in store.clock },
+            snapshot: { [unowned store] in store.snapshot },
+            persist: { [unowned store] in try store.persist($0, $1, $2) })
+    }
+
+    @Test("the fuzzed interval on the button is the one saved; reading the preview never draws again")
+    func previewIsSaved() throws {
+        // A review card with stability 20: "Bom" and "Fácil" land on fuzzed intervals.
+        let item = ReviewItem(
+            id: UUID(), createdAt: F.date(2024, 11, 1),
+            card: ReviewCard(
+                state: .review, step: nil, stability: 20, difficulty: 5, due: F.date(2024, 12, 17, 8),
+                lastReview: F.date(2024, 11, 27)))
+        for rating in [ReviewRating.good, .easy, .hard] {
+            let store = ReviewStoreStub(items: [item])
+            let random = CountingRandom()
+            let session = fuzzedSession(store, random)
+            session.reveal()
+            let draws = random.count
+            #expect(draws >= 1)
+            let shown = try #require(session.preview(rating))
+            for _ in 0..<5 { #expect(session.preview(rating) == shown) }
+            #expect(random.count == draws)
+
+            store.clock = F.now.addingTimeInterval(9)
+            #expect(session.answer(rating, at: 0) == .saved)
+            #expect(random.count == draws)
+            let saved = try #require(store.items[0].card)
+            // Same interval as the button, counted from the answer.
+            #expect(saved.due == shown.due.addingTimeInterval(9))
+            #expect(saved.lastReview == store.clock)
+            #expect(saved.state == shown.state && saved.stability == shown.stability)
+        }
+    }
+
+    @Test("a stored card changed after the reveal is scheduled again from the stored one")
+    func changedAfterReveal() throws {
+        let store = ReviewStoreStub(items: words(1))
+        let session = store.session(store.todayQueue())
+        session.reveal()
+        let id = store.items[0].id
+        let stored = ReviewCard(
+            state: .review, step: nil, stability: 1, difficulty: 5, due: F.now, lastReview: F.date(2024, 12, 16))
+        store.items[0] = ReviewItem(id: id, createdAt: store.items[0].createdAt, card: stored)
+        #expect(session.answer(.again, at: 0) == .saved)
+        #expect(store.items[0].card?.state == .relearning)
+    }
+
+    @Test("an answer after midnight is refused as expired and writes nothing (today and ahead)")
+    func expiredAtMidnight() {
+        let store = ReviewStoreStub(items: words(2))
+        let session = store.session(store.todayQueue())
+        session.reveal()
+        #expect(session.startedOnDay == F.today)
+        store.clock = F.date(2024, 12, 17, 23, 59)
+        #expect(!session.isExpired)
+        #expect(session.answer(.good, at: 0) == .saved)
+        session.reveal()
+        store.clock = F.date(2024, 12, 18, 0, 1)
+        #expect(session.isExpired)
+        #expect(session.answer(.good, at: 1) == .expired)
+        #expect(store.logs.count == 1)
+        #expect(session.phase == .back)
+
+        let ahead = ReviewStoreStub(items: [F.card(.review, due: F.date(2024, 12, 18, 9))])
+        let aheadSession = ahead.session(ReviewQueue.tomorrow(
+            items: ahead.items, logs: [], limits: ahead.limits, calendar: F.calendar, now: F.now))
+        #expect(aheadSession.countsForDay == F.tomorrow)
+        aheadSession.reveal()
+        ahead.clock = F.date(2024, 12, 18, 0, 1)
+        #expect(aheadSession.isExpired)
+        #expect(aheadSession.answer(.good, at: 0) == .expired)
+        #expect(ahead.logs.isEmpty)
     }
 
     @Test("an empty queue finishes at once with an empty summary")
