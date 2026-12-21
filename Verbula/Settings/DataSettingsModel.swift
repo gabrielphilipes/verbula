@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import Study
+import SwiftData
 import Translate
 import UniformTypeIdentifiers
 
@@ -14,15 +15,18 @@ final class DataSettingsModel {
 
     @ObservationIgnored let vocabulary: Vocabulary
     @ObservationIgnored let languages: StudyLanguages
+    /// The store the full export reads in its own context, off the main thread (S3, criterion 17).
+    @ObservationIgnored let container: ModelContainer
 
     /// The row whose last action failed (criteria 6, 12, 16, 23); cleared by the next action that works.
     private(set) var failed: Item?
     /// An export or the erase is running (criterion 17): every button is disabled.
     private(set) var isBusy = false
 
-    init(vocabulary: Vocabulary, languages: StudyLanguages) {
+    init(vocabulary: Vocabulary, languages: StudyLanguages, container: ModelContainer) {
         self.vocabulary = vocabulary
         self.languages = languages
+        self.container = container
     }
 
     /// Words of the active study language; 0 disables the Anki and CSV exports (criterion 7).
@@ -66,6 +70,29 @@ final class DataSettingsModel {
             day: ReviewDay(now: .now, calendar: .autoupdatingCurrent)
         )
         write(data, to: url, item: .csv)
+    }
+
+    // MARK: Full export (S3)
+
+    /// Criteria 13–17: the save panel, then the door 3 `.zip` of every study language, built off the
+    /// main thread while every button is disabled; a failure shows the row's line (criterion 16).
+    func exportFull() {
+        guard !isBusy else { return }
+        guard let url = askDestination(
+            name: "Verbula – exportação \(Self.today()).zip", type: .zip
+        ) else { return }
+        isBusy = true
+        let container = container
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { try FullExport.export(container: container, to: url) }
+            }.value
+            isBusy = false
+            switch result {
+            case .success: if failed == .full { failed = nil }
+            case .failure: failed = .full
+            }
+        }
     }
 
     // MARK: Writing
