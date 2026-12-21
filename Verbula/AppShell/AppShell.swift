@@ -82,7 +82,8 @@ final class AppShell {
             gate: gate,
             system: SystemPermissions(),
             loginItems: loginItems,
-            languages: languagesSettings
+            languages: languagesSettings,
+            reviews: reviews
         )
         let mainWindow = MainWindowController(
             store: history,
