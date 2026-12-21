@@ -76,7 +76,8 @@ final class AppShell {
             languages: studyLanguages,
             vocabulary: vocabulary,
             capabilities: controller.capabilities,
-            featureSources: .app
+            featureSources: .app,
+            reviews: reviews
         )
         let settings = SettingsWindowController(
             gate: gate,
@@ -212,6 +213,7 @@ final class AppShell {
         self.catalogTask = catalogTask
         statusItem.install()
         reviews.start()
+        observeReviewCounter()
         triggers.registerShortcuts()
         triggers.prepareCapture()
         triggers.registerServices()
@@ -265,6 +267,18 @@ final class AppShell {
                 self?.observeStudyLanguages()
             }
         }
+    }
+
+    /// 3a criterion 18: the menu bar counter follows `ReviewCenter` and the A1 switch.
+    private func observeReviewCounter() {
+        let reviews = reviews
+        let count = withObservationTracking { () -> Int? in
+            _ = reviews.settingsRevision
+            return reviews.settings.showsMenuBarCounter ? reviews.dueTodayCount : nil
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.observeReviewCounter() }
+        }
+        statusItem.setDueCount(count)
     }
 
     /// The onboarding ended (criteria 25, 51): it is completed (version 2) and the app starts as in 1b with the
