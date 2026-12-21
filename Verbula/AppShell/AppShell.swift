@@ -90,7 +90,7 @@ final class AppShell {
             loginItems: loginItems,
             languages: languagesSettings,
             reviews: reviews,
-            data: DataSettingsModel(vocabulary: vocabulary, languages: studyLanguages)
+            data: DataSettingsModel(vocabulary: vocabulary, languages: studyLanguages, container: container)
         )
         let mainWindow = MainWindowController(
             store: history,
@@ -227,6 +227,8 @@ final class AppShell {
     }
 
     func start() {
+        // 3b criterion 17b (H5): what an interrupted full export left in the app's work folder.
+        FullExport.removeLeftovers()
         let catalogTask = Task { await LanguageCatalog.system(locale: LanguageNames.interfaceLocale) }
         self.catalogTask = catalogTask
         statusItem.install()

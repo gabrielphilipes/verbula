@@ -35,9 +35,9 @@ struct DataSettingsView: View {
                     description: String(localized: "Palavras, contextos, histórico e revisões em CSV"),
                     button: String(localized: "Exportar…"),
                     accessibilityLabel: String(localized: "Exportação completa"),
-                    isEnabled: false,
+                    isEnabled: !model.isBusy,
                     failure: model.failed == .full ? DataSettingsView.exportFailure : nil,
-                    action: {}
+                    action: model.exportFull
                 )
             }
             SettingsBox {
