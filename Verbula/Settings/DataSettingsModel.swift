@@ -68,6 +68,41 @@ final class DataSettingsModel {
         write(data, to: url, item: .csv)
     }
 
+    // MARK: Erase (S4)
+
+    /// The `a6-c` alert (criteria 18, 25): only its "Apagar tudo" erases (Must never "Apagar sem confirmar").
+    let erasure = EraseConfirmation()
+    /// Erases everything and lets the app follow (`AppShell`): `StoreEraser`, the J1/J2 hook and
+    /// `StoreCompactor`. Throws when nothing was erased (criterion 23).
+    @ObservationIgnored var eraseAll: (@MainActor () async throws -> Void)?
+
+    /// "Apagar…": shows the alert; nothing is erased yet.
+    func askToErase() {
+        guard !isBusy, eraseAll != nil else { return }
+        erasure.ask()
+    }
+
+    /// "Cancelar", Esc or closing the alert (criterion 18).
+    func cancelErase() {
+        erasure.cancel()
+    }
+
+    /// "Apagar tudo" (criteria 19-23): every button is disabled while it runs; a failure shows the
+    /// row's line, the next erase that works clears it.
+    func confirmErase() {
+        guard erasure.confirm(), let eraseAll else { return }
+        isBusy = true
+        Task {
+            do {
+                try await eraseAll()
+                if failed == .erase { failed = nil }
+            } catch {
+                failed = .erase
+            }
+            isBusy = false
+        }
+    }
+
     // MARK: Writing
 
     /// `.atomic` writes a temporary file in the destination's folder and renames it, so a failed write
