@@ -24,9 +24,9 @@ struct DataSettingsView: View {
                     description: String(localized: "Palavras do idioma de estudo ativo"),
                     button: String(localized: "Exportar…"),
                     accessibilityLabel: String(localized: "Exportar CSV"),
-                    isEnabled: false,
+                    isEnabled: hasWords && !model.isBusy,
                     failure: model.failed == .csv ? DataSettingsView.exportFailure : nil,
-                    action: {}
+                    action: model.exportCSV
                 )
             }
             SettingsSection(String(localized: "Todos os dados")) {

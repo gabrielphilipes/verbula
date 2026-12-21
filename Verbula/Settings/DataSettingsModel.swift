@@ -53,6 +53,21 @@ final class DataSettingsModel {
         write(Data(text.utf8), to: url, item: .anki)
     }
 
+    // MARK: CSV (S2)
+
+    /// Criterion 8: the save panel, then the door 2 file of the active language, written atomically.
+    func exportCSV() {
+        guard !isBusy, let active = languages.active, let name = activeLanguageName else { return }
+        guard let url = askDestination(
+            name: "Verbula – \(name) – \(Self.today()).csv", type: .commaSeparatedText
+        ) else { return }
+        let data = VocabularyCSV.file(
+            words: vocabulary.words(studyLanguageID: active.id),
+            day: ReviewDay(now: .now, calendar: .autoupdatingCurrent)
+        )
+        write(data, to: url, item: .csv)
+    }
+
     // MARK: Writing
 
     /// `.atomic` writes a temporary file in the destination's folder and renames it, so a failed write
