@@ -78,6 +78,14 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         watchSectionKeys(in: window)
     }
 
+    /// 3b criterion 22: after "Apagar todos os dados" an open J1 focus session ends (J1 shows its
+    /// empty start, AD-117) and the J4 word card closes. An open J2 edit drops its draft without
+    /// saving on its own: its word left the list (`VocabularyView`).
+    func dataWasErased() {
+        reviewFlow.exit()
+        words.close()
+    }
+
     func windowWillClose(_ notification: Notification) {
         // A focus session never outlives the window: reopening shows the J1 start with the current queue.
         reviewFlow.exit()

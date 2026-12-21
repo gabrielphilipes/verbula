@@ -34,6 +34,7 @@ enum SettingsTab: String, CaseIterable {
 
     var isEnabled: Bool {
         self == .general || self == .languages || self == .shortcuts || self == .review || self == .privacy
+            || self == .data
     }
 
     var identifier: NSToolbarItem.Identifier { .init("settings.\(rawValue)") }
@@ -49,6 +50,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
     private let languages: LanguagesSettingsModel
     /// A4 (3a criteria 30-33) writes through it, so every counter refreshes.
     private let reviews: ReviewCenter
+    /// A6 (phase 3b).
+    private let data: DataSettingsModel
     private var window: NSWindow?
     private var tab: SettingsTab = .general
 
@@ -57,8 +60,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         system: SystemPermissions,
         loginItems: LoginItemRule,
         languages: LanguagesSettingsModel,
-        reviews: ReviewCenter
+        reviews: ReviewCenter,
+        data: DataSettingsModel
     ) {
+        self.data = data
         general = GeneralSettingsModel(loginItems: loginItems)
         self.languages = languages
         self.reviews = reviews
@@ -92,6 +97,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         case .privacy: AnyView(PrivacySettingsView(model: privacy))
         case .languages: AnyView(LanguagesSettingsView(model: languages))
         case .review: AnyView(ReviewSettingsView(reviews: reviews))
+        case .data: AnyView(DataSettingsView(model: data))
         default: AnyView(ShortcutsSettingsView())
         }
         let hosting = NSHostingView(rootView: content)

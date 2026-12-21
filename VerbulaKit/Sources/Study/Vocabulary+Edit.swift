@@ -45,6 +45,7 @@ extension Vocabulary {
     /// "Apagar" of the alert (criteria 31-33): deletes the word and, by the cascade, its contexts
     /// and their images; nothing else. P1 stops marking it and an open P2 shows it unsaved at the
     /// next read. A failure keeps the word and is thrown (criterion 34).
+    // TODO: issue #12 — a failed delete then a retry of a reviewed word crashes SwiftData
     public func deleteWord(id: UUID) throws {
         guard isPersistent else { throw VocabularyError.notPersistent }
         var studyLanguageID: UUID?
