@@ -82,6 +82,8 @@ public enum SampleVocabulary {
             }
             added.append(word.lemma)
         }
+        // 3a criterion 58: review states and 8 weeks of answers, once per language.
+        try SampleReviews.seed(into: vocabulary, studyLanguageID: studyLanguageID)
         return Result(added: added, skipped: skipped)
     }
 
