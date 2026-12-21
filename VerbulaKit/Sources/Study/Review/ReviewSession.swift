@@ -188,7 +188,8 @@ public final class ReviewSession {
         after.items[index] = ReviewItem(id: wordID, createdAt: state.items[index].createdAt, card: card)
         after.logs.append(draft)
         let cleared = ReviewQueue.forDay(
-            countsForDay, items: after.items, logs: after.logs, limits: after.limits, calendar: calendar
+            countsForDay, items: after.items, logs: after.logs, limits: after.limits, calendar: calendar,
+            now: answeredAt
         ).isEmpty
         let record = log(wordID: wordID, rating: rating, before: before, at: answeredAt, cleared: cleared)
 

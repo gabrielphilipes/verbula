@@ -23,8 +23,9 @@ public struct ReviewLimits: Sendable, Equatable {
 /// `ReviewItem`s and its `ReviewLogRecord`s; the caller filters by language.
 ///
 /// Rules (criterion 6, Assumptions, door 6):
-/// 1. `.learning` / `.relearning` cards due before the day ends, earliest `due` first; they never count
-///    against a limit.
+/// 1. `.learning` / `.relearning` cards, earliest `due` first; they never count against a limit. For the
+///    day that contains `now` only those due within `learnAhead` (20 min) of `now` (AD-124, as Anki);
+///    for any other day, those due before that day ends.
 /// 2. `.review` cards due before the day ends (overdue ones included), earliest `due` (most overdue)
 ///    first, up to `reviewsPerDay` minus the answers to `.review` cards whose `countsForDay` is that day.
 /// 3. New words (no `ReviewCard`), oldest `createdAt` first, up to `newCardsPerDay` minus the words whose
@@ -63,6 +64,9 @@ public struct ReviewQueue: Sendable, Equatable {
         return max(1, (count * Self.secondsPerCard + 59) / 60)
     }
 
+    /// How far ahead a learning card joins the current day's queue (AD-124, Anki's "learn ahead limit").
+    public static let learnAhead: TimeInterval = 20 * 60
+
     /// Seconds per card used by `estimatedMinutes` (Assumptions: 12 cards ≈ 5 minutes).
     public static let secondsPerCard = 25
 
@@ -74,10 +78,16 @@ public struct ReviewQueue: Sendable, Equatable {
         items: [ReviewItem],
         logs: [ReviewLogRecord],
         limits: ReviewLimits,
-        calendar: Calendar
+        calendar: Calendar,
+        now: Date? = nil
     ) -> ReviewQueue {
         let start = calendar.startOfDay(for: day)
         let end = nextMidnight(after: start, calendar: calendar)
+        // AD-124: on the current day a learning card waits until it is (almost) due.
+        let learningEnd: Date = {
+            guard let now, calendar.startOfDay(for: now) == start else { return end }
+            return min(end, now.addingTimeInterval(learnAhead))
+        }()
 
         var learning: [(ReviewItem, ReviewCard)] = []
         var reviews: [(ReviewItem, ReviewCard)] = []
@@ -87,8 +97,11 @@ public struct ReviewQueue: Sendable, Equatable {
                 new.append(item)
                 continue
             }
-            guard card.due < end else { continue }
-            if card.state == .review { reviews.append((item, card)) } else { learning.append((item, card)) }
+            if card.state == .review {
+                if card.due < end { reviews.append((item, card)) }
+            } else if card.due <= learningEnd {
+                learning.append((item, card))
+            }
         }
 
         let byDue: ((ReviewItem, ReviewCard), (ReviewItem, ReviewCard)) -> Bool = { lhs, rhs in
@@ -118,7 +131,7 @@ public struct ReviewQueue: Sendable, Equatable {
     public static func today(
         items: [ReviewItem], logs: [ReviewLogRecord], limits: ReviewLimits, calendar: Calendar, now: Date
     ) -> ReviewQueue {
-        forDay(now, items: items, logs: logs, limits: limits, calendar: calendar)
+        forDay(now, items: items, logs: logs, limits: limits, calendar: calendar, now: now)
     }
 
     /// Tomorrow's queue: "Amanhã vencem <k> cards" (criteria 17, 44) and the "Adiantar a revisão de amanhã"

@@ -68,21 +68,37 @@ struct ReviewQueueTests {
         let older = F.newWord(createdAt: F.date(2024, 12, 2))
         let queue = today([newer, review, relearn, older, lateLearn, overdue, learn])
 
-        #expect(queue.wordIDs == [learn.id, relearn.id, lateLearn.id, overdue.id, review.id, older.id, newer.id])
-        #expect(queue.learningCount == 3)
+        // AD-124: `lateLearn` is due later today, beyond the 20 min learn-ahead, so it waits.
+        #expect(queue.wordIDs == [learn.id, relearn.id, overdue.id, review.id, older.id, newer.id])
+        #expect(queue.learningCount == 2)
         #expect(queue.reviewCount == 2)
         #expect(queue.newCount == 2)
-        #expect(queue.reviewsCount == 5)
+        #expect(queue.reviewsCount == 4)
         #expect(queue.day == F.today)
     }
 
     @Test("a card due tomorrow is not due today; overdue by 5 days is")
     func dueBoundary() {
         let atMidnight = F.card(.review, due: F.tomorrow)
-        let justBefore = F.card(.learning, due: F.tomorrow.addingTimeInterval(-1))
+        let justBefore = F.card(.review, due: F.tomorrow.addingTimeInterval(-1))
         let fiveDays = F.card(.review, due: F.date(2024, 12, 12, 10))
         let queue = today([atMidnight, justBefore, fiveDays])
-        #expect(queue.wordIDs == [justBefore.id, fiveDays.id])
+        #expect(queue.wordIDs == [fiveDays.id, justBefore.id])
+    }
+
+    @Test("AD-124: a learning card joins today's queue only within 20 minutes of its due time")
+    func learnAhead() {
+        let inTen = F.card(.learning, due: F.now.addingTimeInterval(10 * 60))
+        let inTwenty = F.card(.relearning, due: F.now.addingTimeInterval(20 * 60))
+        let inThirty = F.card(.learning, due: F.now.addingTimeInterval(30 * 60))
+        let queue = today([inThirty, inTwenty, inTen])
+        #expect(queue.wordIDs == [inTen.id, inTwenty.id])
+        // Later today the waiting card is due, and a day that is not today keeps every learning card.
+        let later = ReviewQueue.today(
+            items: [inThirty], logs: [], limits: limits, calendar: F.calendar, now: F.now.addingTimeInterval(15 * 60))
+        #expect(later.wordIDs == [inThirty.id])
+        let fullDay = ReviewQueue.forDay(F.today, items: [inThirty], logs: [], limits: limits, calendar: F.calendar)
+        #expect(fullDay.wordIDs == [inThirty.id])
     }
 
     @Test("new limit 20 with 3 started today and 40 new words gives 17 new")

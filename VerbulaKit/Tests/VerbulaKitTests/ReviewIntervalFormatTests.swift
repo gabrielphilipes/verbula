@@ -19,7 +19,8 @@ struct ReviewIntervalFormatTests {
         (1 * day, "1 dia"),
         (4 * day, "4 dias"),
         // FSRS spike intervals
-        (60.0, "1 min"),
+        (60.0, "< 1 min"),
+        (61.0, "1 min"),
         (600.0, "10 min"),
         (8 * day, "8 dias"),
         (32 * day, "1,1 mês"),
