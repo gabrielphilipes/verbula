@@ -1,0 +1,103 @@
+import Study
+import SwiftUI
+
+/// A6 · Dados (canvas frames `a6-a`, `a6-c`, `.doan/canvases/4-settings.html`; phase 3b, F6.4).
+struct DataSettingsView: View {
+    let model: DataSettingsModel
+
+    var body: some View {
+        let hasWords = model.activeWordCount > 0
+        VStack(alignment: .leading, spacing: SettingsForm.blockSpacing) {
+            SettingsSection(String(localized: "Exportar vocabulário")) {
+                DataRow(
+                    title: String(localized: "Anki"),
+                    description: String(localized: "Arquivo de texto com tabulações, importável no Anki"),
+                    button: String(localized: "Exportar…"),
+                    accessibilityLabel: String(localized: "Exportar para o Anki"),
+                    isEnabled: hasWords && !model.isBusy,
+                    failure: model.failed == .anki ? DataSettingsView.exportFailure : nil,
+                    action: model.exportAnki
+                )
+                SettingsRowDivider()
+                DataRow(
+                    title: String(localized: "CSV"),
+                    description: String(localized: "Palavras do idioma de estudo ativo"),
+                    button: String(localized: "Exportar…"),
+                    accessibilityLabel: String(localized: "Exportar CSV"),
+                    isEnabled: false,
+                    failure: model.failed == .csv ? DataSettingsView.exportFailure : nil,
+                    action: {}
+                )
+            }
+            SettingsSection(String(localized: "Todos os dados")) {
+                DataRow(
+                    title: String(localized: "Exportação completa"),
+                    description: String(localized: "Palavras, contextos, histórico e revisões em CSV"),
+                    button: String(localized: "Exportar…"),
+                    accessibilityLabel: String(localized: "Exportação completa"),
+                    isEnabled: false,
+                    failure: model.failed == .full ? DataSettingsView.exportFailure : nil,
+                    action: {}
+                )
+            }
+            SettingsBox {
+                DataRow(
+                    title: String(localized: "Apagar todos os dados"),
+                    description: String(localized: "Remove vocabulário, histórico e revisões deste Mac"),
+                    button: String(localized: "Apagar…"),
+                    accessibilityLabel: String(localized: "Apagar todos os dados"),
+                    isEnabled: false,
+                    isDestructive: true,
+                    failure: model.failed == .erase ? String(localized: "Não foi possível apagar os dados. Tente de novo.") : nil,
+                    action: {}
+                )
+            }
+        }
+        .padding(SettingsForm.padding)
+        .frame(width: SettingsForm.width, alignment: .topLeading)
+    }
+
+    /// AD-133: the failure line of an export row.
+    static let exportFailure = String(localized: "Não foi possível exportar. Tente de novo.")
+}
+
+/// `.form-row` with a title, its description, a button at the trailing edge and, after a failure,
+/// the AD-065 line under the description.
+private struct DataRow: View {
+    let title: String
+    let description: String
+    let button: String
+    let accessibilityLabel: String
+    let isEnabled: Bool
+    var isDestructive = false
+    let failure: String?
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                Text(description)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let failure {
+                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.orange)
+                        .padding(.top, 2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: action) {
+                Text(button)
+                    .foregroundStyle(isDestructive && isEnabled ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+            }
+            .disabled(!isEnabled)
+            .accessibilityLabel(accessibilityLabel)
+        }
+        .settingsRowPadding()
+    }
+}

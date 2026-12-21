@@ -89,7 +89,8 @@ final class AppShell {
             system: SystemPermissions(),
             loginItems: loginItems,
             languages: languagesSettings,
-            reviews: reviews
+            reviews: reviews,
+            data: DataSettingsModel(vocabulary: vocabulary, languages: studyLanguages)
         )
         let mainWindow = MainWindowController(
             store: history,

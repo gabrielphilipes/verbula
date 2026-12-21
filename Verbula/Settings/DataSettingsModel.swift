@@ -1,0 +1,89 @@
+import AppKit
+import Observation
+import Study
+import Translate
+import UniformTypeIdentifiers
+
+/// A6 · Dados (phase 3b, F6.4): the exports and "Apagar todos os dados". The rules that shape each
+/// file live in `VerbulaKit/Sources/Study/Export/`; this model asks where to save, writes and shows
+/// the failure line of the row that failed (AD-133).
+@MainActor @Observable
+final class DataSettingsModel {
+    /// The rows of the tab; each one can show its own failure line.
+    enum Item: Hashable { case anki, csv, full, erase }
+
+    @ObservationIgnored let vocabulary: Vocabulary
+    @ObservationIgnored let languages: StudyLanguages
+
+    /// The row whose last action failed (criteria 6, 12, 16, 23); cleared by the next action that works.
+    private(set) var failed: Item?
+    /// An export or the erase is running (criterion 17): every button is disabled.
+    private(set) var isBusy = false
+
+    init(vocabulary: Vocabulary, languages: StudyLanguages) {
+        self.vocabulary = vocabulary
+        self.languages = languages
+    }
+
+    /// Words of the active study language; 0 disables the Anki and CSV exports (criterion 7).
+    var activeWordCount: Int {
+        _ = vocabulary.revision
+        guard let id = languages.active?.id else { return 0 }
+        return vocabulary.wordCount(studyLanguageID: id)
+    }
+
+    /// "Inglês": the active study language as A2 names it.
+    var activeLanguageName: String? {
+        languages.active.map { LanguageNames.name(tag: $0.studyLanguage) }
+    }
+
+    // MARK: Anki (S1)
+
+    /// Criterion 2: the save panel, then the door 1 file of the active language, written atomically.
+    func exportAnki() {
+        guard !isBusy, let active = languages.active, let name = activeLanguageName else { return }
+        guard let url = askDestination(
+            name: "Verbula – \(name) – \(Self.today()).txt", type: .plainText
+        ) else { return }
+        let text = AnkiExport.file(
+            words: vocabulary.words(studyLanguageID: active.id),
+            studyLanguage: name,
+            className: VocabularyFormatting.name(of:)
+        )
+        write(Data(text.utf8), to: url, item: .anki)
+    }
+
+    // MARK: Writing
+
+    /// `.atomic` writes a temporary file in the destination's folder and renames it, so a failed write
+    /// leaves the destination as it was, on any volume (criteria 6, 12; Must never "Exportação incompleta").
+    private func write(_ data: Data, to url: URL, item: Item) {
+        do {
+            try data.write(to: url, options: .atomic)
+            if failed == item { failed = nil }
+        } catch {
+            failed = item
+        }
+    }
+
+    /// The save panel; `nil` when cancelled (nothing is written).
+    func askDestination(name: String, type: UTType) -> URL? {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.allowedContentTypes = [type]
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        NSApp.activate()
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    /// `yyyy-MM-dd` in the local calendar, for the suggested names (Assumptions).
+    static func today(_ date: Date = .now) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .autoupdatingCurrent
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+}
