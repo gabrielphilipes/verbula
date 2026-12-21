@@ -40,6 +40,8 @@ final class AppShell {
             home: FileManager.default.homeDirectoryForCurrentUser,
             bundleIdentifier: Bundle.main.bundleIdentifier
         )
+        // 3b criterion 20b: a compaction a failed erase left owed runs before anything reads the store.
+        StoreCompactor(storeURL: historyURL).runPending(defaults: .standard)
         let container = Self.makeHistoryContainer(url: historyURL)
         let history = HistoryStore(container: container)
         let studyLanguages = StudyLanguages(container: container, defaults: .standard)
@@ -84,13 +86,14 @@ final class AppShell {
             featureSources: .app,
             reviews: reviews
         )
+        let dataSettings = DataSettingsModel(vocabulary: vocabulary, languages: studyLanguages, container: container)
         let settings = SettingsWindowController(
             gate: gate,
             system: SystemPermissions(),
             loginItems: loginItems,
             languages: languagesSettings,
             reviews: reviews,
-            data: DataSettingsModel(vocabulary: vocabulary, languages: studyLanguages, container: container)
+            data: dataSettings
         )
         let mainWindow = MainWindowController(
             store: history,
@@ -114,6 +117,14 @@ final class AppShell {
             capabilities: controller.capabilities,
             reviews: reviews
         )
+        // 3b S4 (criteria 19-22, 20b): "Apagar tudo" erases, the open J1 session and J2 edit end,
+        // and the file is compacted; counters, marks and the reminder follow `vocabulary.revision`.
+        let compactor = StoreCompactor(container: container)
+        dataSettings.eraseAll = {
+            try StoreEraser.eraseAll(vocabulary: vocabulary, history: history)
+            mainWindow.dataWasErased()
+            await compactor.compactAfterErase(defaults: .standard)
+        }
         self.provider = provider
         self.controller = controller
         self.panel = panel

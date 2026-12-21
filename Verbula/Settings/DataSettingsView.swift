@@ -46,19 +46,48 @@ struct DataSettingsView: View {
                     description: String(localized: "Remove vocabulário, histórico e revisões deste Mac"),
                     button: String(localized: "Apagar…"),
                     accessibilityLabel: String(localized: "Apagar todos os dados"),
-                    isEnabled: false,
+                    isEnabled: !model.isBusy,
                     isDestructive: true,
                     failure: model.failed == .erase ? String(localized: "Não foi possível apagar os dados. Tente de novo.") : nil,
-                    action: {}
+                    action: model.askToErase
                 )
             }
         }
         .padding(SettingsForm.padding)
         .frame(width: SettingsForm.width, alignment: .topLeading)
+        .modifier(EraseAllAlert(model: model))
     }
 
     /// AD-133: the failure line of an export row.
     static let exportFailure = String(localized: "Não foi possível exportar. Tente de novo.")
+}
+
+/// `a6-c` (criteria 18, 25; AD-070): the app icon, the title, the message, "Apagar tudo" in red and
+/// "Cancelar". "Cancelar" is the default button (Return) and Esc cancels; only "Apagar tudo" erases.
+private struct EraseAllAlert: ViewModifier {
+    let model: DataSettingsModel
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                String(localized: "Apagar todos os dados do Verbula?"),
+                isPresented: Binding(
+                    get: { model.erasure.isConfirming },
+                    set: { if !$0 { model.cancelErase() } }
+                )
+            ) {
+                Button(String(localized: "Apagar tudo"), role: .destructive, action: model.confirmErase)
+                Button(String(localized: "Cancelar"), role: .cancel, action: model.cancelErase)
+                    .keyboardShortcut(.defaultAction)
+            } message: {
+                Text(
+                    String(localized: "Vocabulário, contextos, histórico e revisões de todos os idiomas serão removidos deste Mac. Não dá para desfazer.")
+                        + "\n\n"
+                        + String(localized: "Antes, você pode fazer a exportação completa.")
+                )
+            }
+            .modifier(EscapeCancels(isActive: model.erasure.isConfirming, cancel: model.cancelErase))
+    }
 }
 
 /// `.form-row` with a title, its description, a button at the trailing edge and, after a failure,
