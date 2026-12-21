@@ -3,8 +3,8 @@
 **Approved**: 2026-12-21 - user: "Aprovado, pode abrir a issue e vamos planejar a próxima etapa"
 **Issue:** #10
 **Settled mid-build:** (1) cards Aprendendo/Reaprendendo só entram na fila de hoje e nos contadores quando faltam até 20 min para vencer, e o dia fica concluído quando não sobra revisão, palavra nova nem card vencendo nos próximos 20 min - criteria 6, 14 - user: "Como o Anki (Recomendado)" (AD-124); (2) "< 1 min" vale até 60 s inclusive, porque o "Errei" de uma palavra nova dá 60 s e o `j1-b-verso` mostra "< 1 min" - criterion 12 - canvas vence (AD-125)
-**Review:** <pendente>
-**Fix pass:** <pendente>
+**Review:** 2026-12-21 - fresh sub-agent - critical: 0, high: 1, medium: 3, low: 6 - (H1) sessão abandonada sobrevivia ao fechar a janela e à meia-noite; (M1) intervalo do botão ≠ salvo (fuzz sorteado duas vezes); (M2) teclas do J1 paravam depois de selecionar o texto; (M3) O5 pede a permissão ao concluir, não ao ligar - mantido: AGENTS.md proíbe pedir permissão durante o onboarding; (L1) fuso horário; (L2) lembrete religava após desligar durante o prompt; (L3) retenção do A4 não valia na sessão aberta; (L4–L6) guarda de posição, teclas com navegação por teclado completa, "Amanhã vencem" com sobras de hoje - mantidos
+**Fix pass:** 2026-12-21 - H1, M1 6512ba9; M2 a887de0; L1 76bb507; L3 1043274; L2 8a17a0c - 585 testes passam, build Debug sem avisos
 **Break the plan:** round 1 - critical: 0, high: 4 - (H1) o lembrete parava depois de 7 dias sem uso: o reagendamento passa a rodar também na abertura, na meia-noite e ao acordar (criterion 39, Must never); (H2) mudar o horário depois do aviso de hoje dava dois avisos no dia: `reminder.lastScheduledFire` (door 4) e criterion 40 com o exemplo; (H3) reagendamentos sobrepostos podiam deixar o aviso de hoje com 0 cards: o `ReminderScheduler` roda em série num ator e o último pedido vence (criterion 39, Must never); (H4) a situação do J2 ficava velha depois da meia-noite pelo cache do `Vocabulary.words`: o `VocabularyWord` guarda o `ReviewState`, a situação é calculada na hora com o `now` do `ReviewDay` (criterion 22, shared code)
 
 ## Problem
