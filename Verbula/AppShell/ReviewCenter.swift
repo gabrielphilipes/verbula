@@ -30,7 +30,7 @@ final class ReviewCenter {
         vocabulary: Vocabulary,
         studyLanguages: StudyLanguages,
         settings: ReviewSettings = ReviewSettings(),
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         clock: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.vocabulary = vocabulary
@@ -41,7 +41,7 @@ final class ReviewCenter {
         now = clock()
     }
 
-    /// Starts the midnight / wake / learn-ahead ticks. Call once at launch.
+    /// Starts the midnight / wake / clock / time zone / learn-ahead ticks. Call once at launch.
     func start() {
         let center = NSWorkspace.shared.notificationCenter
         observers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) {
@@ -51,6 +51,10 @@ final class ReviewCenter {
             [weak self] _ in MainActor.assumeIsolated { self?.tick() }
         })
         observers.append(NotificationCenter.default.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) {
+            [weak self] _ in MainActor.assumeIsolated { self?.tick() }
+        })
+        // `calendar` is `autoupdatingCurrent`: a new time zone moves local midnight, so tick again.
+        observers.append(NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) {
             [weak self] _ in MainActor.assumeIsolated { self?.tick() }
         })
         observeChanges()
