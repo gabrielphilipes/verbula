@@ -134,10 +134,14 @@ final class AppShell {
         )
         // 3a criterion 42: O5 stores the reminder when the onboarding is concluded.
         onboarding.reminder = reminder
+        // 3a criterion 41: clicking the reminder opens the J1.
+        reminder.onOpenReview = { mainWindow.showReview() }
         self.onboarding = onboarding
         self.statusItem = StatusItemController(
             onTranslate: { triggers.openPanel() },
             onTranslateSelection: { triggers.translateSelectionFromMenu() },
+            onReview: { mainWindow.showReview() },
+            reviewCount: { reviews.dueTodayCount },
             onHistory: { mainWindow.showHistory() },
             onVocabulary: { mainWindow.showVocabulary() },
             onCapture: { triggers.captureScreen() },
