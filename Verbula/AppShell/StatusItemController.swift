@@ -2,7 +2,8 @@ import AppKit
 import KeyboardShortcuts
 import Translate
 
-/// P0: the "V" in the menu bar, without a counter (criterion 23), and the menu of `StatusMenu`.
+/// P0: the "V" in the menu bar with today's review counter beside it (3a criterion 18), and the
+/// menu of `StatusMenu`.
 @MainActor
 final class StatusItemController: NSObject {
     /// What P0 offers.
@@ -26,6 +27,8 @@ final class StatusItemController: NSObject {
     private var captureItem: NSMenuItem?
     private var mode: Mode = .settingUp
     private var captureAvailable = true
+    /// 3a criterion 18: the number beside the "V"; `nil` shows only the "V".
+    private var dueCount: Int?
     #if DEBUG
     /// 2a S7 (criterion 38): "Semear vocabulário de exemplo", last block of P0 in the Dev build.
     var onSeedSampleVocabulary: (() -> Void)?
@@ -69,12 +72,36 @@ final class StatusItemController: NSObject {
     func install() {
         guard item == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let button = item.button {
-            button.attributedTitle = NSAttributedString(string: "V", attributes: [.font: Self.glyphFont])
-            button.setAccessibilityLabel("Verbula")
-        }
+        item.button?.setAccessibilityLabel("Verbula")
         item.menu = makeMenu()
         self.item = item
+        updateTitle()
+    }
+
+    /// 3a criterion 18: today's cards of the active language beside the "V" (`captures/p0-a.png`);
+    /// `nil` or 0 (and the A1 switch off, decided by the caller) shows only the "V".
+    func setDueCount(_ count: Int?) {
+        let count = count.flatMap { $0 > 0 ? $0 : nil }
+        guard count != dueCount else { return }
+        dueCount = count
+        updateTitle()
+    }
+
+    /// Canvas P0 `.mb-icon`: the glyph, a 4 pt gap, then the count in 12 pt semibold (`.mb-icon b`).
+    private func updateTitle() {
+        guard let button = item?.button else { return }
+        let title = NSMutableAttributedString(string: "V", attributes: [.font: Self.glyphFont])
+        if let dueCount {
+            title.addAttribute(.kern, value: 4, range: NSRange(location: 0, length: title.length))
+            title.append(NSAttributedString(
+                string: dueCount.formatted(),
+                attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold)]
+            ))
+            button.setAccessibilityValue(String(localized: "\(dueCount) para hoje"))
+        } else {
+            button.setAccessibilityValue(nil)
+        }
+        button.attributedTitle = title
     }
 
     private func makeMenu() -> NSMenu {
