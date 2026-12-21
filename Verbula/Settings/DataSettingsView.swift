@@ -120,9 +120,14 @@ private struct DataRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Only the enabled destructive label is tinted: an explicit style on the others would
+            // override the dimming of a disabled button (`a6-vazio`).
             Button(action: action) {
-                Text(button)
-                    .foregroundStyle(isDestructive && isEnabled ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                if isDestructive && isEnabled {
+                    Text(button).foregroundStyle(.red)
+                } else {
+                    Text(button)
+                }
             }
             .disabled(!isEnabled)
             .accessibilityLabel(accessibilityLabel)

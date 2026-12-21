@@ -31,7 +31,7 @@ public enum AnkiExport {
             "#tags column:4",
             "#deck:\(field(deckName(studyLanguage: studyLanguage)))",
         ]
-        for word in words {
+        for word in VocabularyList.sorted(words) {
             lines.append([
                 guid(word.id),
                 front(word),

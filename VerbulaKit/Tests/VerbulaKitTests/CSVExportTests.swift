@@ -64,4 +64,19 @@ struct CSVExportTests {
         #expect(lines[2].hasSuffix(",skim,,ler por cima,,,,0,2026-12-21T14:52:00-03:00,new,"))
         #expect(lines.count == 4)
     }
+
+    /// Criterion 8: the rows follow the J2 order (newest context first), whatever order they arrive in.
+    @Test func rowsFollowTheJ2Order() {
+        func saved(_ lemma: String, daysAgo: Double) -> VocabularyWord {
+            let date = Date(timeIntervalSince1970: 1_797_875_520 - daysAgo * 86_400)
+            return VocabularyWord(
+                studyLanguageID: UUID(), key: lemma, lemma: lemma, wordClass: nil, translation: lemma,
+                definition: nil, explanation: nil, createdAt: date, contexts: []
+            )
+        }
+        let day = ReviewDay(now: Date(timeIntervalSince1970: 1_797_875_520), calendar: .current)
+        let words = [saved("alpha", daysAgo: 2), saved("bravo", daysAgo: 1), saved("Charlie", daysAgo: 0)]
+        let rows = text(VocabularyCSV.file(words: words, day: day, timeZone: Self.zone)).components(separatedBy: "\r\n").dropFirst().dropLast()
+        #expect(rows.map { $0.split(separator: ",", omittingEmptySubsequences: false)[1] } == ["Charlie", "bravo", "alpha"])
+    }
 }

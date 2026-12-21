@@ -10,7 +10,7 @@ public enum VocabularyCSV {
 
     public static func file(words: [VocabularyWord], day: ReviewDay, timeZone: TimeZone = .autoupdatingCurrent) -> Data {
         var csv = CSVWriter(header: header, timeZone: timeZone)
-        for word in words {
+        for word in VocabularyList.sorted(words) {
             let context = word.contexts.first
             csv.append([
                 CSVWriter.id(word.id),

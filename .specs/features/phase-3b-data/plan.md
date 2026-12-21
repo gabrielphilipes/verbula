@@ -3,7 +3,7 @@
 **Approved**: 2026-12-21 - user: "Aprovado, pode abrir a issue e começar o build"
 **Issue:** #11
 **Settled mid-build:** none
-**Review:** <pendente>
+**Review:** sent at ef7ebc3 - not ready: 2 findings (export order, disabled buttons look enabled) + 5 `differs` rows in `a6-c` - review.md
 **Fix pass:** <pendente>
 **Break the plan:** round 1 - critical: 0, high: 5 - (H1) depois de apagar, as palavras seguiam sublinhadas no P1/P4/J4 porque `Vocabulary.keysCache` não depende de `revision`: o `StoreEraser` esvazia o cache e o criterion 20 confere; (H2) `replaceItemAt` falha entre volumes ("Cross-device link", rodado pelo sub-agente num APFS montado) e o `.zip` do `.forUploading` some ao fim do bloco: a cópia vai, dentro do bloco, para uma pasta `itemReplacementDirectory` no volume do destino (criterion 15, External behavior); (H3) uma frase com aspas retas estragava o arquivo do Anki: toda `"` vira `&quot;` e nenhum campo leva aspas, tabulação ou quebra (criterion 4); (H4) campos que começam com `=`, `+`, `-` ou `@` viram fórmula no Excel/Numbers - Q10: `'` antes nos dois CSVs (criterion 10b); (H5) uma exportação interrompida deixava a pasta temporária com tudo, e o SQLite pode guardar páginas livres com texto apagado - pasta temporária própria limpa na abertura (criterion 17b) e Q13: checkpoint + `VACUUM` depois de apagar (criterion 20b)
 

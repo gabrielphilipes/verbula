@@ -50,6 +50,27 @@ struct AnkiExportTests {
         #expect(!file.hasPrefix("\u{FEFF}"))
     }
 
+    /// Criterion 2: the notes follow the J2 order (newest context first), whatever order they arrive in.
+    @Test func notesFollowTheJ2Order() {
+        func saved(_ lemma: String, daysAgo: Double) -> VocabularyWord {
+            let date = Date(timeIntervalSince1970: 1_797_875_520 - daysAgo * 86_400)
+            let context = VocabularyContext(
+                sentence: "\(lemma).", sentenceTranslation: "", form: lemma, formRanges: [NSRange(location: 0, length: (lemma as NSString).length)],
+                origin: .typed, sourceAppName: nil, createdAt: date
+            )
+            return VocabularyWord(
+                studyLanguageID: UUID(), key: lemma, lemma: lemma, wordClass: nil, translation: lemma,
+                definition: nil, explanation: nil, createdAt: date, contexts: [context]
+            )
+        }
+        let file = AnkiExport.file(
+            words: [saved("alpha", daysAgo: 2), saved("bravo", daysAgo: 1), saved("Charlie", daysAgo: 0)],
+            studyLanguage: "Inglês", className: Self.name
+        )
+        let lemmas = file.split(separator: "\n").dropFirst(5).map { $0.split(separator: "\t")[2].components(separatedBy: "<br>")[0] }
+        #expect(lemmas == ["Charlie", "bravo", "alpha"])
+    }
+
     @Test func backOmitsWhatIsMissing() {
         let word = Self.word(wordClass: nil, explanation: "", contexts: [Self.context("Figure.", parts: ["Figure"])])
         #expect(AnkiExport.back(word, className: Self.name) == "figure out<br>descobrir, entender<br>Preciso descobrir.")
