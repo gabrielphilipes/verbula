@@ -19,6 +19,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     /// The J2 (2b S1).
     private let vocabulary: Vocabulary
     private let capabilities: LanguageCapabilities
+    private let reviews: ReviewCenter
     private let navigation = MainWindowNavigation()
     private var window: NSWindow?
     /// ⌘2 and ⌘Y while the window is key (2b criterion 1).
@@ -32,7 +33,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         emptyActions: HistoryEmptyActions,
         words: HistoryWords,
         vocabulary: Vocabulary,
-        capabilities: LanguageCapabilities
+        capabilities: LanguageCapabilities,
+        reviews: ReviewCenter
     ) {
         self.store = store
         self.storeFolder = storeFolder
@@ -42,6 +44,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.words = words
         self.vocabulary = vocabulary
         self.capabilities = capabilities
+        self.reviews = reviews
     }
 
     /// P0 "Histórico" (⌘Y).
@@ -104,7 +107,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 words: words,
                 navigation: navigation,
                 vocabulary: vocabulary,
-                capabilities: capabilities
+                capabilities: capabilities,
+                reviews: reviews
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]

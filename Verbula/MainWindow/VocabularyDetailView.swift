@@ -5,13 +5,16 @@ import Study
 import SwiftUI
 import Translate
 
-/// The detail of a word in the J2 (`j2-b`, 2b criteria 6-10, 14) without the review state
-/// (AD-066): the lemma in New York, the class tag and the dictionary's pronunciation, the
+/// The detail of a word in the J2 (`j2-b`, 2b criteria 6-10, 14; 3a criterion 24): the lemma in New
+/// York, the class tag, the dictionary's pronunciation and the review status ("Aprendendo · próxima
+/// em 2 dias", computed with the review clock's `day`), the
 /// translation with "Ouvir" and "Lento", "Dicionário" and "Explicação", and the contexts from the
 /// newest. A section without data disappears without a message (criterion 7). The detail scrolls on
 /// its own and wraps its text (criterion 14).
 struct VocabularyDetailView: View {
     let word: VocabularyWord
+    /// The review clock's day (3a criteria 22, 24): the status and "próxima em…" are read with it.
+    let day: ReviewDay
     let pair: LanguagePair
     let vocabulary: Vocabulary
     let speech: SpeechController
@@ -54,26 +57,42 @@ struct VocabularyDetailView: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if word.wordClass != nil || pronunciation != nil {
-                HStack(spacing: 8) {
-                    if let wordClass = word.wordClass {
-                        // `.tag` of the canvas.
-                        Text(VocabularyFormatting.name(of: wordClass))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 6)
-                            .frame(height: 18)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
-                    }
-                    if let pronunciation {
-                        Text(verbatim: pronunciation)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
+            // 3a criterion 24: the status is always there, so the line always shows.
+            HStack(spacing: 8) {
+                if let wordClass = word.wordClass {
+                    // `.tag` of the canvas.
+                    Text(VocabularyFormatting.name(of: wordClass))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .frame(height: 18)
+                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
                 }
+                if let pronunciation {
+                    Text(verbatim: pronunciation)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                reviewStatus
             }
         }
+    }
+
+    /// "<dot> Aprendendo · próxima em 2 dias" (`j2-b`): 12 pt, secondary, the 8 pt dot 5 pt before.
+    private var reviewStatus: some View {
+        let status = ReviewStatus.of(word.review, day: day)
+        return HStack(spacing: 5) {
+            Circle()
+                .fill(VocabularyFormatting.color(of: status))
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(ReviewStatus.detail(word.review, day: day))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .fixedSize()
     }
 
     /// The translation, then "Ouvir" and "Lento" (2b criterion 9), which speak the lemma like P2's;

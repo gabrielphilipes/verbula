@@ -82,7 +82,8 @@ final class AppShell {
             gate: gate,
             system: SystemPermissions(),
             loginItems: loginItems,
-            languages: languagesSettings
+            languages: languagesSettings,
+            reviews: reviews
         )
         let mainWindow = MainWindowController(
             store: history,
@@ -103,7 +104,8 @@ final class AppShell {
             ),
             // 2b S1: the J2 reads the vocabulary P2 saves to, so it refreshes on every save.
             vocabulary: vocabulary,
-            capabilities: controller.capabilities
+            capabilities: controller.capabilities,
+            reviews: reviews
         )
         self.provider = provider
         self.controller = controller

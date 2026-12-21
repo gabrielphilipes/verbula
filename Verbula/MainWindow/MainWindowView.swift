@@ -30,6 +30,8 @@ struct MainWindowView: View {
     /// The J2's words (2b S1), the same `Vocabulary` P1 and P2 save with.
     let vocabulary: Vocabulary
     let capabilities: LanguageCapabilities
+    /// The review clock and counters (3a): the J2 statuses and the J5 read it.
+    let reviews: ReviewCenter
 
     var body: some View {
         if let pair = languages.activePair {
@@ -55,6 +57,7 @@ struct MainWindowView: View {
                 if let active = languages.active {
                     VocabularyView(
                         vocabulary: vocabulary,
+                        reviews: reviews,
                         studyLanguageID: active.id,
                         pair: pair,
                         capabilities: capabilities,
@@ -64,6 +67,9 @@ struct MainWindowView: View {
                     // cleared and its first word selected.
                     .id(active.id)
                 }
+            case .statistics:
+                // J5 (3a criteria 49-57): opens on the active language; its own menu never changes it.
+                StatsView(vocabulary: vocabulary, reviews: reviews, languages: languages)
             default:
                 HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
             }
@@ -102,7 +108,9 @@ private struct MainSidebar: View {
             SwiftUI.Section(String(localized: "Registro")) {
                 Label(String(localized: "Histórico"), systemImage: "clock")
                     .tag(Section.history)
-                row(String(localized: "Estatísticas"), symbol: "chart.bar", tag: .statistics)
+                // 3a criterion 49 (AD-119).
+                Label(String(localized: "Estatísticas"), systemImage: "chart.bar")
+                    .tag(Section.statistics)
             }
         }
         .listStyle(.sidebar)

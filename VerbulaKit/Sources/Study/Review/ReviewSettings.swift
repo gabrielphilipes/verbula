@@ -98,6 +98,15 @@ public struct ReviewSettings: @unchecked Sendable {
         }
     }
 
+    /// What an A4 limit field holds when it is left (criterion 31): a whole number 0…9999, spaces
+    /// around it ignored; `nil` for anything else, so the field shows the last valid value again.
+    public static func limit(from text: String) -> Int? {
+        guard let number = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+              limitRange.contains(number)
+        else { return nil }
+        return number
+    }
+
     // MARK: - Helpers
 
     static func clamp<T: Comparable>(_ value: T, to range: ClosedRange<T>) -> T {

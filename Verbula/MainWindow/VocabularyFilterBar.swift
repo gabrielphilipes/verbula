@@ -3,9 +3,10 @@ import SwiftUI
 import Translate
 
 /// The filter strip of J2 (`j2b-chips` of `.doan/canvases/3-main-window.html`, 2b criteria 15-18,
-/// 57): the chips "Todas", "Vencem hoje", "Verbos", "Da captura" and the filter button, whose system
-/// menu has the groups "Classe", "Origem" and "Data". Chips and menu edit the same
-/// `VocabularyFilters`, so they always show the same state; the rule is `VocabularyList.matches`.
+/// 57; 3a criteria 25, 26): the chips "Todas", "Vencem hoje", "Verbos", "Da captura" and the filter
+/// button, whose system menu has the groups "Classe", "Origem", "Data" and "Revisão". Chips and menu
+/// edit the same `VocabularyFilters`, so they always show the same state; the rule is
+/// `VocabularyList.matches`, read at the review clock's `now` (3a criterion 22).
 struct VocabularyFilterBar: View {
     @Binding var filters: VocabularyFilters
     /// The "Classe" items: only the classes the active language's words have (criterion 16).
@@ -18,9 +19,10 @@ struct VocabularyFilterBar: View {
             FilterChip(title: String(localized: "Todas"), isOn: filters.isEmpty) {
                 filters = VocabularyFilters()
             }
-            // The review arrives in phase 3 (AD-066).
-            FilterChip(title: String(localized: "Vencem hoje"), isOn: false) {}
-                .disabled(true)
+            // 3a criterion 25: the "Vence hoje" item of "Revisão".
+            FilterChip(title: String(localized: "Vencem hoje"), isOn: filters.dueToday) {
+                filters.dueToday.toggle()
+            }
             FilterChip(title: String(localized: "Verbos"), isOn: filters.verbs) {
                 filters.verbs.toggle()
             }
@@ -32,7 +34,7 @@ struct VocabularyFilterBar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The filter button and its system menu with three checkable groups (criterion 16).
+    /// The filter button and its system menu with four checkable groups (criterion 16; 3a criterion 26).
     private var filterMenu: some View {
         Menu {
             if !classes.isEmpty {
@@ -50,6 +52,12 @@ struct VocabularyFilterBar: View {
             Section(String(localized: "Data")) {
                 Toggle(String(localized: "Últimos 7 dias"), isOn: binding(VocabularyPeriod.last7Days))
                 Toggle(String(localized: "Últimos 30 dias"), isOn: binding(VocabularyPeriod.last30Days))
+            }
+            // 3a criterion 26: the four statuses, in `ReviewStatus.allCases` order.
+            Section(String(localized: "Revisão")) {
+                ForEach(ReviewStatus.allCases, id: \.self) { status in
+                    Toggle(status.label, isOn: binding(status))
+                }
             }
         } label: {
             Image(systemName: "line.3.horizontal.decrease")
@@ -76,6 +84,10 @@ struct VocabularyFilterBar: View {
 
     private func binding(_ period: VocabularyPeriod) -> Binding<Bool> {
         Binding(get: { filters.periods.contains(period) }, set: { filters.set(period, $0) })
+    }
+
+    private func binding(_ status: ReviewStatus) -> Binding<Bool> {
+        Binding(get: { filters.statuses.contains(status) }, set: { filters.set(status, $0) })
     }
 }
 
