@@ -20,6 +20,9 @@ public protocol WritingModel: Sendable {
     /// Criterion 13: why `change` is right in `paragraph`, in one or two short sentences in the
     /// native language; study-language words between asterisks (Markdown italics).
     func explain(_ change: TextChange, in paragraph: String, pair: LanguagePair) async throws -> String
+    /// Criterion 25 (F7.3): the paragraph rewritten to sound more natural in `tone`, in the study
+    /// language, without translating.
+    func rewrite(_ paragraph: String, tone: WritingTone, pair: LanguagePair) async throws -> String
 }
 
 /// Criterion 1 (F7.5, Q12-1): the J3 exists when the model runs on this Mac and supports both
@@ -87,6 +90,22 @@ public struct OnDeviceWritingModel: WritingModel {
         }
     }
 
+    public func rewrite(_ paragraph: String, tone: WritingTone, pair: LanguagePair) async throws -> String {
+        guard #available(macOS 26, *) else { throw WritingFailure.failed }
+        let study = Self.name(pair.study)
+        let register = tone == .formal ? "formal, polite and professional" : "casual, friendly and relaxed"
+        let session = LanguageModelSession(instructions: """
+            You rewrite text written in \(study) by a learner so it sounds natural to a native \
+            speaker, in a \(register) tone. You keep the meaning, every fact and every name, and you \
+            write only in \(study): you never translate. You return one paragraph, without line breaks.
+            """)
+        do {
+            return try await session.respond(to: paragraph, generating: RewrittenParagraph.self).content.paragraph
+        } catch {
+            throw Self.failure(error)
+        }
+    }
+
     @available(macOS 26, *)
     static func failure(_ error: Error) -> Error {
         if error is CancellationError { return error }
@@ -110,6 +129,13 @@ public struct OnDeviceWritingModel: WritingModel {
 struct CorrectionExplanation {
     @Guide(description: "One or two short sentences in the native language explaining the correction.")
     var explanation: String
+}
+
+@available(macOS 26, *)
+@Generable
+struct RewrittenParagraph {
+    @Guide(description: "The paragraph rewritten to sound natural in the requested tone, in the same language.")
+    var paragraph: String
 }
 
 @available(macOS 26, *)

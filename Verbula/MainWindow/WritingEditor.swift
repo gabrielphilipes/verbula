@@ -10,6 +10,8 @@ struct WritingEditor: NSViewRepresentable {
     let document: WritingDocument
     let corrections: [Correction]
     let activeID: Correction.ID?
+    /// Criterion 28: not editable while "Mais natural" rewrites.
+    let isEditable: Bool
     /// The caret moved: the correction under it becomes the active one.
     let caretMoved: (Int) -> Void
 
@@ -70,6 +72,7 @@ struct WritingEditor: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.caretMoved = caretMoved
         context.coordinator.draw(corrections, activeID: activeID)
+        context.coordinator.textView?.isEditable = isEditable
     }
 
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {

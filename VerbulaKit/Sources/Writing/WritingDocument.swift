@@ -43,6 +43,10 @@ public final class WritingDocument {
     /// The visible corrections in text order (criterion 9).
     public private(set) var corrections: [Correction] = []
     public private(set) var summary = WritingSummary()
+    /// Criteria 25, 28: "Mais natural" is rewriting; the editor and the corrections wait.
+    public private(set) var isRewriting = false
+    /// Criterion 27: the last "Mais natural" failed; cleared by the next one or an edit.
+    public private(set) var rewriteFailed = false
 
     /// Criterion 4 (Q3): the pause after the last keystroke before the changed paragraphs are sent.
     @ObservationIgnored public var pause: Duration = .milliseconds(1500)
@@ -60,6 +64,7 @@ public final class WritingDocument {
     @ObservationIgnored private var explanations: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var pauseTask: Task<Void, Never>?
     @ObservationIgnored private var suspended = false
+    @ObservationIgnored private var rewriteTask: Task<Void, Never>?
     @ObservationIgnored private var delegate: StorageDelegate?
 
     public init(
@@ -82,7 +87,7 @@ public final class WritingDocument {
     /// Criterion 10: replaces the span with the correction in one undo action. The other
     /// corrections of the paragraph keep pointing at their spans.
     public func apply(_ id: Correction.ID) {
-        guard let (paragraph, change) = locate(id) else { return }
+        guard !isRewriting, let (paragraph, change) = locate(id) else { return }
         edit { self.applyChange(change, in: paragraph) }
     }
 
@@ -90,7 +95,7 @@ public final class WritingDocument {
     /// action.
     public func applyAll() {
         let ids = corrections.sorted { $0.range.location > $1.range.location }.map(\.id)
-        guard !ids.isEmpty else { return }
+        guard !ids.isEmpty, !isRewriting else { return }
         edit {
             for id in ids {
                 guard let (paragraph, change) = self.locate(id) else { continue }
@@ -101,12 +106,78 @@ public final class WritingDocument {
 
     /// Criterion 18: the correction leaves the editor and the list until its paragraph changes.
     public func ignore(_ id: Correction.ID) {
+        guard !isRewriting else { return }
         for (key, result) in results {
             guard case .corrected(var changes) = result, let index = changes.firstIndex(where: { $0.id == id }) else { continue }
             changes.remove(at: index)
             results[key] = .corrected(changes)
         }
         refresh()
+    }
+
+    /// Criteria 25-27 (F7.3, Q5): every non-blank paragraph is rewritten in its own session; when
+    /// all arrive for the same text (7b) the text becomes the rewritten one, breaks unchanged, in
+    /// one undo action, and the corrections run again. A failure, or a paragraph back in another
+    /// language, leaves the text as it was.
+    /// `actionName` names the undo action in the Edit menu (the package has no strings).
+    public func rewrite(tone: WritingTone, actionName: String = "") {
+        guard !isRewriting else { return }
+        let requested = text
+        let paragraphs = Paragraphs.split(requested).filter { !$0.isBlank }
+        guard !paragraphs.isEmpty else { return }
+        isRewriting = true
+        rewriteFailed = false
+        let model = model
+        let pair = pair
+        let isStudyLanguage = isStudyLanguage
+        rewriteTask = Task { [weak self] in
+            let rewritten: [(Paragraph, String)]? = await withTaskGroup(of: (Int, String?).self) { group in
+                for (index, paragraph) in paragraphs.enumerated() {
+                    group.addTask {
+                        let text = try? await model.rewrite(paragraph.text, tone: tone, pair: pair)
+                        return (index, text)
+                    }
+                }
+                var results = [String?](repeating: nil, count: paragraphs.count)
+                for await (index, text) in group { results[index] = text }
+                var pairs: [(Paragraph, String)] = []
+                for (paragraph, text) in zip(paragraphs, results) {
+                    // One line per paragraph, so the breaks never change.
+                    guard let line = text?.components(separatedBy: .newlines).filter({ !$0.isEmpty }).joined(separator: " ")
+                        .trimmingCharacters(in: .whitespaces),
+                          !line.isEmpty, isStudyLanguage(line, pair)
+                    else { return nil }
+                    pairs.append((paragraph, line))
+                }
+                return pairs
+            }
+            guard !Task.isCancelled else { return }
+            self?.finishRewrite(rewritten, requested: requested, actionName: actionName)
+        }
+    }
+
+    private func finishRewrite(_ rewritten: [(Paragraph, String)]?, requested: String, actionName: String) {
+        rewriteTask = nil
+        isRewriting = false
+        // Criterion 7b: the text changed (another language, erase) since the request: dropped.
+        guard text == requested, !suspended else { return }
+        guard let rewritten else {
+            rewriteFailed = true
+            return
+        }
+        edit {
+            for (paragraph, line) in rewritten.reversed() where line != paragraph.text {
+                self.replace(paragraph.range, with: line)
+            }
+            if !actionName.isEmpty { self.undoManager.setActionName(actionName) }
+        }
+        correctNow()
+    }
+
+    private func cancelRewrite() {
+        rewriteTask?.cancel()
+        rewriteTask = nil
+        isRewriting = false
     }
 
     /// Criterion 21: the saved draft, shown when the document is made. Not an undo action.
@@ -126,6 +197,7 @@ public final class WritingDocument {
         pauseTask = nil
         undoManager.removeAllActions()
         suspended = wasSuspended
+        rewriteFailed = false
         refresh()
     }
 
@@ -180,6 +252,7 @@ public final class WritingDocument {
         }
         explanations.values.forEach { $0.cancel() }
         explanations = [:]
+        cancelRewrite()
         refresh()
     }
 
@@ -198,6 +271,7 @@ public final class WritingDocument {
                 return nil
             }
             tasks += explanations.values
+            if let rewriteTask { tasks.append(rewriteTask) }
             if tasks.isEmpty { return }
             for task in tasks { await task.value }
         }
@@ -208,6 +282,7 @@ public final class WritingDocument {
     private func textChanged() {
         text = storage.string
         textDidChange?(text)
+        if rewriteFailed { rewriteFailed = false }
         let current = Set(Paragraphs.split(text).map(\.text))
         for (key, result) in results where !current.contains(key) {
             if case .pending(_, let task) = result { task.cancel() }

@@ -36,10 +36,25 @@ struct WritingView: View {
                 .fixedSize()
             }
             ToolbarItem(placement: .primaryAction) {
+                // `j3b-natural` (criterion 25); `j3n-natural` while it rewrites.
+                Button(action: rewrite) {
+                    if document.isRewriting {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.mini)
+                            Text("Reescrevendo…")
+                        }
+                    } else {
+                        Label(String(localized: "Mais natural"), systemImage: "sparkle")
+                            .labelStyle(.titleAndIcon)
+                    }
+                }
+                .disabled(document.isRewriting || Paragraphs.split(document.text).allSatisfy(\.isBlank))
+            }
+            ToolbarItem(placement: .primaryAction) {
                 // `j3b-applyall` (criterion 19): disabled without visible corrections.
                 Button(String(localized: "Aplicar todas"), action: applyAll)
                     .buttonStyle(.borderedProminent)
-                    .disabled(document.corrections.isEmpty)
+                    .disabled(document.corrections.isEmpty || document.isRewriting)
             }
         }
         .task(id: document.summary.isCorrecting) {
@@ -78,6 +93,7 @@ struct WritingView: View {
             document: document,
             corrections: document.corrections,
             activeID: active,
+            isEditable: !document.isRewriting,
             caretMoved: { location in
                 if let under = document.corrections.first(where: { NSLocationInRange(location, $0.range) || NSMaxRange($0.range) == location }) {
                     activeID = under.id
@@ -110,6 +126,8 @@ struct WritingView: View {
                 .allowsHitTesting(false)
             }
         }
+        // `j3n-editor`: dimmed while rewriting (criterion 28).
+        .opacity(document.isRewriting ? 0.5 : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .textBackgroundColor))
     }
@@ -131,6 +149,9 @@ struct WritingView: View {
                         apply: { apply(correction) },
                         ignore: { document.ignore(correction.id) }
                     )
+                    // `j3n-fix1` (criterion 28).
+                    .opacity(document.isRewriting ? 0.5 : 1)
+                    .disabled(document.isRewriting)
                 }
             }
             .padding(16)
@@ -145,6 +166,11 @@ struct WritingView: View {
     @ViewBuilder
     private var statusLines: some View {
         let summary = document.summary
+        if document.rewriteFailed {
+            // `j3nf-msg` (criterion 27).
+            WritingStatusLine(String(localized: "Não foi possível reescrever. Tente de novo."))
+            Button(String(localized: "Tentar de novo"), action: rewrite)
+        }
         if showsCorrecting {
             // `j3c-loading` (criterion 14).
             HStack(spacing: 6) {
@@ -172,7 +198,7 @@ struct WritingView: View {
                 ? String(localized: "1 parágrafo é longo demais para corrigir. Divida-o em partes menores.")
                 : String(localized: "\(summary.tooLong) parágrafos são longos demais para corrigir. Divida-os em partes menores."))
         }
-        if document.corrections.isEmpty, !showsCorrecting, summary.failed == 0, summary.otherLanguage == 0, summary.tooLong == 0 {
+        if document.corrections.isEmpty, !showsCorrecting, !document.rewriteFailed, summary.failed == 0, summary.otherLanguage == 0, summary.tooLong == 0 {
             if summary.hasCorrected, !summary.isCorrecting {
                 // `j3s-ok` (criterion 15).
                 Label(String(localized: "Nenhuma correção neste texto."), systemImage: "checkmark")
@@ -190,6 +216,11 @@ struct WritingView: View {
     private func apply(_ correction: Correction) {
         document.apply(correction.id)
         document.undoManager.setActionName(String(localized: "Aplicar correção"))
+    }
+
+    /// Criterion 26: one undo action, named for the Edit menu.
+    private func rewrite() {
+        document.rewrite(tone: tone, actionName: String(localized: "Mais natural"))
     }
 
     private func applyAll() {

@@ -13,6 +13,8 @@ final class FakeWritingModel: WritingModel, @unchecked Sendable {
     private var asked: [String] = []
     private var waiting: [CheckedContinuation<Void, Never>] = []
     private var explained: [String] = []
+    private var rewrites: [String: String] = [:]
+    private var rewritten: [String] = []
     var hold = false
 
     init(_ answers: [String: String] = [:]) {
@@ -21,6 +23,12 @@ final class FakeWritingModel: WritingModel, @unchecked Sendable {
 
     var requests: [String] { lock.withLock { asked } }
     var explanations: [String] { lock.withLock { explained } }
+    var rewriteRequests: [String] { lock.withLock { rewritten } }
+
+    /// `nil` makes the rewrite of `paragraph` fail.
+    func rewrite(_ paragraph: String, as text: String?) {
+        lock.withLock { rewrites[paragraph] = text ?? "\u{0}" }
+    }
 
     func answer(_ paragraph: String, with corrected: String) {
         lock.withLock { answers[paragraph] = corrected }
@@ -49,6 +57,19 @@ final class FakeWritingModel: WritingModel, @unchecked Sendable {
         try Task.checkCancellation()
         if let failure = lock.withLock({ failures[paragraph] }) { throw failure }
         return lock.withLock { answers[paragraph] } ?? paragraph
+    }
+
+    func rewrite(_ paragraph: String, tone: WritingTone, pair: LanguagePair) async throws -> String {
+        lock.withLock { rewritten.append("\(tone.rawValue):\(paragraph)") }
+        if lock.withLock({ hold }) {
+            await withCheckedContinuation { continuation in
+                lock.withLock { waiting.append(continuation) }
+            }
+        }
+        try Task.checkCancellation()
+        let answer = lock.withLock { rewrites[paragraph] } ?? paragraph
+        if answer == "\u{0}" { throw WritingFailure.failed }
+        return answer
     }
 
     func explain(_ change: TextChange, in paragraph: String, pair: LanguagePair) async throws -> String {
