@@ -74,6 +74,8 @@ public final class WritingDocument {
     @ObservationIgnored private var pauseTask: Task<Void, Never>?
     @ObservationIgnored private var suspended = false
     @ObservationIgnored private var rewriteTask: Task<Void, Never>?
+    /// Each visible correction's paragraph and change (`locate`).
+    @ObservationIgnored private var visibleIndex: [UUID: (paragraph: Paragraph, changeID: UUID)] = [:]
     @ObservationIgnored private var delegate: StorageDelegate?
 
     public init(
@@ -115,9 +117,9 @@ public final class WritingDocument {
 
     /// Criterion 18: the correction leaves the editor and the list until its paragraph changes.
     public func ignore(_ id: Correction.ID) {
-        guard !isRewriting else { return }
+        guard !isRewriting, let changeID = visibleIndex[id]?.changeID else { return }
         for (key, result) in results {
-            guard case .corrected(var changes) = result, let index = changes.firstIndex(where: { $0.id == id }) else { continue }
+            guard case .corrected(var changes) = result, let index = changes.firstIndex(where: { $0.id == changeID }) else { continue }
             changes.remove(at: index)
             results[key] = .corrected(changes)
         }
@@ -338,7 +340,9 @@ public final class WritingDocument {
     private func receive(_ outcome: Result<String, Error>, for paragraph: String, token: UUID) {
         guard case .pending(let current, _) = results[paragraph], current == token else { return }
         switch outcome {
-        case .success(let corrected):
+        case .success(let answer):
+            // Q11: the line breaks never change; a correction never adds one.
+            let corrected = answer.components(separatedBy: .newlines).filter { !$0.isEmpty }.joined(separator: " ")
             // Criterion 12: a paragraph that came back in another language gives no changes.
             let changes = isStudyLanguage(corrected, pair)
                 ? CorrectionFilter.valid(WritingDiff.changes(from: paragraph, to: corrected, language: pair.study), in: paragraph)
@@ -422,26 +426,43 @@ public final class WritingDocument {
         }
     }
 
+    /// The paragraph a visible correction is in, by its place in the text: two paragraphs with the
+    /// same text share their changes but each shows (and applies) its own correction.
     private func locate(_ id: Correction.ID) -> (Paragraph, ParagraphChange)? {
-        for paragraph in Paragraphs.split(text) {
-            guard case .corrected(let changes) = results[paragraph.text],
-                  let change = changes.first(where: { $0.id == id })
-            else { continue }
-            return (paragraph, change)
-        }
-        return nil
+        guard let (paragraph, changeID) = visibleIndex[id],
+              case .corrected(let changes) = results[paragraph.text],
+              let change = changes.first(where: { $0.id == changeID })
+        else { return nil }
+        return (paragraph, change)
+    }
+
+    /// The id of a change shown in the `occurrence`-th paragraph with the same text.
+    private static func visibleID(_ id: UUID, occurrence: Int) -> UUID {
+        guard occurrence > 0 else { return id }
+        var bytes = id.uuid
+        bytes.15 ^= UInt8(truncatingIfNeeded: occurrence)
+        bytes.14 ^= UInt8(truncatingIfNeeded: occurrence >> 8) ^ 0x5A
+        return UUID(uuid: bytes)
     }
 
     private func refresh() {
         var visible: [Correction] = []
+        var index: [UUID: (Paragraph, UUID)] = [:]
+        var occurrences: [String: Int] = [:]
+        var changeIDs = Set<UUID>()
         var summary = WritingSummary()
         for paragraph in Paragraphs.split(text) {
             switch results[paragraph.text] {
             case .corrected(let changes):
                 summary.hasCorrected = true
+                let occurrence = occurrences[paragraph.text, default: 0]
+                occurrences[paragraph.text] = occurrence + 1
                 for item in changes {
+                    let id = Self.visibleID(item.id, occurrence: occurrence)
+                    index[id] = (paragraph, item.id)
+                    changeIDs.insert(item.id)
                     visible.append(Correction(
-                        id: item.id,
+                        id: id,
                         range: NSRange(location: paragraph.range.location + item.change.range.location, length: item.change.range.length),
                         original: item.change.original,
                         replacement: item.change.replacement,
@@ -460,8 +481,8 @@ public final class WritingDocument {
             }
         }
         // Explanations of corrections that left (applied, ignored, edited) stop.
-        let ids = Set(visible.map(\.id))
-        for (id, task) in explanations where !ids.contains(id) {
+        visibleIndex = index
+        for (id, task) in explanations where !changeIDs.contains(id) {
             task.cancel()
             explanations[id] = nil
         }

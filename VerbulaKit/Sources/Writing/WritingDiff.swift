@@ -122,6 +122,7 @@ public enum CorrectionFilter {
         var kept: [TextChange] = []
         for change in changes.sorted(by: { $0.range.location < $1.range.location }) {
             guard change.original != change.replacement,
+                  change.replacement.rangeOfCharacter(from: .newlines) == nil,
                   change.range.location >= 0, change.range.length > 0,
                   NSMaxRange(change.range) <= string.length,
                   string.substring(with: change.range) == change.original

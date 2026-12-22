@@ -32,7 +32,7 @@ struct WritingEditor: NSViewRepresentable {
         container.widthTracksTextView = true
         layoutManager.addTextContainer(container)
 
-        let textView = NSTextView(frame: .zero, textContainer: container)
+        let textView = WritingTextView(frame: .zero, textContainer: container)
         textView.delegate = context.coordinator
         textView.allowsUndo = true
         textView.isRichText = false
@@ -57,6 +57,8 @@ struct WritingEditor: NSViewRepresentable {
         textView.typingAttributes = Self.attributes
         textView.setAccessibilityLabel(String(localized: "Texto"))
         context.coordinator.textView = textView
+        // The `j3b-editor` footer: right below the text, scrolling with it (`j3-longo`).
+        textView.footer = NSHostingController(rootView: WritingEditorFooter())
         document.willEdit = { [weak textView] in textView?.breakUndoCoalescing() }
 
         let scroll = NSScrollView()
@@ -73,6 +75,8 @@ struct WritingEditor: NSViewRepresentable {
         context.coordinator.caretMoved = caretMoved
         context.coordinator.draw(corrections, activeID: activeID)
         context.coordinator.textView?.isEditable = isEditable
+        // `j3-vazio`: no footer while nothing is written (the placeholder says it).
+        (context.coordinator.textView as? WritingTextView)?.showsFooter = !document.text.isEmpty
     }
 
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
@@ -151,6 +155,82 @@ struct WritingEditor: NSViewRepresentable {
                 }
             }
         }
+    }
+}
+
+/// "Correções aparecem sublinhadas enquanto você escreve" and the badge of generated text
+/// (criterion 13), as the `.muted` line under the text of `j3-b`.
+struct WritingEditorFooter: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Correções aparecem sublinhadas enquanto você escreve")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            GeneratedBadge()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The editor's text view with the footer laid out 20 pt below the last line, inside the scrolled
+/// content, so it follows the text and is out of view under a long text.
+final class WritingTextView: NSTextView {
+    static let footerGap: CGFloat = 20
+
+    var footer: NSHostingController<WritingEditorFooter>? {
+        didSet {
+            oldValue?.view.removeFromSuperview()
+            if let footer { addSubview(footer.view) }
+            layoutFooter()
+        }
+    }
+
+    var showsFooter = true {
+        didSet {
+            guard showsFooter != oldValue else { return }
+            footer?.view.isHidden = !showsFooter
+            setFrameSize(frame.size)
+        }
+    }
+
+    private var footerWidth: CGFloat {
+        max(0, bounds.width - 2 * textContainerInset.width - 2 * (textContainer?.lineFragmentPadding ?? 0))
+    }
+
+    private var footerHeight: CGFloat {
+        guard let footer, showsFooter else { return 0 }
+        return footer.sizeThatFits(in: NSSize(width: footerWidth, height: .greatestFiniteMagnitude)).height
+    }
+
+    private var usedHeight: CGFloat {
+        guard let layoutManager, let textContainer else { return 0 }
+        return layoutManager.usedRect(for: textContainer).height
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        var size = newSize
+        if showsFooter, footer != nil {
+            let needed = 2 * textContainerInset.height + usedHeight + Self.footerGap + footerHeight
+            size.height = max(size.height, needed)
+        }
+        super.setFrameSize(size)
+        layoutFooter()
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        setFrameSize(frame.size)
+    }
+
+    private func layoutFooter() {
+        guard let footer else { return }
+        footer.view.frame = NSRect(
+            x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0),
+            y: textContainerInset.height + usedHeight + Self.footerGap,
+            width: footerWidth,
+            height: footerHeight
+        )
     }
 }
 

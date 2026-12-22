@@ -53,7 +53,8 @@ struct WritingView: View {
                             .labelStyle(.titleAndIcon)
                     }
                 }
-                .disabled(document.isRewriting || Paragraphs.split(document.text).allSatisfy(\.isBlank))
+                // `j3n-natural` draws "Reescrevendo…" as a normal button; a click then does nothing.
+                .disabled(!document.isRewriting && Paragraphs.split(document.text).allSatisfy(\.isBlank))
             }
             ToolbarItem(placement: .primaryAction) {
                 // `j3b-applyall` (criterion 19): disabled without visible corrections.
@@ -97,7 +98,8 @@ struct WritingView: View {
         WritingEditor(
             document: document,
             corrections: document.corrections,
-            activeID: active,
+            // `j3n-editor`: no active correction while rewriting.
+            activeID: document.isRewriting ? nil : active,
             isEditable: !document.isRewriting,
             caretMoved: { location in
                 if let under = document.corrections.first(where: { NSLocationInRange(location, $0.range) || NSMaxRange($0.range) == location }) {
@@ -115,20 +117,6 @@ struct WritingView: View {
                     .padding(.top, 24)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-            }
-        }
-        .overlay(alignment: .bottomLeading) {
-            // The editor footer with the badge of generated text (criterion 13).
-            if !document.text.isEmpty {
-                HStack(spacing: 6) {
-                    Text("Correções aparecem sublinhadas enquanto você escreve")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                    GeneratedBadge()
-                }
-                .padding(.horizontal, 36)
-                .padding(.vertical, 16)
-                .allowsHitTesting(false)
             }
         }
         // `j3n-editor`: dimmed while rewriting (criterion 28).
@@ -149,7 +137,7 @@ struct WritingView: View {
                 ForEach(document.corrections) { correction in
                     CorrectionCard(
                         correction: correction,
-                        isActive: correction.id == active,
+                        isActive: !document.isRewriting && correction.id == active,
                         select: { activeID = correction.id },
                         apply: { apply(correction) },
                         ignore: { document.ignore(correction.id) },
@@ -209,9 +197,14 @@ struct WritingView: View {
         if document.corrections.isEmpty, !showsCorrecting, !document.rewriteFailed, summary.failed == 0, summary.otherLanguage == 0, summary.tooLong == 0 {
             if summary.hasCorrected, !summary.isCorrecting {
                 // `j3s-ok` (criterion 15).
-                Label(String(localized: "Nenhuma correção neste texto."), systemImage: "checkmark")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                Label {
+                    Text("Nenhuma correção neste texto.")
+                } icon: {
+                    // `j3s-ok`: the check in green.
+                    Image(systemName: "checkmark").foregroundStyle(Color.green)
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
             } else if !summary.isCorrecting {
                 // `j3v-quiet`.
                 Text("As correções aparecem aqui.")
@@ -228,6 +221,7 @@ struct WritingView: View {
 
     /// Criterion 26: one undo action, named for the Edit menu.
     private func rewrite() {
+        guard !document.isRewriting else { return }
         document.rewrite(tone: tone, actionName: String(localized: "Mais natural"))
     }
 
@@ -247,7 +241,8 @@ private struct WritingStatusLine: View {
         Label {
             Text(text)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
+            // `.save-msg svg`: the outlined warning in orange.
+            Image(systemName: "exclamationmark.triangle")
                 .foregroundStyle(Color.orange)
         }
         .font(.system(size: 11.5))
@@ -304,8 +299,10 @@ private struct CorrectionCard: View {
                 } else {
                     Button(String(localized: "Aplicar"), action: apply)
                 }
-                // Criterion 18 (`j3b-fix1`).
-                Button(String(localized: "Ignorar"), action: ignore)
+                // Criterion 18: "Ignorar" on the active card, as `j3b-fix1` (`j3b-fix2`/`fix3` have none).
+                if isActive {
+                    Button(String(localized: "Ignorar"), action: ignore)
+                }
                 // `j3b-fix2` (criteria 29-31).
                 if let saveWord {
                     Button(action: save) {

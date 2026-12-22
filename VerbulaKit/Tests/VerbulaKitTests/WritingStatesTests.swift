@@ -190,3 +190,49 @@ struct WritingStatesTests {
         #expect(!doc.undoManager.canUndo)
     }
 }
+
+@MainActor
+@Suite("Review fix pass (phase 3c findings 2, 3)")
+struct WritingFixPassTests {
+    let pair = LanguagePair(native: Locale.Language(identifier: "pt-BR"), study: Locale.Language(identifier: "en"))
+
+    private func corrected(_ model: FakeWritingModel, _ text: String) async -> WritingDocument {
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        let doc = WritingDocument(pair: pair, model: model, undoManager: undo)
+        doc.pause = .seconds(3600)
+        doc.storage.replaceCharacters(in: NSRange(location: 0, length: 0), with: text)
+        doc.correctNow()
+        await doc.settle()
+        return doc
+    }
+
+    /// Finding 2: "Aplicar" in the second of two identical paragraphs changes the second.
+    @Test func identicalParagraphsApplyTheirOwnCorrection() async {
+        let model = FakeWritingModel(["I am needing it now.": "I need it now."])
+        let doc = await corrected(model, "I am needing it now.\nI am needing it now.")
+        #expect(doc.corrections.count == 2)
+        #expect(Set(doc.corrections.map(\.id)).count == 2)
+        let second = try! #require(doc.corrections.last)
+        #expect(second.range.location > 20)
+        doc.apply(second.id)
+        #expect(doc.text == "I am needing it now.\nI need it now.")
+        #expect(doc.corrections.map(\.range.location) == [2])
+        doc.applyAll()
+        #expect(doc.text == "I need it now.\nI need it now.")
+    }
+
+    /// Finding 3: a correction never adds a line break (Q11).
+    @Test func correctionNeverAddsALineBreak() async {
+        let model = FakeWritingModel(["Yesterday I go too school.": "Yesterday I went\nto school."])
+        let doc = await corrected(model, "Yesterday I go too school.")
+        #expect(doc.corrections.allSatisfy { $0.replacement.rangeOfCharacter(from: .newlines) == nil })
+        doc.applyAll()
+        #expect(doc.text == "Yesterday I went to school.")
+    }
+
+    @Test func filterDropsAReplacementWithABreak() {
+        let change = TextChange(range: NSRange(location: 0, length: 2), original: "go", replacement: "went\nto")
+        #expect(CorrectionFilter.valid([change], in: "go too").isEmpty)
+    }
+}

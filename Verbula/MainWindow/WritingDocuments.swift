@@ -33,6 +33,11 @@ final class WritingDocuments {
         if let studyLanguageID { documents[studyLanguageID]?.resume() }
     }
 
+    /// The active study language's document, once the J3 opened it.
+    var activeDocument: WritingDocument? {
+        activeID.flatMap { documents[$0] }
+    }
+
     /// The document of a study language, opened on its draft (criterion 21).
     func document(studyLanguageID: UUID, pair: LanguagePair) -> WritingDocument {
         if let document = documents[studyLanguageID], document.pair == pair { return document }

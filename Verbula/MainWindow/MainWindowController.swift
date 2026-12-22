@@ -27,6 +27,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     private let writing = WritingDocuments()
     /// "Salvar “<palavra>”" of the J3 (3c S5): its translations run in this window.
     private let writingSaver: WritingSaver
+    /// The undo stack of the other sections' fields (what the window would make on its own).
+    private let windowUndo = UndoManager()
     private var window: NSWindow?
     /// ⌘1, ⌘R, ⌘2 and ⌘Y while the window is key (2b criterion 1, 3a criterion 3), and the J1 keys
     /// (3a criterion 61).
@@ -92,6 +94,13 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         words.close()
         writingSaver.cancel()
         writing.eraseAll()
+    }
+
+    /// 3c criteria 10, 19, 22, 35 (review finding 1): while the J3 shows, ⌘Z undoes in its text
+    /// wherever the focus is (the inspector's buttons included), not only in the editor.
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+        guard navigation.section == .writing, let document = writing.activeDocument else { return windowUndo }
+        return document.undoManager
     }
 
     func windowWillClose(_ notification: Notification) {
