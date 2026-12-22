@@ -48,6 +48,8 @@ public final class WritingDocument {
     @ObservationIgnored public var pause: Duration = .milliseconds(1500)
     /// Called before the document changes the text, so the editor ends its typing undo group.
     @ObservationIgnored public var willEdit: (() -> Void)?
+    /// Criterion 21: called with the text after every change (the draft is saved there).
+    @ObservationIgnored public var textDidChange: ((String) -> Void)?
 
     @ObservationIgnored private let model: WritingModel
     @ObservationIgnored private let isStudyLanguage: @Sendable (String, LanguagePair) -> Bool
@@ -104,6 +106,26 @@ public final class WritingDocument {
             changes.remove(at: index)
             results[key] = .corrected(changes)
         }
+        refresh()
+    }
+
+    /// Criterion 21: the saved draft, shown when the document is made. Not an undo action.
+    public func load(_ draft: String) {
+        storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: draft)
+        undoManager.removeAllActions()
+    }
+
+    /// Criterion 23: after "Apagar todos os dados" nothing of the text comes back: the work in
+    /// flight stops, the text is emptied and the undo stack is cleared.
+    public func erase() {
+        let wasSuspended = suspended
+        suspend()
+        results = [:]
+        storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: "")
+        pauseTask?.cancel()
+        pauseTask = nil
+        undoManager.removeAllActions()
+        suspended = wasSuspended
         refresh()
     }
 
@@ -185,6 +207,7 @@ public final class WritingDocument {
 
     private func textChanged() {
         text = storage.string
+        textDidChange?(text)
         let current = Set(Paragraphs.split(text).map(\.text))
         for (key, result) in results where !current.contains(key) {
             if case .pending(_, let task) = result { task.cancel() }

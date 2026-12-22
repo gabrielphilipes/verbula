@@ -20,8 +20,12 @@ struct WritingEditor: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSScrollView {
+        // A draft loaded from `UserDefaults` is plain text: it gets the editor's attributes (not an
+        // edit of the characters, so not an undo action).
+        let storage = document.storage
+        storage.setAttributes(Self.attributes, range: NSRange(location: 0, length: storage.length))
         let layoutManager = WavyUnderlineLayoutManager()
-        document.storage.addLayoutManager(layoutManager)
+        storage.addLayoutManager(layoutManager)
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         container.widthTracksTextView = true
         layoutManager.addTextContainer(container)
@@ -48,7 +52,7 @@ struct WritingEditor: NSViewRepresentable {
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.defaultParagraphStyle = Self.paragraphStyle
-        textView.typingAttributes = [.font: Self.font, .foregroundColor: NSColor.labelColor, .paragraphStyle: Self.paragraphStyle]
+        textView.typingAttributes = Self.attributes
         textView.setAccessibilityLabel(String(localized: "Texto"))
         context.coordinator.textView = textView
         document.willEdit = { [weak textView] in textView?.breakUndoCoalescing() }
@@ -73,6 +77,10 @@ struct WritingEditor: NSViewRepresentable {
             layoutManager.textStorage?.removeLayoutManager(layoutManager)
         }
         coordinator.document.willEdit = nil
+    }
+
+    static var attributes: [NSAttributedString.Key: Any] {
+        [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraphStyle]
     }
 
     /// 14.5 pt at about 1.8 line height with a gap between paragraphs, as `j3-b`.

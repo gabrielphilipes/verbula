@@ -89,7 +89,11 @@ struct MainWindowView: View {
                 }
             case .writing:
                 if let active = languages.active {
-                    WritingView(document: writing.document(studyLanguageID: active.id, pair: pair), pair: pair)
+                    WritingView(
+                        document: writing.document(studyLanguageID: active.id, pair: pair),
+                        pair: pair,
+                        tone: Bindable(writing).tone
+                    )
                         .id(active.id)
                 }
             case .statistics:

@@ -8,6 +8,8 @@ import Writing
 struct WritingView: View {
     let document: WritingDocument
     let pair: LanguagePair
+    /// Criterion 24: `j3b-tone`, remembered by `WritingDocuments`.
+    @Binding var tone: WritingTone
 
     /// The card highlighted in the inspector and in the editor: the one under the caret or the
     /// last one clicked; the first one otherwise (`j3b-fix1`).
@@ -24,6 +26,15 @@ struct WritingView: View {
         .navigationTitle(String(localized: "Escrever"))
         .navigationSubtitle(subtitle)
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Picker(String(localized: "Tom"), selection: $tone) {
+                    Text("Formal").tag(WritingTone.formal)
+                    Text("Casual").tag(WritingTone.casual)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
             ToolbarItem(placement: .primaryAction) {
                 // `j3b-applyall` (criterion 19): disabled without visible corrections.
                 Button(String(localized: "Aplicar todas"), action: applyAll)
