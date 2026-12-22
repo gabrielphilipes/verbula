@@ -71,6 +71,24 @@ struct WritingRewriteTests {
         #expect(doc.text.hasPrefix("Dear Sarah,"))
     }
 
+    /// `j3-natural-falha` (settled mid-build): after a failure no correction shows until the text
+    /// changes or "Mais natural" is asked again.
+    @Test func failureHidesTheCorrectionsUntilAnEdit() async {
+        let model = FakeWritingModel(["I didn't received the report.": "I didn't receive the report."])
+        model.rewrite("Thanks,", as: nil)
+        let doc = document(model)
+        doc.correctNow()
+        await doc.settle()
+        #expect(doc.corrections.count == 1)
+        doc.rewrite(tone: .formal)
+        await doc.settle()
+        #expect(doc.rewriteFailed)
+        #expect(doc.corrections.isEmpty)
+        doc.storage.replaceCharacters(in: NSRange(location: doc.storage.length, length: 0), with: "!")
+        #expect(!doc.rewriteFailed)
+        #expect(doc.corrections.count == 1)
+    }
+
     @Test func answerInAnotherLanguageIsAFailure() async {
         let model = FakeWritingModel()
         model.rewrite("I didn't received the report.", as: "Eu ainda não recebi o relatório completo.")

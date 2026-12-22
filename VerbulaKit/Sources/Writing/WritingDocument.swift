@@ -54,7 +54,8 @@ public final class WritingDocument {
     public private(set) var summary = WritingSummary()
     /// Criteria 25, 28: "Mais natural" is rewriting; the editor and the corrections wait.
     public private(set) var isRewriting = false
-    /// Criterion 27: the last "Mais natural" failed; cleared by the next one or an edit.
+    /// Criterion 27: the last "Mais natural" failed; cleared by the next one or an edit. While it
+    /// shows, no correction is shown (`j3-natural-falha`, settled mid-build).
     public private(set) var rewriteFailed = false
 
     /// Criterion 4 (Q3): the pause after the last keystroke before the changed paragraphs are sent.
@@ -137,7 +138,10 @@ public final class WritingDocument {
         let paragraphs = Paragraphs.split(requested).filter { !$0.isBlank }
         guard !paragraphs.isEmpty else { return }
         isRewriting = true
-        rewriteFailed = false
+        if rewriteFailed {
+            rewriteFailed = false
+            refresh()
+        }
         let model = model
         let pair = pair
         let isStudyLanguage = isStudyLanguage
@@ -174,6 +178,7 @@ public final class WritingDocument {
         guard text == requested, !suspended else { return }
         guard let rewritten else {
             rewriteFailed = true
+            refresh()
             return
         }
         edit {
@@ -481,6 +486,12 @@ public final class WritingDocument {
             }
         }
         // Explanations of corrections that left (applied, ignored, edited) stop.
+        // `j3-natural-falha`: after a failed "Mais natural" only the failure line shows.
+        if rewriteFailed {
+            visible = []
+            index = [:]
+            changeIDs = []
+        }
         visibleIndex = index
         for (id, task) in explanations where !changeIDs.contains(id) {
             task.cancel()

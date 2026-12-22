@@ -79,10 +79,12 @@ struct WritingView: View {
 
     /// Criterion 20: "3 sugestões", "1 sugestão", "Nenhuma sugestão" or nothing.
     private var subtitle: String {
+        // `j3-natural-falha`: no subtitle while the failure line shows.
+        if document.rewriteFailed { return "" }
         switch SuggestionCount(visible: document.corrections.count, summary: document.summary) {
-        case .hidden: ""
-        case .none: String(localized: "Nenhuma sugestão")
-        case .some(let count): count == 1 ? String(localized: "1 sugestão") : String(localized: "\(count) sugestões")
+        case .hidden: return ""
+        case .none: return String(localized: "Nenhuma sugestão")
+        case .some(let count): return count == 1 ? String(localized: "1 sugestão") : String(localized: "\(count) sugestões")
         }
     }
 
