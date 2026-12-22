@@ -12,6 +12,7 @@ final class FakeWritingModel: WritingModel, @unchecked Sendable {
     private var failures: [String: WritingFailure] = [:]
     private var asked: [String] = []
     private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var explained: [String] = []
     var hold = false
 
     init(_ answers: [String: String] = [:]) {
@@ -19,12 +20,13 @@ final class FakeWritingModel: WritingModel, @unchecked Sendable {
     }
 
     var requests: [String] { lock.withLock { asked } }
+    var explanations: [String] { lock.withLock { explained } }
 
     func answer(_ paragraph: String, with corrected: String) {
         lock.withLock { answers[paragraph] = corrected }
     }
 
-    func fail(_ paragraph: String, with failure: WritingFailure) {
+    func fail(_ paragraph: String, with failure: WritingFailure?) {
         lock.withLock { failures[paragraph] = failure }
     }
 
@@ -47,6 +49,11 @@ final class FakeWritingModel: WritingModel, @unchecked Sendable {
         try Task.checkCancellation()
         if let failure = lock.withLock({ failures[paragraph] }) { throw failure }
         return lock.withLock { answers[paragraph] } ?? paragraph
+    }
+
+    func explain(_ change: TextChange, in paragraph: String, pair: LanguagePair) async throws -> String {
+        lock.withLock { explained.append(change.original) }
+        return "Use *\(change.replacement)*."
     }
 }
 
@@ -140,7 +147,7 @@ struct WritingDocumentTests {
         model.hold = true
         let doc = document(model, text: "I go home")
         doc.correctNow()
-        #expect(doc.isCorrecting)
+        #expect(doc.summary.isCorrecting)
         type(" now", in: doc)
         model.release()
         await doc.settle()
@@ -168,7 +175,7 @@ struct WritingDocumentTests {
         let doc = document(model, text: "I go home")
         doc.correctNow()
         doc.suspend()
-        #expect(!doc.isCorrecting)
+        #expect(!doc.summary.isCorrecting)
         model.release()
         await doc.settle()
         #expect(doc.corrections.isEmpty)

@@ -17,6 +17,9 @@ public enum WritingFailure: Error, Equatable {
 public protocol WritingModel: Sendable {
     /// The same paragraph with only its mistakes fixed (Q2). Throws `WritingFailure` or `CancellationError`.
     func correct(_ paragraph: String, pair: LanguagePair) async throws -> String
+    /// Criterion 13: why `change` is right in `paragraph`, in one or two short sentences in the
+    /// native language; study-language words between asterisks (Markdown italics).
+    func explain(_ change: TextChange, in paragraph: String, pair: LanguagePair) async throws -> String
 }
 
 /// Criterion 1 (F7.5, Q12-1): the J3 exists when the model runs on this Mac and supports both
@@ -62,6 +65,28 @@ public struct OnDeviceWritingModel: WritingModel {
         }
     }
 
+    public func explain(_ change: TextChange, in paragraph: String, pair: LanguagePair) async throws -> String {
+        guard #available(macOS 26, *) else { throw WritingFailure.failed }
+        let study = Self.name(pair.study)
+        let native = Self.name(pair.native)
+        let session = LanguageModelSession(instructions: """
+            You are a \(study) teacher for a learner whose native language is \(native). You explain \
+            one correction of a \(study) sentence in \(native), in one or two short sentences, citing \
+            only the words that changed. Write \(study) words between asterisks, like *by*. Never \
+            translate the sentence.
+            """)
+        let prompt = """
+            Sentence (\(study)): \(paragraph)
+            Correction: "\(change.original)" → "\(change.replacement)"
+            Explain in \(native) why the correction is right.
+            """
+        do {
+            return try await session.respond(to: prompt, generating: CorrectionExplanation.self).content.explanation
+        } catch {
+            throw Self.failure(error)
+        }
+    }
+
     @available(macOS 26, *)
     static func failure(_ error: Error) -> Error {
         if error is CancellationError { return error }
@@ -78,6 +103,13 @@ public struct OnDeviceWritingModel: WritingModel {
         let tag = LanguageTag.canonical(language)
         return Locale(identifier: "en").localizedString(forIdentifier: tag) ?? tag
     }
+}
+
+@available(macOS 26, *)
+@Generable
+struct CorrectionExplanation {
+    @Guide(description: "One or two short sentences in the native language explaining the correction.")
+    var explanation: String
 }
 
 @available(macOS 26, *)

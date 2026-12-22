@@ -2,8 +2,9 @@ import Capabilities
 import SwiftUI
 import Writing
 
-/// J3 · Escrever (canvas frames `j3-b`, `j3-vazio`, `.doan/canvases/3-main-window.html`; F7): the
-/// editor of the active study language and the inspector with its corrections.
+/// J3 · Escrever (canvas frames `j3-b`, `j3-vazio`, `j3-carregando`, `j3-sem-erros`, `j3-falha`,
+/// `j3-outro-idioma`, `j3-longo`, `.doan/canvases/3-main-window.html`; F7): the editor of the active
+/// study language and the inspector with its corrections.
 struct WritingView: View {
     let document: WritingDocument
     let pair: LanguagePair
@@ -11,6 +12,8 @@ struct WritingView: View {
     /// The card highlighted in the inspector and in the editor: the one under the caret or the
     /// last one clicked; the first one otherwise (`j3b-fix1`).
     @State private var activeID: Correction.ID?
+    /// Criterion 14 (common Loading state): "Corrigindo…" only after ~300 ms.
+    @State private var showsCorrecting = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -19,14 +22,35 @@ struct WritingView: View {
             inspector
         }
         .navigationTitle(String(localized: "Escrever"))
+        .navigationSubtitle(subtitle)
         .toolbar {
-            // A window toolbar with no items collapses to a 28 pt title bar (`HistoryView`).
-            if #available(macOS 26.0, *) {
-                ToolbarItem(placement: .primaryAction) { toolbarPlaceholder }
-                    .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .primaryAction) { toolbarPlaceholder }
+            ToolbarItem(placement: .primaryAction) {
+                // `j3b-applyall` (criterion 19): disabled without visible corrections.
+                Button(String(localized: "Aplicar todas"), action: applyAll)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(document.corrections.isEmpty)
             }
+        }
+        .task(id: document.summary.isCorrecting) {
+            guard document.summary.isCorrecting else {
+                showsCorrecting = false
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { showsCorrecting = true }
+        }
+        // Criterion 16b: a request the system limited in the background is asked again.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            document.retryRateLimited()
+        }
+    }
+
+    /// Criterion 20: "3 sugestões", "1 sugestão", "Nenhuma sugestão" or nothing.
+    private var subtitle: String {
+        switch SuggestionCount(visible: document.corrections.count, summary: document.summary) {
+        case .hidden: ""
+        case .none: String(localized: "Nenhuma sugestão")
+        case .some(let count): count == 1 ? String(localized: "1 sugestão") : String(localized: "\(count) sugestões")
         }
     }
 
@@ -62,13 +86,17 @@ struct WritingView: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
+            // The editor footer with the badge of generated text (criterion 13).
             if !document.text.isEmpty {
-                Text("Correções aparecem sublinhadas enquanto você escreve")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 36)
-                    .padding(.vertical, 16)
-                    .allowsHitTesting(false)
+                HStack(spacing: 6) {
+                    Text("Correções aparecem sublinhadas enquanto você escreve")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                    GeneratedBadge()
+                }
+                .padding(.horizontal, 36)
+                .padding(.vertical, 16)
+                .allowsHitTesting(false)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -83,20 +111,15 @@ struct WritingView: View {
                 Text("Correções")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.tertiary)
-                if document.corrections.isEmpty {
-                    // `j3v-quiet`.
-                    Text("As correções aparecem aqui.")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.tertiary)
-                } else {
-                    ForEach(document.corrections) { correction in
-                        CorrectionCard(
-                            correction: correction,
-                            isActive: correction.id == active,
-                            select: { activeID = correction.id },
-                            apply: { apply(correction) }
-                        )
-                    }
+                statusLines
+                ForEach(document.corrections) { correction in
+                    CorrectionCard(
+                        correction: correction,
+                        isActive: correction.id == active,
+                        select: { activeID = correction.id },
+                        apply: { apply(correction) },
+                        ignore: { document.ignore(correction.id) }
+                    )
                 }
             }
             .padding(16)
@@ -106,15 +129,80 @@ struct WritingView: View {
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
+    /// The lines above the corrections (`.save-msg`): loading, failure (AD-065), other language,
+    /// too long, no corrections, or where the corrections will appear.
+    @ViewBuilder
+    private var statusLines: some View {
+        let summary = document.summary
+        if showsCorrecting {
+            // `j3c-loading` (criterion 14).
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text("Corrigindo…")
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+        }
+        if summary.failed > 0 {
+            // `j3f-msg` (criterion 16).
+            WritingStatusLine(String(localized: "Não foi possível corrigir. Tente de novo."))
+            Button(String(localized: "Tentar de novo")) { document.retryFailed() }
+        }
+        if summary.otherLanguage > 0 {
+            // `j3o-msg` (criterion 11).
+            let language = LanguageNames.lowercased(pair.study)
+            WritingStatusLine(summary.otherLanguage == 1
+                ? String(localized: "1 parágrafo não está em \(language) e ficou sem correções.")
+                : String(localized: "\(summary.otherLanguage) parágrafos não estão em \(language) e ficaram sem correções."))
+        }
+        if summary.tooLong > 0 {
+            // `j3l-msg` (criterion 17).
+            WritingStatusLine(summary.tooLong == 1
+                ? String(localized: "1 parágrafo é longo demais para corrigir. Divida-o em partes menores.")
+                : String(localized: "\(summary.tooLong) parágrafos são longos demais para corrigir. Divida-os em partes menores."))
+        }
+        if document.corrections.isEmpty, !showsCorrecting, summary.failed == 0, summary.otherLanguage == 0, summary.tooLong == 0 {
+            if summary.hasCorrected, !summary.isCorrecting {
+                // `j3s-ok` (criterion 15).
+                Label(String(localized: "Nenhuma correção neste texto."), systemImage: "checkmark")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+            } else if !summary.isCorrecting {
+                // `j3v-quiet`.
+                Text("As correções aparecem aqui.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
     private func apply(_ correction: Correction) {
         document.apply(correction.id)
         document.undoManager.setActionName(String(localized: "Aplicar correção"))
     }
 
-    private var toolbarPlaceholder: some View {
-        Color.clear
-            .frame(width: 1, height: 1)
-            .accessibilityHidden(true)
+    private func applyAll() {
+        document.applyAll()
+        document.undoManager.setActionName(String(localized: "Aplicar todas"))
+    }
+}
+
+/// `.save-msg` with the warning icon (pattern AD-065).
+private struct WritingStatusLine: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.orange)
+        }
+        .font(.system(size: 11.5))
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -124,6 +212,7 @@ private struct CorrectionCard: View {
     let isActive: Bool
     let select: () -> Void
     let apply: () -> Void
+    let ignore: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -145,6 +234,15 @@ private struct CorrectionCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "\(correction.original) para \(correction.replacement)"))
 
+            // `.ex` (criterion 13): arrives after the correction; study-language words in italics.
+            if let explanation = correction.explanation {
+                Text(Self.markdown(explanation))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack(spacing: 6) {
                 if isActive {
                     Button(String(localized: "Aplicar"), action: apply)
@@ -152,6 +250,8 @@ private struct CorrectionCard: View {
                 } else {
                     Button(String(localized: "Aplicar"), action: apply)
                 }
+                // Criterion 18 (`j3b-fix1`).
+                Button(String(localized: "Ignorar"), action: ignore)
             }
             .padding(.top, 2)
         }
@@ -169,5 +269,9 @@ private struct CorrectionCard: View {
         }
         .contentShape(RoundedRectangle(cornerRadius: 8))
         .onTapGesture(perform: select)
+    }
+
+    private static func markdown(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
     }
 }

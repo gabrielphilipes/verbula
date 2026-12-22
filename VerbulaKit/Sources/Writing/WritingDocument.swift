@@ -9,12 +9,29 @@ public struct Correction: Sendable, Equatable, Identifiable {
     public let range: NSRange
     public let original: String
     public let replacement: String
+    /// Criterion 13: the explanation in the native language, once it arrives.
+    public let explanation: String?
+}
+
+/// What the inspector says about the paragraphs (criteria 11, 14-17, 20).
+public struct WritingSummary: Sendable, Equatable {
+    /// Some paragraph is being corrected (criterion 14).
+    public var isCorrecting = false
+    /// Some paragraph came back from the model (criteria 15, 20).
+    public var hasCorrected = false
+    /// Paragraphs not written in the study language (criterion 11).
+    public var otherLanguage = 0
+    /// Paragraphs beyond the model's context window (criterion 17).
+    public var tooLong = 0
+    /// Paragraphs whose correction failed (criterion 16).
+    public var failed = 0
 }
 
 /// The J3 text of one study language (Must never: "Mudar o texto sem pedir", "Sublinhar o lugar
 /// errado"). The only owner of the text, its `NSTextStorage` and its `UndoManager`: the editor is a
 /// view over them, so typing and the changes made here share one undo stack (criterion 22).
-/// Corrections arrive as proposals; only `apply` changes the text, in one undo action.
+/// Corrections arrive as proposals; only `apply` and `applyAll` change the text, each in one undo
+/// action.
 @MainActor @Observable
 public final class WritingDocument {
     public let pair: LanguagePair
@@ -25,30 +42,38 @@ public final class WritingDocument {
     public private(set) var text = ""
     /// The visible corrections in text order (criterion 9).
     public private(set) var corrections: [Correction] = []
+    public private(set) var summary = WritingSummary()
 
     /// Criterion 4 (Q3): the pause after the last keystroke before the changed paragraphs are sent.
     @ObservationIgnored public var pause: Duration = .milliseconds(1500)
-
-    @ObservationIgnored private let model: WritingModel
-    /// What the model said about each paragraph text. A paragraph whose text has an entry is not
-    /// sent again; an edit changes its text, so its old entry (and request) goes (criterion 7).
-    @ObservationIgnored private var results: [String: ParagraphResult] = [:]
-    @ObservationIgnored private var pauseTask: Task<Void, Never>?
-    @ObservationIgnored private var delegate: StorageDelegate?
     /// Called before the document changes the text, so the editor ends its typing undo group.
     @ObservationIgnored public var willEdit: (() -> Void)?
 
-    public init(pair: LanguagePair, model: WritingModel, undoManager: UndoManager = UndoManager()) {
+    @ObservationIgnored private let model: WritingModel
+    @ObservationIgnored private let isStudyLanguage: @Sendable (String, LanguagePair) -> Bool
+    /// What the model said about each paragraph text. A paragraph whose text has an entry is not
+    /// sent again; an edit changes its text, so its old entry (and request) goes (criterion 7).
+    @ObservationIgnored private var results: [String: ParagraphResult] = [:]
+    /// Criterion 13: one explanation request per visible change.
+    @ObservationIgnored private var explanations: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var pauseTask: Task<Void, Never>?
+    @ObservationIgnored private var suspended = false
+    @ObservationIgnored private var delegate: StorageDelegate?
+
+    public init(
+        pair: LanguagePair,
+        model: WritingModel,
+        undoManager: UndoManager = UndoManager(),
+        isStudyLanguage: @escaping @Sendable (String, LanguagePair) -> Bool = ParagraphLanguage.isStudyLanguage
+    ) {
         self.pair = pair
         self.model = model
         self.undoManager = undoManager
+        self.isStudyLanguage = isStudyLanguage
         let delegate = StorageDelegate { [weak self] in self?.textChanged() }
         self.delegate = delegate
         storage.delegate = delegate
     }
-
-    /// Whether some paragraph is being corrected.
-    public private(set) var isCorrecting = false
 
     // MARK: - Editing
 
@@ -59,42 +84,98 @@ public final class WritingDocument {
         edit { self.applyChange(change, in: paragraph) }
     }
 
-    /// Criterion 7b: another study language became active. What is in flight is cancelled and
-    /// asked again when the language comes back.
-    public func suspend() {
-        pauseTask?.cancel()
-        pauseTask = nil
-        for (text, result) in results {
-            if case .pending(_, let task) = result {
-                task.cancel()
-                results[text] = nil
+    /// Criterion 19: every visible correction, from the end of the text to the start, in one undo
+    /// action.
+    public func applyAll() {
+        let ids = corrections.sorted { $0.range.location > $1.range.location }.map(\.id)
+        guard !ids.isEmpty else { return }
+        edit {
+            for id in ids {
+                guard let (paragraph, change) = self.locate(id) else { continue }
+                self.applyChange(change, in: paragraph)
             }
+        }
+    }
+
+    /// Criterion 18: the correction leaves the editor and the list until its paragraph changes.
+    public func ignore(_ id: Correction.ID) {
+        for (key, result) in results {
+            guard case .corrected(var changes) = result, let index = changes.firstIndex(where: { $0.id == id }) else { continue }
+            changes.remove(at: index)
+            results[key] = .corrected(changes)
         }
         refresh()
     }
 
-    /// Criterion 7b: the language is active again; what changed is asked after the pause.
-    public func resume() {
-        schedule()
-    }
+    // MARK: - Requests
 
     /// Sends now each non-blank paragraph that changed since it was last sent (criterion 4).
     public func correctNow() {
         pauseTask?.cancel()
         pauseTask = nil
         for paragraph in Paragraphs.split(text) where !paragraph.isBlank && results[paragraph.text] == nil {
-            request(paragraph.text)
+            if isStudyLanguage(paragraph.text, pair) {
+                request(paragraph.text)
+            } else {
+                // Criterion 11: never sent; no corrections.
+                results[paragraph.text] = .otherLanguage
+            }
         }
         refresh()
+    }
+
+    /// Criterion 16: "Tentar de novo" asks again only the paragraphs that failed.
+    public func retryFailed() {
+        for (key, result) in results {
+            if case .failed(.failed) = result { results[key] = nil }
+        }
+        correctNow()
+    }
+
+    /// Criterion 16b: the app is active again; the limited paragraphs are asked again.
+    public func retryRateLimited() {
+        var any = false
+        for (key, result) in results {
+            if case .failed(.rateLimited) = result {
+                results[key] = nil
+                any = true
+            }
+        }
+        if any, !suspended { correctNow() }
+    }
+
+    /// Criterion 7b: another study language became active. What is in flight is cancelled and
+    /// asked again when the language comes back.
+    public func suspend() {
+        suspended = true
+        pauseTask?.cancel()
+        pauseTask = nil
+        for (key, result) in results {
+            if case .pending(_, let task) = result {
+                task.cancel()
+                results[key] = nil
+            }
+        }
+        explanations.values.forEach { $0.cancel() }
+        explanations = [:]
+        refresh()
+    }
+
+    /// Criterion 7b: the language is active again; what changed is asked after the pause.
+    public func resume() {
+        suspended = false
+        refresh()
+        schedule()
     }
 
     /// Waits for every request in flight (tests).
     func settle() async {
         while true {
-            let tasks = results.values.compactMap { result -> Task<Void, Never>? in
+            var tasks = results.values.compactMap { result -> Task<Void, Never>? in
                 if case .pending(_, let task) = result { return task }
                 return nil
             }
+            tasks += explanations.values
             if tasks.isEmpty { return }
             for task in tasks { await task.value }
         }
@@ -105,9 +186,9 @@ public final class WritingDocument {
     private func textChanged() {
         text = storage.string
         let current = Set(Paragraphs.split(text).map(\.text))
-        for (text, result) in results where !current.contains(text) {
+        for (key, result) in results where !current.contains(key) {
             if case .pending(_, let task) = result { task.cancel() }
-            results[text] = nil
+            results[key] = nil
         }
         refresh()
         schedule()
@@ -144,10 +225,10 @@ public final class WritingDocument {
         guard case .pending(let current, _) = results[paragraph], current == token else { return }
         switch outcome {
         case .success(let corrected):
-            let changes = CorrectionFilter.valid(
-                WritingDiff.changes(from: paragraph, to: corrected, language: pair.study),
-                in: paragraph
-            )
+            // Criterion 12: a paragraph that came back in another language gives no changes.
+            let changes = isStudyLanguage(corrected, pair)
+                ? CorrectionFilter.valid(WritingDiff.changes(from: paragraph, to: corrected, language: pair.study), in: paragraph)
+                : []
             results[paragraph] = .corrected(changes.map { ParagraphChange(id: UUID(), change: $0) })
         case .failure(let error as WritingFailure):
             results[paragraph] = .failed(error)
@@ -155,6 +236,30 @@ public final class WritingDocument {
             results[paragraph] = nil
         case .failure:
             results[paragraph] = .failed(.failed)
+        }
+        refresh()
+    }
+
+    private func explain(_ item: ParagraphChange, in paragraph: String) {
+        let model = model
+        let pair = pair
+        let change = item.change
+        let id = item.id
+        explanations[id] = Task { [weak self] in
+            let text = try? await model.explain(change, in: paragraph, pair: pair)
+            guard !Task.isCancelled else { return }
+            self?.receiveExplanation(text, for: id)
+        }
+    }
+
+    private func receiveExplanation(_ text: String?, for id: UUID) {
+        guard explanations[id] != nil else { return }
+        explanations[id] = nil
+        for (key, result) in results {
+            guard case .corrected(var changes) = result, let index = changes.firstIndex(where: { $0.id == id }) else { continue }
+            // A failed explanation is not asked again; the correction stays without it.
+            changes[index].explanation = .some(text)
+            results[key] = .corrected(changes)
         }
         refresh()
     }
@@ -208,30 +313,52 @@ public final class WritingDocument {
 
     private func refresh() {
         var visible: [Correction] = []
+        var summary = WritingSummary()
         for paragraph in Paragraphs.split(text) {
-            guard case .corrected(let changes) = results[paragraph.text] else { continue }
-            for item in changes {
-                visible.append(Correction(
-                    id: item.id,
-                    range: NSRange(location: paragraph.range.location + item.change.range.location, length: item.change.range.length),
-                    original: item.change.original,
-                    replacement: item.change.replacement
-                ))
+            switch results[paragraph.text] {
+            case .corrected(let changes):
+                summary.hasCorrected = true
+                for item in changes {
+                    visible.append(Correction(
+                        id: item.id,
+                        range: NSRange(location: paragraph.range.location + item.change.range.location, length: item.change.range.length),
+                        original: item.change.original,
+                        replacement: item.change.replacement,
+                        explanation: item.explanation ?? nil
+                    ))
+                    if item.explanation == nil, explanations[item.id] == nil, !suspended {
+                        explain(item, in: paragraph.text)
+                    }
+                }
+            case .pending: summary.isCorrecting = true
+            case .otherLanguage: summary.otherLanguage += 1
+            case .failed(.tooLong): summary.tooLong += 1
+            case .failed(.failed): summary.failed += 1
+            case .failed(.rateLimited), nil: break
             }
         }
-        corrections = visible
-        isCorrecting = results.values.contains { if case .pending = $0 { true } else { false } }
+        // Explanations of corrections that left (applied, ignored, edited) stop.
+        let ids = Set(visible.map(\.id))
+        for (id, task) in explanations where !ids.contains(id) {
+            task.cancel()
+            explanations[id] = nil
+        }
+        if corrections != visible { corrections = visible }
+        if self.summary != summary { self.summary = summary }
     }
 }
 
 struct ParagraphChange {
     let id: UUID
     var change: TextChange
+    /// `nil` until asked; `.some(nil)` when the explanation failed.
+    var explanation: String??
 }
 
 enum ParagraphResult {
     case pending(UUID, Task<Void, Never>)
     case corrected([ParagraphChange])
+    case otherLanguage
     case failed(WritingFailure)
 }
 
@@ -252,5 +379,23 @@ private final class StorageDelegate: NSObject, NSTextStorageDelegate {
     ) {
         guard editedMask.contains(.editedCharacters) else { return }
         MainActor.assumeIsolated { self.changed() }
+    }
+}
+
+/// Criterion 20 (Q12-5): what the J3 subtitle says.
+public enum SuggestionCount: Sendable, Equatable {
+    /// Nothing was corrected yet: no subtitle.
+    case hidden
+    /// "Nenhuma sugestão" (`j3-sem-erros`).
+    case none
+    /// "<n> sugestões" / "1 sugestão": the visible corrections.
+    case some(Int)
+
+    public init(visible: Int, summary: WritingSummary) {
+        if visible > 0 {
+            self = .some(visible)
+        } else {
+            self = summary.hasCorrected ? .none : .hidden
+        }
     }
 }
