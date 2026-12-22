@@ -1,0 +1,168 @@
+import AppKit
+import SwiftUI
+import Writing
+
+/// The J3 editor (`j3b-editor`): an `NSTextView` over the `NSTextStorage` and `UndoManager` of the
+/// `WritingDocument`, so typing and Aplicar share one undo stack and the text, the corrections and
+/// the undo survive a new view (criterion 22, External behavior). The corrections are drawn as
+/// temporary attributes of the layout manager: they never touch the text or the undo stack.
+struct WritingEditor: NSViewRepresentable {
+    let document: WritingDocument
+    let corrections: [Correction]
+    let activeID: Correction.ID?
+    /// The caret moved: the correction under it becomes the active one.
+    let caretMoved: (Int) -> Void
+
+    static let font = NSFont.systemFont(ofSize: 14.5)
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(document: document, caretMoved: caretMoved)
+    }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let layoutManager = WavyUnderlineLayoutManager()
+        document.storage.addLayoutManager(layoutManager)
+        let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = true
+        layoutManager.addTextContainer(container)
+
+        let textView = NSTextView(frame: .zero, textContainer: container)
+        textView.delegate = context.coordinator
+        textView.allowsUndo = true
+        textView.isRichText = false
+        textView.importsGraphics = false
+        textView.usesFindBar = true
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isContinuousSpellCheckingEnabled = false
+        textView.isGrammarCheckingEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.drawsBackground = false
+        textView.font = Self.font
+        textView.textColor = .labelColor
+        textView.textContainerInset = NSSize(width: 32, height: 24)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.minSize = NSSize(width: 0, height: 0)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.defaultParagraphStyle = Self.paragraphStyle
+        textView.typingAttributes = [.font: Self.font, .foregroundColor: NSColor.labelColor, .paragraphStyle: Self.paragraphStyle]
+        textView.setAccessibilityLabel(String(localized: "Texto"))
+        context.coordinator.textView = textView
+        document.willEdit = { [weak textView] in textView?.breakUndoCoalescing() }
+
+        let scroll = NSScrollView()
+        scroll.documentView = textView
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        scroll.autohidesScrollers = true
+        context.coordinator.layoutManager = layoutManager
+        DispatchQueue.main.async { textView.window?.makeFirstResponder(textView) }
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.caretMoved = caretMoved
+        context.coordinator.draw(corrections, activeID: activeID)
+    }
+
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        if let layoutManager = coordinator.layoutManager {
+            layoutManager.textStorage?.removeLayoutManager(layoutManager)
+        }
+        coordinator.document.willEdit = nil
+    }
+
+    /// 14.5 pt at about 1.8 line height with a gap between paragraphs, as `j3-b`.
+    static let paragraphStyle: NSParagraphStyle = {
+        let style = NSMutableParagraphStyle()
+        style.lineHeightMultiple = 1.45
+        style.paragraphSpacing = 6
+        return style
+    }()
+
+    @MainActor
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        let document: WritingDocument
+        var caretMoved: (Int) -> Void
+        weak var textView: NSTextView?
+        var layoutManager: NSLayoutManager?
+
+        init(document: WritingDocument, caretMoved: @escaping (Int) -> Void) {
+            self.document = document
+            self.caretMoved = caretMoved
+        }
+
+        /// Criterion 22: one undo stack for typing and the document's changes.
+        func undoManager(for view: NSTextView) -> UndoManager? {
+            document.undoManager
+        }
+
+        func textViewDidChangeSelection(_ notification: Notification) {
+            guard let textView else { return }
+            caretMoved(textView.selectedRange().location)
+        }
+
+        /// Criterion 9: a red wavy underline under each correction, the active one on a red tint.
+        func draw(_ corrections: [Correction], activeID: Correction.ID?) {
+            guard let layoutManager, let storage = layoutManager.textStorage else { return }
+            let whole = NSRange(location: 0, length: storage.length)
+            layoutManager.removeTemporaryAttribute(.underlineStyle, forCharacterRange: whole)
+            layoutManager.removeTemporaryAttribute(.underlineColor, forCharacterRange: whole)
+            layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: whole)
+            for correction in corrections where NSMaxRange(correction.range) <= storage.length {
+                layoutManager.addTemporaryAttributes([
+                    .underlineStyle: NSUnderlineStyle.single.rawValue,
+                    .underlineColor: NSColor.systemRed,
+                ], forCharacterRange: correction.range)
+                if correction.id == activeID {
+                    layoutManager.addTemporaryAttribute(
+                        .backgroundColor, value: NSColor.systemRed.withAlphaComponent(0.12),
+                        forCharacterRange: correction.range
+                    )
+                }
+            }
+        }
+    }
+}
+
+/// Draws every underline of the editor as the red wavy line of `.sq` (the editor is plain text, so
+/// its only underlines are the corrections).
+final class WavyUnderlineLayoutManager: NSLayoutManager {
+    override func drawUnderline(
+        forGlyphRange glyphRange: NSRange,
+        underlineType underlineVal: NSUnderlineStyle,
+        baselineOffset: CGFloat,
+        lineFragmentRect lineRect: NSRect,
+        lineFragmentGlyphRange lineGlyphRange: NSRange,
+        containerOrigin: NSPoint
+    ) {
+        guard let container = textContainer(forGlyphAt: glyphRange.location, effectiveRange: nil) else { return }
+        let bounds = boundingRect(forGlyphRange: glyphRange, in: container)
+        let location = self.location(forGlyphAt: glyphRange.location)
+        let baseline = lineRect.minY + location.y + containerOrigin.y
+        let y = baseline + 3
+        let minX = bounds.minX + containerOrigin.x
+        let maxX = bounds.maxX + containerOrigin.x
+        let path = NSBezierPath()
+        path.lineWidth = 1.3
+        let step: CGFloat = 2.5
+        var x = minX
+        var up = true
+        path.move(to: NSPoint(x: x, y: y))
+        while x < maxX {
+            let next = min(x + step, maxX)
+            path.curve(
+                to: NSPoint(x: next, y: y),
+                controlPoint1: NSPoint(x: x + (next - x) / 2, y: y + (up ? -1.6 : 1.6)),
+                controlPoint2: NSPoint(x: x + (next - x) / 2, y: y + (up ? -1.6 : 1.6))
+            )
+            up.toggle()
+            x = next
+        }
+        NSColor.systemRed.setStroke()
+        path.stroke()
+    }
+}

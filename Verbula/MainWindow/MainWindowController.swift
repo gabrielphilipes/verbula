@@ -23,6 +23,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     /// The J1 (phase 3a): owned here so the key monitor and the view act on one session.
     private let reviewFlow: ReviewFlow
     private let navigation = MainWindowNavigation()
+    /// The J3 texts (phase 3c): owned here so they outlive the view and the window (criterion 22).
+    private let writing = WritingDocuments()
     private var window: NSWindow?
     /// ⌘1, ⌘R, ⌘2 and ⌘Y while the window is key (2b criterion 1, 3a criterion 3), and the J1 keys
     /// (3a criterion 61).
@@ -161,7 +163,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 vocabulary: vocabulary,
                 capabilities: capabilities,
                 reviews: reviews,
-                reviewFlow: reviewFlow
+                reviewFlow: reviewFlow,
+                writing: writing
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]
