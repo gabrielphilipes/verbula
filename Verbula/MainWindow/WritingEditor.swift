@@ -111,6 +111,21 @@ struct WritingEditor: NSViewRepresentable {
             document.undoManager
         }
 
+        /// Criterion 35: Tab and ⇧Tab move the focus to the inspector and the toolbar, so the J3 is
+        /// usable with the keyboard alone (the editor writes messages, not tab-separated text).
+        func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            switch selector {
+            case #selector(NSResponder.insertTab(_:)):
+                textView.window?.selectNextKeyView(nil)
+                return true
+            case #selector(NSResponder.insertBacktab(_:)):
+                textView.window?.selectPreviousKeyView(nil)
+                return true
+            default:
+                return false
+            }
+        }
+
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let textView else { return }
             caretMoved(textView.selectedRange().location)
