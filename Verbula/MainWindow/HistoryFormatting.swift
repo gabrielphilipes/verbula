@@ -37,6 +37,8 @@ enum HistoryFormatting {
             return String(localized: "Captura em \(app) · \(when)")
         case .capture(nil):
             return String(localized: "Captura · \(when)")
+        case .writing:
+            return String(localized: "Escrita · \(when)")
         }
     }
 
@@ -46,6 +48,7 @@ enum HistoryFormatting {
         case .typed: String(localized: "Digitado")
         case .selection: String(localized: "Seleção")
         case .capture: String(localized: "Captura da tela")
+        case .writing: String(localized: "Escrita")
         }
     }
 
@@ -55,6 +58,7 @@ enum HistoryFormatting {
         case .typed: "keyboard"
         case .selection: "text.alignleft"
         case .capture: "camera"
+        case .writing: "pencil"
         }
     }
 

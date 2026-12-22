@@ -10,6 +10,11 @@ struct WritingView: View {
     let pair: LanguagePair
     /// Criterion 24: `j3b-tone`, remembered by `WritingDocuments`.
     @Binding var tone: WritingTone
+    /// Criteria 29-31: "Salvar “<palavra>”".
+    let saver: WritingSaver
+    let studyLanguageID: UUID
+    /// The keys saved in the active language: a saved word offers no "Salvar" (criterion 29).
+    let savedKeys: Set<String>
 
     /// The card highlighted in the inspector and in the editor: the one under the caret or the
     /// last one clicked; the first one otherwise (`j3b-fix1`).
@@ -147,7 +152,10 @@ struct WritingView: View {
                         isActive: correction.id == active,
                         select: { activeID = correction.id },
                         apply: { apply(correction) },
-                        ignore: { document.ignore(correction.id) }
+                        ignore: { document.ignore(correction.id) },
+                        saveWord: correction.offersSave(savedKeys: savedKeys) ? correction.newWord?.word : nil,
+                        saveState: saver.states[correction.id],
+                        save: { saver.save(correction, in: document, studyLanguageID: studyLanguageID) }
                     )
                     // `j3n-fix1` (criterion 28).
                     .opacity(document.isRewriting ? 0.5 : 1)
@@ -255,6 +263,10 @@ private struct CorrectionCard: View {
     let select: () -> Void
     let apply: () -> Void
     let ignore: () -> Void
+    /// Criterion 29: the word "Salvar" offers, if any.
+    let saveWord: String?
+    let saveState: WritingSaver.State?
+    let save: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -294,8 +306,19 @@ private struct CorrectionCard: View {
                 }
                 // Criterion 18 (`j3b-fix1`).
                 Button(String(localized: "Ignorar"), action: ignore)
+                // `j3b-fix2` (criteria 29-31).
+                if let saveWord {
+                    Button(action: save) {
+                        Label(String(localized: "Salvar “\(saveWord)”"), systemImage: "plus")
+                    }
+                    .disabled(saveState == .saving)
+                    .accessibilityLabel(String(localized: "Salvar \(saveWord) no vocabulário"))
+                }
             }
             .padding(.top, 2)
+            if saveWord != nil, saveState == .failed {
+                WritingStatusLine(String(localized: "Não foi possível salvar. Tente de novo."))
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

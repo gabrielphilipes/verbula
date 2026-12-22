@@ -48,6 +48,8 @@ struct VocabularyFilterBar: View {
                 Toggle(String(localized: "Digitado"), isOn: binding(RecordOrigin.typed))
                 Toggle(String(localized: "Seleção"), isOn: binding(RecordOrigin.selection))
                 Toggle(String(localized: "Captura"), isOn: binding(RecordOrigin.capture))
+                // 3c criterion 32 (AD-138): the contexts saved from the J3.
+                Toggle(String(localized: "Escrita"), isOn: binding(RecordOrigin.writing))
             }
             Section(String(localized: "Data")) {
                 Toggle(String(localized: "Últimos 7 dias"), isOn: binding(VocabularyPeriod.last7Days))

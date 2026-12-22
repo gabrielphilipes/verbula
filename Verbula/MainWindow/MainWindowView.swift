@@ -38,6 +38,7 @@ struct MainWindowView: View {
     let reviewFlow: ReviewFlow
     /// The J3 texts (phase 3c), one per study language.
     let writing: WritingDocuments
+    let writingSaver: WritingSaver
 
     /// Criterion 5: the focus session collapses the sidebar; leaving it shows the sidebar again.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -92,7 +93,10 @@ struct MainWindowView: View {
                     WritingView(
                         document: writing.document(studyLanguageID: active.id, pair: pair),
                         pair: pair,
-                        tone: Bindable(writing).tone
+                        tone: Bindable(writing).tone,
+                        saver: writingSaver,
+                        studyLanguageID: active.id,
+                        savedKeys: vocabulary.savedKeys(studyLanguageID: active.id)
                     )
                         .id(active.id)
                 }
@@ -102,6 +106,10 @@ struct MainWindowView: View {
             default:
                 HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
             }
+        }
+        // 3c criterion 31: the J3 "Salvar" translations run while the window is open (AD-009).
+        .translationTask(writingSaver.provider.configuration) { session in
+            await writingSaver.provider.run(with: session)
         }
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)

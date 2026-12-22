@@ -1,6 +1,7 @@
 import AppKit
 import Capabilities
 import Foundation
+import Lexicon
 import Observation
 
 /// One correction the J3 shows: the span of the text (UTF-16, whole text) and what replaces it.
@@ -11,6 +12,14 @@ public struct Correction: Sendable, Equatable, Identifiable {
     public let replacement: String
     /// Criterion 13: the explanation in the native language, once it arrives.
     public let explanation: String?
+    /// Criterion 29: the one new word the correction brings, if any.
+    public let newWord: NewWord?
+
+    /// Criterion 29: "Salvar “<palavra>”" shows while the word is not saved in the language.
+    public func offersSave(savedKeys: Set<String>) -> Bool {
+        guard let newWord else { return false }
+        return !savedKeys.contains(newWord.key)
+    }
 }
 
 /// What the inspector says about the paragraphs (criteria 11, 14-17, 20).
@@ -180,6 +189,13 @@ public final class WritingDocument {
         isRewriting = false
     }
 
+    /// Criterion 30: the corrected paragraph of a visible correction and the `WordTarget` of its
+    /// new word, read from the text as it is now.
+    public func saveTarget(for id: Correction.ID) -> (text: String, target: WordTarget)? {
+        guard let (paragraph, item) = locate(id) else { return nil }
+        return WritingSave.target(for: item.change, in: paragraph.text, language: pair.study)
+    }
+
     /// Criterion 21: the saved draft, shown when the document is made. Not an undo action.
     public func load(_ draft: String) {
         storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: draft)
@@ -327,7 +343,14 @@ public final class WritingDocument {
             let changes = isStudyLanguage(corrected, pair)
                 ? CorrectionFilter.valid(WritingDiff.changes(from: paragraph, to: corrected, language: pair.study), in: paragraph)
                 : []
-            results[paragraph] = .corrected(changes.map { ParagraphChange(id: UUID(), change: $0) })
+            results[paragraph] = .corrected(changes.map { change in
+                let new = WritingSave.target(for: change, in: paragraph, language: pair.study)
+                    .flatMap { found in
+                        WritingSave.newWord(original: change.original, replacement: change.replacement, language: pair.study)
+                            .map { NewWord(word: $0.word, key: found.target.key) }
+                    }
+                return ParagraphChange(id: UUID(), change: change, newWord: new)
+            })
         case .failure(let error as WritingFailure):
             results[paragraph] = .failed(error)
         case .failure(is CancellationError):
@@ -422,7 +445,8 @@ public final class WritingDocument {
                         range: NSRange(location: paragraph.range.location + item.change.range.location, length: item.change.range.length),
                         original: item.change.original,
                         replacement: item.change.replacement,
-                        explanation: item.explanation ?? nil
+                        explanation: item.explanation ?? nil,
+                        newWord: item.newWord
                     ))
                     if item.explanation == nil, explanations[item.id] == nil, !suspended {
                         explain(item, in: paragraph.text)
@@ -449,8 +473,9 @@ public final class WritingDocument {
 struct ParagraphChange {
     let id: UUID
     var change: TextChange
+    var newWord: NewWord?
     /// `nil` until asked; `.some(nil)` when the explanation failed.
-    var explanation: String??
+    var explanation: String?? = nil
 }
 
 enum ParagraphResult {

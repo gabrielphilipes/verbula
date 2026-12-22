@@ -25,6 +25,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     private let navigation = MainWindowNavigation()
     /// The J3 texts (phase 3c): owned here so they outlive the view and the window (criterion 22).
     private let writing = WritingDocuments()
+    /// "Salvar “<palavra>”" of the J3 (3c S5): its translations run in this window.
+    private let writingSaver: WritingSaver
     private var window: NSWindow?
     /// ⌘1, ⌘R, ⌘2 and ⌘Y while the window is key (2b criterion 1, 3a criterion 3), and the J1 keys
     /// (3a criterion 61).
@@ -51,6 +53,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.capabilities = capabilities
         self.reviews = reviews
         self.reviewFlow = ReviewFlow(reviews: reviews)
+        self.writingSaver = WritingSaver(vocabulary: vocabulary)
     }
 
     /// P0 "Revisar" (⌘R), ⌘1 and the reminder (3a criteria 3, 41): the J1 of the active language.
@@ -87,6 +90,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     func dataWasErased() {
         reviewFlow.exit()
         words.close()
+        writingSaver.cancel()
         writing.eraseAll()
     }
 
@@ -94,6 +98,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         // A focus session never outlives the window: reopening shows the J1 start with the current queue.
         reviewFlow.exit()
         words.close()
+        // 3c criterion 31: a save waiting for its translations is cancelled; nothing is saved.
+        writingSaver.cancel()
         words.stopWatchingEscape()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
@@ -166,7 +172,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 capabilities: capabilities,
                 reviews: reviews,
                 reviewFlow: reviewFlow,
-                writing: writing
+                writing: writing,
+                writingSaver: writingSaver
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]
