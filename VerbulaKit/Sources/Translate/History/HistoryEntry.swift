@@ -9,6 +9,8 @@ public enum RecordOrigin: String, Sendable, CaseIterable {
     case selection
     /// Captured from the screen (phase 1b).
     case capture
+    /// A word saved from a correction of the J3 (phase 3c, door 1, AD-138): never in the history.
+    case writing
 }
 
 /// A translation that finished for the text that is in the P1 field right now.

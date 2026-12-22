@@ -23,6 +23,12 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     /// The J1 (phase 3a): owned here so the key monitor and the view act on one session.
     private let reviewFlow: ReviewFlow
     private let navigation = MainWindowNavigation()
+    /// The J3 texts (phase 3c): owned here so they outlive the view and the window (criterion 22).
+    private let writing = WritingDocuments()
+    /// "Salvar “<palavra>”" of the J3 (3c S5): its translations run in this window.
+    private let writingSaver: WritingSaver
+    /// The undo stack of the other sections' fields (what the window would make on its own).
+    private let windowUndo = UndoManager()
     private var window: NSWindow?
     /// ⌘1, ⌘R, ⌘2 and ⌘Y while the window is key (2b criterion 1, 3a criterion 3), and the J1 keys
     /// (3a criterion 61).
@@ -49,6 +55,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         self.capabilities = capabilities
         self.reviews = reviews
         self.reviewFlow = ReviewFlow(reviews: reviews)
+        self.writingSaver = WritingSaver(vocabulary: vocabulary)
     }
 
     /// P0 "Revisar" (⌘R), ⌘1 and the reminder (3a criteria 3, 41): the J1 of the active language.
@@ -80,16 +87,28 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     /// 3b criterion 22: after "Apagar todos os dados" an open J1 focus session ends (J1 shows its
     /// empty start, AD-117) and the J4 word card closes. An open J2 edit drops its draft without
-    /// saving on its own: its word left the list (`VocabularyView`).
+    /// saving on its own: its word left the list (`VocabularyView`). 3c criterion 23: the J3 texts,
+    /// their undo and the drafts go too.
     func dataWasErased() {
         reviewFlow.exit()
         words.close()
+        writingSaver.cancel()
+        writing.eraseAll()
+    }
+
+    /// 3c criteria 10, 19, 22, 35 (review finding 1): while the J3 shows, ⌘Z undoes in its text
+    /// wherever the focus is (the inspector's buttons included), not only in the editor.
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+        guard navigation.section == .writing, let document = writing.activeDocument else { return windowUndo }
+        return document.undoManager
     }
 
     func windowWillClose(_ notification: Notification) {
         // A focus session never outlives the window: reopening shows the J1 start with the current queue.
         reviewFlow.exit()
         words.close()
+        // 3c criterion 31: a save waiting for its translations is cancelled; nothing is saved.
+        writingSaver.cancel()
         words.stopWatchingEscape()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
@@ -161,7 +180,9 @@ final class MainWindowController: NSObject, NSWindowDelegate {
                 vocabulary: vocabulary,
                 capabilities: capabilities,
                 reviews: reviews,
-                reviewFlow: reviewFlow
+                reviewFlow: reviewFlow,
+                writing: writing,
+                writingSaver: writingSaver
             )
         )
         hosting.sceneBridgingOptions = [.toolbars, .title]

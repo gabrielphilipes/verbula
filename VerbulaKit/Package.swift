@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Capture", targets: ["Capture"]),
         .library(name: "Lexicon", targets: ["Lexicon"]),
         .library(name: "Study", targets: ["Study"]),
+        .library(name: "Writing", targets: ["Writing"]),
     ],
     targets: [
         .target(name: "Capabilities"),
@@ -19,9 +20,10 @@ let package = Package(
         .target(name: "Capture", dependencies: ["Capabilities"]),
         .target(name: "Lexicon", dependencies: ["Capabilities", "Translate"]),
         .target(name: "Study", dependencies: ["Capabilities", "Translate", "Lexicon"]),
+        .target(name: "Writing", dependencies: ["Capabilities", "Translate", "Lexicon"]),
         .testTarget(
             name: "VerbulaKitTests",
-            dependencies: ["Capabilities", "Translate", "Capture", "Lexicon", "Study"]
+            dependencies: ["Capabilities", "Translate", "Capture", "Lexicon", "Study", "Writing"]
         ),
     ]
 )

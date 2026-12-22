@@ -17,7 +17,8 @@ final class MainWindowNavigation {
 /// `.doan/canvases/3-main-window.html`). Phase 1a: only "Histórico" works; the other sections
 /// are shown disabled and without counters (AD-004, criterion 32). Phase 2b: "Vocabulário" (J2)
 /// works and shows its count. Phase 3a: "Revisão" (J1) works and shows the "para hoje" counter; its
-/// focus session collapses the sidebar (criterion 5).
+/// focus session collapses the sidebar (criterion 5). Phase 3c: "Escrever" (J3) works where the
+/// on-device model writes in the pair.
 struct MainWindowView: View {
     let store: HistoryStore
     let storeFolder: URL
@@ -35,6 +36,9 @@ struct MainWindowView: View {
     let reviews: ReviewCenter
     /// The J1 (phase 3a): its session and, through `reviews`, the "para hoje" counter.
     let reviewFlow: ReviewFlow
+    /// The J3 texts (phase 3c), one per study language.
+    let writing: WritingDocuments
+    let writingSaver: WritingSaver
 
     /// Criterion 5: the focus session collapses the sidebar; leaving it shows the sidebar again.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -53,7 +57,8 @@ struct MainWindowView: View {
                 manageLanguages: manageLanguages,
                 navigation: navigation,
                 vocabularyCount: languages.active.map { vocabulary.wordCount(studyLanguageID: $0.id) } ?? 0,
-                reviewCount: reviewFlow.reviews.dueTodayCount
+                reviewCount: reviewFlow.reviews.dueTodayCount,
+                showsWriting: WritingDocuments.isAvailable(for: pair)
             )
                 // The canvas title bar has only the traffic lights; the focus session (`j1-b`) also
                 // draws the sidebar button.
@@ -83,12 +88,28 @@ struct MainWindowView: View {
                     // cleared and its first word selected.
                     .id(active.id)
                 }
+            case .writing:
+                if let active = languages.active {
+                    WritingView(
+                        document: writing.document(studyLanguageID: active.id, pair: pair),
+                        pair: pair,
+                        tone: Bindable(writing).tone,
+                        saver: writingSaver,
+                        studyLanguageID: active.id,
+                        savedKeys: vocabulary.savedKeys(studyLanguageID: active.id)
+                    )
+                        .id(active.id)
+                }
             case .statistics:
                 // J5 (3a criteria 49-57): opens on the active language; its own menu never changes it.
                 StatsView(vocabulary: vocabulary, reviews: reviews, languages: languages)
             default:
                 HistoryView(store: store, storeFolder: storeFolder, pair: pair, emptyActions: emptyActions, words: words)
             }
+        }
+        // 3c criterion 31: the J3 "Salvar" translations run while the window is open (AD-009).
+        .translationTask(writingSaver.provider.configuration) { session in
+            await writingSaver.provider.run(with: session)
         }
         // 388 = 440 (the `j4-vazio` window) minus the 52 pt toolbar.
         .frame(minWidth: 760, minHeight: 388)
@@ -99,7 +120,15 @@ struct MainWindowView: View {
             if section != .review { reviewFlow.exit() }
         }
         // Criterion 47: another study language ends the focus session.
-        .onChange(of: languages.active?.id) { _, _ in reviewFlow.exit() }
+        .onChange(of: languages.active?.id, initial: true) { _, id in
+            reviewFlow.exit()
+            // 3c criterion 7b: the previous language's requests stop.
+            writing.activate(studyLanguageID: id)
+            // 3c criterion 2: a pair without the J3 shows the new language's Vocabulário.
+            if navigation.section == .writing, !WritingDocuments.isAvailable(for: pair) {
+                navigation.section = .vocabulary
+            }
+        }
         .onChange(of: reviewFlow.isFocused, initial: true) { _, focused in
             withAnimation { columnVisibility = focused ? .detailOnly : .all }
         }
@@ -118,6 +147,8 @@ private struct MainSidebar: View {
     let vocabularyCount: Int
     /// Phase 3a criterion 20: the cards for today ("Revisão 12"); no counter with 0 (`j1-b-em-dia`).
     let reviewCount: Int
+    /// 3c criterion 1 (F7.5): "Escrever" exists only when the on-device model writes in the pair.
+    let showsWriting: Bool
 
     var body: some View {
         List(selection: $navigation.section) {
@@ -132,7 +163,10 @@ private struct MainSidebar: View {
                 Label(String(localized: "Vocabulário"), systemImage: "book")
                     .badge(vocabularyCount)
                     .tag(Section.vocabulary)
-                row(String(localized: "Escrever"), symbol: "pencil", tag: .writing)
+                if showsWriting {
+                    Label(String(localized: "Escrever"), systemImage: "pencil")
+                        .tag(Section.writing)
+                }
             }
             SwiftUI.Section(String(localized: "Registro")) {
                 Label(String(localized: "Histórico"), systemImage: "clock")
@@ -143,14 +177,6 @@ private struct MainSidebar: View {
             }
         }
         .listStyle(.sidebar)
-    }
-
-    /// Disabled until its phase arrives (AD-004).
-    private func row(_ title: String, symbol: String, tag: Section) -> some View {
-        Label(title, systemImage: symbol)
-            .tag(tag)
-            .selectionDisabled()
-            .disabled(true)
     }
 
     /// "EN · Inglês · do português". A click opens the same items as the P0 submenu: the study

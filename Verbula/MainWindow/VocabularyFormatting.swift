@@ -59,6 +59,7 @@ enum VocabularyFormatting {
         case .selection(let app?): origin = String(localized: "Seleção em \(app)")
         case .selection(nil): origin = String(localized: "Seleção")
         case .capture: origin = String(localized: "Captura de tela")
+        case .writing: origin = String(localized: "Escrita")
         }
         return "\(day) · \(origin)"
     }

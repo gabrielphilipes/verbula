@@ -12,6 +12,7 @@
 		A1000000000000000000B003 /* Capture in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D003 /* Capture */; };
 		A1000000000000000000B005 /* Lexicon in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D004 /* Lexicon */; };
 		A1000000000000000000B006 /* Study in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D005 /* Study */; };
+		A1000000000000000000B007 /* Writing in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D006 /* Writing */; };
 		A1000000000000000000B004 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D011 /* KeyboardShortcuts */; };
 /* End PBXBuildFile section */
 
@@ -38,6 +39,7 @@
 				A1000000000000000000B003 /* Capture in Frameworks */,
 				A1000000000000000000B005 /* Lexicon in Frameworks */,
 				A1000000000000000000B006 /* Study in Frameworks */,
+				A1000000000000000000B007 /* Writing in Frameworks */,
 				A1000000000000000000B004 /* KeyboardShortcuts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -95,6 +97,7 @@
 				A1000000000000000000D003 /* Capture */,
 				A1000000000000000000D004 /* Lexicon */,
 				A1000000000000000000D005 /* Study */,
+				A1000000000000000000D006 /* Writing */,
 				A1000000000000000000D011 /* KeyboardShortcuts */,
 			);
 			productName = Verbula;
@@ -400,6 +403,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */;
 			productName = Study;
+		};
+		A1000000000000000000D006 /* Writing */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000D000 /* XCLocalSwiftPackageReference "VerbulaKit" */;
+			productName = Writing;
 		};
 		A1000000000000000000D011 /* KeyboardShortcuts */ = {
 			isa = XCSwiftPackageProductDependency;

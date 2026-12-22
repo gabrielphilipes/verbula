@@ -8,6 +8,8 @@ public enum OriginLabel: Sendable, Equatable {
     /// `app` is `nil` when `sourceAppName` is missing, empty or only whitespace.
     case selection(app: String?)
     case capture(app: String?)
+    /// "Escrita" (phase 3c, AD-138): written in the J3, never with an app.
+    case writing
 
     /// Typed text never names an app, even if one was stored.
     public init(origin: RecordOrigin, appName: String?) {
@@ -17,6 +19,7 @@ public enum OriginLabel: Sendable, Equatable {
         case .typed: self = .typed
         case .selection: self = .selection(app: app)
         case .capture: self = .capture(app: app)
+        case .writing: self = .writing
         }
     }
 }
